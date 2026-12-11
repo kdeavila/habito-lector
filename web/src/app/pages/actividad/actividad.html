@@ -1,0 +1,287 @@
+<app-page-layout title="Mi actividad" lead="Tus días de lectura, sin prisa.">
+  <section
+    class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-surface px-6 py-4 shadow-paper"
+  >
+    <p class="text-sm text-muted">Tus días acumulados siguen aquí</p>
+    <p class="font-serif text-lg text-ink">{{ readingDaysLabel() }}</p>
+  </section>
+
+  @if (notice(); as message) {
+    <div
+      role="status"
+      class="mb-6 flex items-center justify-between gap-4 rounded-control border border-primary/25 bg-primary-soft/60 px-4 py-3 text-sm text-ink"
+    >
+      <p>{{ message }}</p>
+      <button
+        type="button"
+        class="shrink-0 rounded-control px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft"
+        (click)="notice.set(null)"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (actionError(); as error) {
+    <div
+      role="alert"
+      class="mb-6 flex items-center justify-between gap-4 rounded-control border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+    >
+      <p>{{ error }}</p>
+      <button
+        type="button"
+        class="shrink-0 rounded-control px-2 py-1 text-xs font-medium text-danger hover:bg-danger/10"
+        (click)="actionError.set(null)"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div
+      class="rounded-panel border border-border bg-surface p-8 text-center shadow-paper"
+      role="status"
+    >
+      <p class="font-serif text-xl text-ink">Cargando tu actividad…</p>
+      <p class="mt-2 text-sm text-muted">Un momento mientras reunimos tus registros.</p>
+    </div>
+  } @else if (loadError(); as error) {
+    <div
+      role="alert"
+      class="rounded-panel border border-danger/30 bg-surface p-6 shadow-paper sm:p-8"
+    >
+      <h2 class="font-serif text-xl text-ink">No pudimos cargar tu actividad</h2>
+      <p class="mt-2 text-sm text-danger">{{ error }}</p>
+      <button
+        type="button"
+        class="mt-5 inline-flex min-h-10 items-center justify-center rounded-control border border-control-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-primary-soft/50"
+        (click)="loadData()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (sessions().length === 0) {
+    <app-empty-state
+      title="Sin registro todavía."
+      message="Cuando registres una lectura desde Inicio o Biblioteca, aparecerán aquí tus sesiones y días lectores."
+    />
+  } @else {
+    <ul class="space-y-4">
+      @for (session of sessions(); track session.id) {
+        @let isEditing = editingSession()?.id === session.id;
+        @let isDeleting = confirmingDeleteId() === session.id;
+        @let rel = relativeLabel(session.sessionDate);
+        @let busy = busySessionId() === session.id;
+
+        <li class="rounded-panel border border-border bg-surface p-5 shadow-paper sm:p-6">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="inline-flex items-center rounded-full border border-primary/20 bg-primary-soft/65 px-2.5 py-0.5 text-xs font-medium text-primary"
+                >
+                  {{ formatDate(session.sessionDate) }}
+                  @if (rel) {
+                    <span class="ml-1">({{ rel }})</span>
+                  }
+                </span>
+              </div>
+
+              <h2 class="mt-2 font-serif text-lg text-ink">{{ session.book.title }}</h2>
+              <p class="text-sm text-muted">{{ session.book.author }}</p>
+
+              @if (session.pages !== null || session.minutes !== null || session.lastPage !== null) {
+                <p class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                  @if (session.pages !== null) {
+                    <span>{{ session.pages }} páginas</span>
+                  }
+                  @if (session.minutes !== null) {
+                    <span>{{ session.minutes }} min</span>
+                  }
+                  @if (session.lastPage !== null) {
+                    <span>Última página: {{ session.lastPage }}</span>
+                  }
+                </p>
+              }
+
+              @if (session.comment) {
+                <div class="mt-3 rounded-control border border-border bg-canvas/70 px-3.5 py-2.5">
+                  <p class="text-[11px] font-medium text-muted">Privado · Solo tú</p>
+                  <p class="mt-1 text-sm leading-6 text-ink">{{ session.comment }}</p>
+                </div>
+              }
+            </div>
+
+            @if (!isEditing && !isDeleting) {
+              <div class="flex shrink-0 flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+                  (click)="startEdit(session)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="rounded-control px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-canvas hover:text-danger"
+                  (click)="requestDelete(session.id)"
+                >
+                  Eliminar
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (isDeleting) {
+            <div class="mt-4 rounded-control border border-border bg-canvas p-4">
+              <p class="text-xs leading-5 text-ink">
+                ¿Eliminar este registro de lectura? Esta acción no se puede deshacer.
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="rounded-control bg-danger px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  [disabled]="busy"
+                  (click)="confirmDelete(session)"
+                >
+                  {{ busy ? 'Eliminando…' : 'Confirmar eliminación' }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-control border border-control-border bg-surface px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft/50"
+                  [disabled]="busy"
+                  (click)="cancelDelete()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (isEditing) {
+            <form
+              class="mt-5 space-y-4 border-t border-border pt-4"
+              [formGroup]="editForm"
+              (ngSubmit)="saveEdit()"
+              novalidate
+            >
+              @if (editError(); as error) {
+                <div
+                  role="alert"
+                  class="rounded-control border border-danger/30 bg-danger/5 px-3.5 py-2.5 text-xs text-danger"
+                >
+                  {{ error }}
+                </div>
+              }
+
+              @if (canEditDate(session)) {
+                <div>
+                  <span class="block text-xs font-medium text-ink">Fecha</span>
+                  <div class="mt-1.5 grid grid-cols-3 gap-2 sm:max-w-md">
+                    @for (opt of dateOptions; track opt.key) {
+                      <button
+                        type="button"
+                        class="rounded-control border px-2.5 py-2 text-left"
+                        [class.border-primary]="editForm.controls.dateKey.value === opt.key"
+                        [class.bg-primary-soft]="editForm.controls.dateKey.value === opt.key"
+                        [class.text-primary]="editForm.controls.dateKey.value === opt.key"
+                        [class.border-border]="editForm.controls.dateKey.value !== opt.key"
+                        [class.bg-surface]="editForm.controls.dateKey.value !== opt.key"
+                        (click)="editForm.controls.dateKey.setValue(opt.key)"
+                      >
+                        <span class="block text-xs font-medium">{{ opt.label }}</span>
+                        <span class="block text-[11px] text-muted">{{ opt.displayDate }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <p class="rounded-control border border-border bg-canvas px-3.5 py-2 text-xs text-muted">
+                  Esta sesión ya salió de la ventana de 3 días: solo se pueden editar los detalles.
+                </p>
+              }
+
+              <div class="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label [for]="'edit-pages-' + session.id" class="block text-xs font-medium text-ink">
+                    Páginas
+                  </label>
+                  <input
+                    [id]="'edit-pages-' + session.id"
+                    type="text"
+                    inputmode="numeric"
+                    formControlName="pages"
+                    class="mt-1 block min-h-10 w-full rounded-control border border-control-border bg-surface px-3 py-1.5 text-xs text-ink"
+                    [class.border-danger]="isEditFieldInvalid(editForm.controls.pages)"
+                  />
+                </div>
+
+                <div>
+                  <label [for]="'edit-minutes-' + session.id" class="block text-xs font-medium text-ink">
+                    Minutos
+                  </label>
+                  <input
+                    [id]="'edit-minutes-' + session.id"
+                    type="text"
+                    inputmode="numeric"
+                    formControlName="minutes"
+                    class="mt-1 block min-h-10 w-full rounded-control border border-control-border bg-surface px-3 py-1.5 text-xs text-ink"
+                    [class.border-danger]="isEditFieldInvalid(editForm.controls.minutes)"
+                  />
+                </div>
+
+                <div>
+                  <label [for]="'edit-last-' + session.id" class="block text-xs font-medium text-ink">
+                    Última página
+                  </label>
+                  <input
+                    [id]="'edit-last-' + session.id"
+                    type="text"
+                    inputmode="numeric"
+                    formControlName="lastPage"
+                    class="mt-1 block min-h-10 w-full rounded-control border border-control-border bg-surface px-3 py-1.5 text-xs text-ink"
+                    [class.border-danger]="isEditFieldInvalid(editForm.controls.lastPage)"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label [for]="'edit-comment-' + session.id" class="block text-xs font-medium text-ink">
+                  Comentario privado
+                </label>
+                <textarea
+                  [id]="'edit-comment-' + session.id"
+                  rows="2"
+                  formControlName="comment"
+                  class="mt-1 block w-full rounded-control border border-control-border bg-surface px-3 py-2 text-xs text-ink"
+                ></textarea>
+                <p class="mt-1 text-[11px] text-muted">
+                  Privado: solo tú puedes ver este comentario.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  class="min-h-10 rounded-control border border-control-border bg-surface px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-canvas"
+                  [disabled]="saving()"
+                  (click)="cancelEdit()"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  class="min-h-10 rounded-control bg-primary px-4 py-1.5 text-xs font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
+                  [disabled]="saving()"
+                >
+                  {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+                </button>
+              </div>
+            </form>
+          }
+        </li>
+      }
+    </ul>
+  }
+</app-page-layout>

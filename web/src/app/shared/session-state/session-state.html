@@ -1,0 +1,48 @@
+<div class="flex min-h-screen items-center justify-center bg-canvas px-6 py-10">
+  <div
+    class="w-full max-w-[420px] text-center"
+    [attr.role]="busy() ? 'status' : 'alert'"
+    [attr.aria-live]="busy() ? 'polite' : 'assertive'"
+  >
+    <span
+      class="mx-auto flex h-12 w-12 items-center justify-center rounded-control bg-primary-soft text-primary"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none">
+        <path
+          d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v15h4.5A2.5 2.5 0 0 1 20 20.5v-15Z"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </span>
+
+    <h1 class="mt-6 font-serif text-[1.75rem] leading-[1.15] text-ink">{{ title() }}</h1>
+    <p class="mx-auto mt-3 max-w-[38ch] text-sm leading-6 text-muted">{{ message() }}</p>
+
+    @if (busy()) {
+      <div class="mt-7 flex items-center justify-center gap-1.5" aria-hidden="true">
+        <span class="session-dot h-1.5 w-1.5 rounded-full bg-primary"></span>
+        <span class="session-dot h-1.5 w-1.5 rounded-full bg-primary"></span>
+        <span class="session-dot h-1.5 w-1.5 rounded-full bg-primary"></span>
+      </div>
+    }
+
+    @if (actionLabel(); as label) {
+      <button
+        type="button"
+        class="mt-7 inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+        (click)="action.emit()"
+      >
+        {{ label }}
+      </button>
+    }
+  </div>
+</div>

@@ -1,0 +1,235 @@
+<app-page-layout [title]="greetingTitle()" lead="Un lugar tranquilo para volver a tu libro.">
+  @if (firstDayCelebration()) {
+    <div
+      role="status"
+      class="mb-6 flex items-center justify-between gap-4 rounded-panel border border-accent/40 bg-glow/55 px-5 py-4 text-sm text-ink"
+    >
+      <div>
+        <p class="font-serif text-lg text-ink">Tu primer día lector.</p>
+        <p class="mt-0.5 text-xs text-muted">
+          Cada página cuenta, a tu ritmo y sin prisa.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="shrink-0 rounded-control px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface/70"
+        (click)="firstDayCelebration.set(false)"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (successNotice(); as msg) {
+    <div
+      role="status"
+      class="mb-6 flex items-center justify-between gap-4 rounded-control border border-primary/25 bg-primary-soft/65 px-4 py-3 text-sm text-ink"
+    >
+      <p>{{ msg }}</p>
+      <button
+        type="button"
+        class="shrink-0 rounded-control px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft"
+        (click)="successNotice.set(null)"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <section
+      class="rounded-panel border border-border bg-surface p-8 text-center shadow-paper"
+      role="status"
+    >
+      <p class="font-serif text-xl text-ink">Preparando tu mesa de lectura…</p>
+      <p class="mt-2 text-sm text-muted">Un momento mientras reunimos tus lecturas.</p>
+    </section>
+  } @else if (loadError(); as error) {
+    <section
+      role="alert"
+      class="rounded-panel border border-danger/30 bg-surface p-6 shadow-paper sm:p-8"
+    >
+      <h2 class="font-serif text-xl text-ink">No pudimos cargar tu inicio</h2>
+      <p class="mt-2 text-sm text-danger">{{ error }}</p>
+      <button
+        type="button"
+        class="mt-5 inline-flex min-h-10 items-center justify-center rounded-control border border-control-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-primary-soft/50"
+        (click)="loadData()"
+      >
+        Reintentar
+      </button>
+    </section>
+  } @else if (currentBook(); as book) {
+    <section class="overflow-hidden rounded-panel border border-border bg-surface shadow-paper">
+      <div class="p-6 sm:p-8 lg:p-10">
+        <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
+          <div
+            class="flex h-36 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-border bg-canvas"
+          >
+            @if (hasCover(book)) {
+              <img
+                [src]="book.coverUrl"
+                [alt]="'Portada de ' + book.title"
+                class="h-full w-full object-cover"
+                (error)="markCoverFailed(book.id)"
+              />
+            } @else {
+              <span class="font-serif text-xl font-medium text-primary" aria-hidden="true">
+                {{ coverInitials(book.title) }}
+              </span>
+            }
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+              Lectura actual
+            </p>
+            <h2 class="mt-2 font-serif text-[1.875rem] leading-[1.15] text-ink">
+              {{ book.title }}
+            </h2>
+            <p class="mt-1.5 text-base text-muted">{{ book.author }}</p>
+
+            @if (currentPageFor(book.id); as page) {
+              <p class="mt-2.5 text-sm text-muted">
+                Última página registrada: {{ page }}
+                @if (book.totalPages !== null) {
+                  <span>de {{ book.totalPages }}</span>
+                }
+              </p>
+            }
+
+            @if (readingBooks().length > 1) {
+              <div class="mt-4 max-w-xs">
+                <label for="inicio-book-select" class="block text-xs font-medium text-muted">
+                  Cambiar lectura actual
+                </label>
+                <select
+                  id="inicio-book-select"
+                  class="mt-1.5 block min-h-10 w-full rounded-control border border-control-border bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                  [value]="book.id"
+                  (change)="selectBook($any($event.target).value)"
+                >
+                  @for (item of readingBooks(); track item.id) {
+                    <option [value]="item.id">{{ item.title }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            <div class="mt-6 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                class="inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-6 text-base font-medium text-white transition-colors duration-150 hover:bg-primary-hover motion-reduce:transition-none"
+                (click)="openPanel($event)"
+              >
+                Registrar lectura
+              </button>
+
+              <a
+                routerLink="/actividad"
+                class="text-sm font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
+              >
+                Ver mi actividad
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm"
+        >
+          <p class="text-muted">Tus días acumulados siguen aquí</p>
+          <p class="font-medium text-ink">{{ readingDaysLabel() }}</p>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <section class="overflow-hidden rounded-panel border border-border bg-surface shadow-paper">
+      <div
+        class="grid gap-10 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12 lg:p-12"
+      >
+        <div class="min-w-0">
+          <h2 class="max-w-[14ch] font-serif text-[2.125rem] leading-[1.1] text-ink">
+            Una historia te espera.
+          </h2>
+          <p class="mt-4 max-w-[46ch] text-base leading-7 text-muted">
+            Cuando empieces un libro en tu Biblioteca, aparecerá aquí como tu lectura actual.
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              class="inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-5 text-base font-medium text-white transition-colors duration-150 hover:bg-primary-hover motion-reduce:transition-none"
+              (click)="openPanel($event)"
+            >
+              Registrar lectura
+            </button>
+
+            <a
+              routerLink="/biblioteca"
+              class="text-sm font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
+            >
+              Ir a Biblioteca
+            </a>
+          </div>
+
+          <div
+            class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm"
+          >
+            <p class="text-muted">Tus días acumulados siguen aquí</p>
+            <p class="font-medium text-ink">{{ readingDaysLabel() }}</p>
+          </div>
+        </div>
+
+        <div class="flex justify-center lg:justify-end">
+          <svg
+            viewBox="0 0 240 200"
+            class="h-44 w-auto max-w-full lg:h-52"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M34 56c24-11 54-9 86 9 32-18 62-20 86-9v100c-24-11-54-9-86 9-32-18-62-20-86-9V56Z"
+              fill="var(--color-primary-soft)"
+              stroke="var(--color-primary)"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path d="M120 65v100" stroke="var(--color-primary)" stroke-width="2" />
+            <path
+              d="M54 76c20-6 40-3 54 6M54 94c20-6 40-3 54 6M54 112c20-6 40-3 54 6"
+              stroke="var(--color-primary)"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              opacity="0.5"
+            />
+            <path
+              d="M132 82c14-9 34-12 54-6M132 100c14-9 34-12 54-6M132 118c14-9 34-12 54-6"
+              stroke="var(--color-primary)"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              opacity="0.5"
+            />
+            <path
+              d="M148 166v22l9-5 9 5v-22"
+              fill="var(--color-glow)"
+              stroke="var(--color-accent)"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+      </div>
+    </section>
+  }
+</app-page-layout>
+
+<app-register-reading-panel
+  [open]="panelOpen()"
+  [books]="readingBooks()"
+  [preselectedBookId]="currentBook()?.id ?? null"
+  [returnFocusTo]="panelTriggerEl()"
+  (closed)="onPanelClosed()"
+  (saved)="onReadingSaved($event)"
+/>

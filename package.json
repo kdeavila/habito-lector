@@ -1,0 +1,23 @@
+{
+  "name": "habito-lector",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev": "bun --cwd=api run dev",
+    "dev:api": "bun --cwd=api run dev",
+    "dev:web": "bun --cwd=web run start",
+    "build": "bun --cwd=web run build",
+    "build:web": "bun --cwd=web run build",
+    "typecheck": "bun --cwd=api run typecheck",
+    "test": "bun --cwd=api run test",
+    "db:generate": "bun --cwd=api run db:generate",
+    "db:migrate": "bun --cwd=api run db:migrate",
+    "worker:check": "bun --cwd=api run worker:check",
+    "deploy": "bun run build && bunx wrangler deploy"
+  }
+}

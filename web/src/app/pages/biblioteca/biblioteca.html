@@ -1,0 +1,464 @@
+<header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div class="max-w-[68ch]">
+    <h1 class="font-serif text-[2rem] leading-[1.15] tracking-[-0.01em] text-ink">Biblioteca</h1>
+    <p class="mt-2 max-w-[62ch] text-base leading-7 text-muted">
+      Los libros que comparten y leen a su ritmo.
+    </p>
+  </div>
+
+  <button
+    type="button"
+    class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-control bg-primary px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-primary-hover motion-reduce:transition-none"
+    (click)="openCreatePanel()"
+  >
+    Agregar libro
+  </button>
+</header>
+
+@if (notice(); as message) {
+  <div
+    role="status"
+    class="mt-6 flex items-center justify-between gap-4 rounded-control border border-primary/25 bg-primary-soft/60 px-4 py-3 text-sm text-ink"
+  >
+    <p>{{ message }}</p>
+    <button
+      type="button"
+      class="shrink-0 rounded-control px-2 py-1 text-xs font-medium text-primary hover:bg-primary-soft"
+      (click)="notice.set(null)"
+    >
+      Cerrar
+    </button>
+  </div>
+}
+
+@if (actionError(); as error) {
+  <div
+    role="alert"
+    class="mt-6 flex items-center justify-between gap-4 rounded-control border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+  >
+    <p>{{ error }}</p>
+    <button
+      type="button"
+      class="shrink-0 rounded-control px-2 py-1 text-xs font-medium text-danger hover:bg-danger/10"
+      (click)="actionError.set(null)"
+    >
+      Cerrar
+    </button>
+  </div>
+}
+
+<section
+  class="mt-6 rounded-panel border border-border bg-surface p-4 shadow-paper sm:p-5"
+  aria-label="Filtros de biblioteca"
+>
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="relative min-w-0 flex-1 lg:max-w-sm">
+      <label for="library-search" class="sr-only">Buscar por título o autor</label>
+      <input
+        id="library-search"
+        type="search"
+        [value]="searchQuery()"
+        (input)="onSearchInput($any($event.target).value)"
+        placeholder="Buscar por título o autor"
+        class="block min-h-11 w-full rounded-control border border-control-border bg-surface px-4 py-2 pr-16 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          class="absolute right-2 top-1/2 -translate-y-1/2 rounded-control px-2.5 py-1 text-xs font-medium text-muted hover:bg-primary-soft/60 hover:text-ink"
+          (click)="clearSearch()"
+        >
+          Limpiar
+        </button>
+      }
+    </div>
+
+    <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm text-ink">
+      <input
+        type="checkbox"
+        class="h-4 w-4 rounded border-control-border accent-primary"
+        [checked]="includeArchived()"
+        (change)="toggleIncludeArchived($any($event.target).checked)"
+      />
+      <span>Ver archivados</span>
+    </label>
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar por mi estado">
+    @for (opt of statusFilterOptions; track opt.value) {
+      <button
+        type="button"
+        class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none"
+        [class.border-primary]="statusFilter() === opt.value"
+        [class.bg-primary-soft]="statusFilter() === opt.value"
+        [class.text-primary]="statusFilter() === opt.value"
+        [class.border-border]="statusFilter() !== opt.value"
+        [class.bg-surface]="statusFilter() !== opt.value"
+        [class.text-muted]="statusFilter() !== opt.value"
+        [class.hover:text-ink]="statusFilter() !== opt.value"
+        [attr.aria-pressed]="statusFilter() === opt.value"
+        (click)="setStatusFilter(opt.value)"
+      >
+        {{ opt.label }}
+      </button>
+    }
+  </div>
+</section>
+
+<div class="mt-6">
+  @if (loading()) {
+    <div
+      class="rounded-panel border border-border bg-surface p-8 text-center shadow-paper"
+      role="status"
+      aria-live="polite"
+    >
+      <p class="font-serif text-xl text-ink">Cargando la biblioteca…</p>
+      <p class="mt-2 text-sm text-muted">Un momento mientras reunimos tus libros.</p>
+    </div>
+  } @else if (loadError(); as error) {
+    <div
+      role="alert"
+      class="rounded-panel border border-danger/30 bg-surface p-6 shadow-paper sm:p-8"
+    >
+      <h2 class="font-serif text-xl text-ink">No pudimos cargar los libros</h2>
+      <p class="mt-2 text-sm text-danger">{{ error }}</p>
+      <button
+        type="button"
+        class="mt-5 inline-flex min-h-10 items-center justify-center rounded-control border border-control-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-primary-soft/50"
+        (click)="loadBooks()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (books().length === 0) {
+    @if (hasActiveFilters()) {
+      <section class="rounded-panel border border-border bg-surface p-8 shadow-paper">
+        <h2 class="font-serif text-2xl text-ink">Ningún libro coincide con este filtro.</h2>
+        <p class="mt-2 max-w-[56ch] text-sm leading-6 text-muted">
+          Prueba con otra palabra, cambia el estado seleccionado o muestra los libros archivados.
+        </p>
+        <button
+          type="button"
+          class="mt-5 inline-flex min-h-10 items-center justify-center rounded-control border border-control-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-primary-soft/50"
+          (click)="clearFilters()"
+        >
+          Limpiar filtros
+        </button>
+      </section>
+    } @else {
+      <app-empty-state
+        title="La biblioteca compartida está vacía."
+        message="Agrega el primer libro para empezar a leer juntos a su ritmo."
+      />
+    }
+  } @else {
+    <ul class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      @for (book of books(); track book.id) {
+        @let meta = statusMeta(book.reading.status);
+        @let actions = availableActions(book.reading.status);
+        @let busy = busyBookId() === book.id;
+
+        <li
+          class="flex flex-col justify-between rounded-panel border border-border bg-surface p-5 shadow-paper"
+          [class.opacity-80]="book.archivedAt !== null"
+        >
+          <div class="flex gap-4">
+            <div
+              class="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-border bg-canvas"
+            >
+              @if (hasCover(book)) {
+                <img
+                  [src]="book.coverUrl"
+                  [alt]="'Portada de ' + book.title"
+                  class="h-full w-full object-cover"
+                  loading="lazy"
+                  (error)="markCoverFailed(book.id)"
+                />
+              } @else {
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center bg-primary-soft/55 px-2 text-center"
+                  aria-hidden="true"
+                >
+                  <span class="font-serif text-lg font-medium text-primary">
+                    {{ coverInitials(book.title) }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                  [class]="meta.badgeClass"
+                >
+                  <span aria-hidden="true">{{ meta.symbol }}</span>
+                  <span>{{ meta.label }}</span>
+                </span>
+
+                @if (book.archivedAt !== null) {
+                  <span
+                    class="inline-flex items-center rounded-full border border-border bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted"
+                  >
+                    Archivado
+                  </span>
+                }
+              </div>
+
+              <h2 class="mt-2.5 font-serif text-lg leading-snug text-ink">
+                {{ book.title }}
+              </h2>
+              <p class="mt-1 text-sm text-muted">{{ book.author }}</p>
+
+              @if (book.totalPages !== null) {
+                <p class="mt-2 text-xs text-muted">{{ book.totalPages }} páginas</p>
+              }
+            </div>
+          </div>
+
+          <div class="mt-5 border-t border-border pt-4">
+            @if (book.archivedAt !== null) {
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="rounded-control border border-control-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft/50 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                  [disabled]="busy"
+                  (click)="restoreBook(book)"
+                >
+                  {{ busy ? 'Restaurando…' : 'Restaurar' }}
+                </button>
+              </div>
+            } @else if (confirmingArchiveId() === book.id) {
+              <div class="rounded-control border border-border bg-canvas p-3">
+                <p class="text-xs leading-5 text-ink">
+                  ¿Archivar este libro? Seguirá guardado y podrás restaurarlo cuando quieras.
+                </p>
+                <div class="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="rounded-control bg-danger px-3 py-1.5 text-xs font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                    [disabled]="busy"
+                    (click)="confirmArchive(book)"
+                  >
+                    {{ busy ? 'Archivando…' : 'Confirmar archivo' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-control border border-control-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft/50"
+                    [disabled]="busy"
+                    (click)="cancelArchive()"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="flex flex-wrap items-center gap-2">
+                @if (book.reading.status === 'leyendo') {
+                  <button
+                    type="button"
+                    class="rounded-control bg-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                    [disabled]="busy"
+                    (click)="openRegisterReading(book, $event)"
+                  >
+                    Registrar lectura
+                  </button>
+                }
+
+                @for (opt of actions; track opt.action) {
+                  <button
+                    type="button"
+                    class="rounded-control border border-primary/25 bg-primary-soft/55 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                    [disabled]="busy"
+                    (click)="changeStatus(book, opt.action)"
+                  >
+                    {{ opt.label }}
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                  [disabled]="busy"
+                  (click)="openEditPanel(book)"
+                >
+                  Editar
+                </button>
+
+                <button
+                  type="button"
+                  class="rounded-control px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-canvas hover:text-danger disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                  [disabled]="busy"
+                  (click)="requestArchive(book.id)"
+                >
+                  Archivar
+                </button>
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (panelOpen()) {
+  <div
+    class="fixed inset-0 z-40 flex items-center justify-center bg-ink/35 p-4"
+    (click)="closePanel()"
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="book-dialog-title"
+      class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-panel border border-border bg-surface p-6 shadow-paper sm:p-8"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="book-dialog-title" class="font-serif text-2xl text-ink">
+            {{ editingBook() ? 'Editar libro' : 'Agregar libro' }}
+          </h2>
+          <p class="mt-1 text-sm text-muted">
+            {{
+              editingBook()
+                ? 'Actualiza los datos del libro compartido.'
+                : 'Añade un libro a la biblioteca compartida.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="rounded-control px-2.5 py-1.5 text-sm text-muted hover:bg-canvas hover:text-ink"
+          [disabled]="saving()"
+          (click)="closePanel()"
+        >
+          Cerrar
+        </button>
+      </div>
+
+      @if (formError(); as error) {
+        <div
+          role="alert"
+          class="mt-5 rounded-control border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+        >
+          {{ error }}
+        </div>
+      }
+
+      <form class="mt-6 space-y-5" [formGroup]="bookForm" (ngSubmit)="submitBook()" novalidate>
+        <div>
+          <label for="book-title" class="block text-sm font-medium text-ink">Título</label>
+          <input
+            #titleInput
+            id="book-title"
+            type="text"
+            formControlName="title"
+            placeholder="Ej. Noches blancas"
+            class="mt-2 block min-h-11 w-full rounded-control border border-control-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface"
+            [class.border-danger]="isFieldInvalid(bookForm.controls.title)"
+            [attr.aria-invalid]="isFieldInvalid(bookForm.controls.title) ? 'true' : null"
+          />
+          @if (isFieldInvalid(bookForm.controls.title)) {
+            <p class="mt-1.5 text-xs text-danger">Escribe el título del libro.</p>
+          }
+        </div>
+
+        <div>
+          <label for="book-author" class="block text-sm font-medium text-ink">Autor</label>
+          <input
+            id="book-author"
+            type="text"
+            formControlName="author"
+            placeholder="Ej. Fiódor Dostoyevski"
+            class="mt-2 block min-h-11 w-full rounded-control border border-control-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface"
+            [class.border-danger]="isFieldInvalid(bookForm.controls.author)"
+            [attr.aria-invalid]="isFieldInvalid(bookForm.controls.author) ? 'true' : null"
+          />
+          @if (isFieldInvalid(bookForm.controls.author)) {
+            <p class="mt-1.5 text-xs text-danger">Escribe el nombre del autor.</p>
+          }
+        </div>
+
+        <details
+          class="rounded-control border border-border bg-canvas/60 px-4 py-3"
+          [open]="showOptionalFields()"
+          (toggle)="showOptionalFields.set($any($event.target).open)"
+        >
+          <summary class="cursor-pointer text-sm font-medium text-ink">
+            Opciones adicionales (portada y páginas)
+          </summary>
+
+          <div class="mt-4 space-y-4">
+            <div>
+              <label for="book-cover" class="block text-sm font-medium text-ink">
+                URL de portada <span class="font-normal text-muted">(opcional)</span>
+              </label>
+              <input
+                id="book-cover"
+                type="url"
+                formControlName="coverUrl"
+                placeholder="https://..."
+                class="mt-2 block min-h-11 w-full rounded-control border border-control-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface"
+                [class.border-danger]="isFieldInvalid(bookForm.controls.coverUrl)"
+              />
+              @if (isFieldInvalid(bookForm.controls.coverUrl)) {
+                <p class="mt-1.5 text-xs text-danger">
+                  Usa una URL válida que empiece por http:// o https://.
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="book-pages" class="block text-sm font-medium text-ink">
+                Total de páginas <span class="font-normal text-muted">(opcional)</span>
+              </label>
+              <input
+                id="book-pages"
+                type="text"
+                inputmode="numeric"
+                formControlName="totalPages"
+                placeholder="Ej. 160"
+                class="mt-2 block min-h-11 w-full rounded-control border border-control-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface"
+                [class.border-danger]="isFieldInvalid(bookForm.controls.totalPages)"
+              />
+              @if (isFieldInvalid(bookForm.controls.totalPages)) {
+                <p class="mt-1.5 text-xs text-danger">
+                  Escribe un número entero mayor que 0.
+                </p>
+              }
+            </div>
+          </div>
+        </details>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+          <button
+            type="button"
+            class="min-h-11 rounded-control border border-control-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-canvas"
+            [disabled]="saving()"
+            (click)="closePanel()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 rounded-control bg-primary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70 motion-reduce:transition-none"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Guardando…' : editingBook() ? 'Guardar cambios' : 'Guardar libro' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+<app-register-reading-panel
+  [open]="readingPanelOpen()"
+  [books]="readingBooks()"
+  [preselectedBookId]="readingBookId()"
+  [returnFocusTo]="readingTriggerEl()"
+  (closed)="readingPanelOpen.set(false)"
+  (saved)="onReadingSaved($event)"
+/>

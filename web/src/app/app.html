@@ -1,0 +1,250 @@
+@if (auth.status() === 'unknown') {
+  <app-session-state
+    title="Comprobando tu sesión…"
+    message="Un momento mientras recuperamos tu espacio."
+    [busy]="true"
+  />
+} @else if (isAccessRoute()) {
+  <router-outlet />
+} @else if (auth.status() === 'unavailable') {
+  <app-session-state
+    title="No pudimos comprobar tu sesión"
+    message="Puede ser un problema de conexión. Tu sesión no se ha cerrado."
+    actionLabel="Reintentar"
+    (action)="retrySession()"
+  />
+} @else if (auth.status() === 'anonymous') {
+  <app-session-state
+    title="Llevándote al acceso…"
+    message="Necesitas iniciar sesión para entrar en tu biblioteca."
+    [busy]="true"
+  />
+} @else {
+  <a
+    class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+    href="#contenido"
+    (click)="skipToContent($event)"
+  >
+    Saltar al contenido
+  </a>
+
+  <div class="min-h-screen lg:flex">
+    <aside
+      class="hidden shrink-0 border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[232px] lg:flex-col"
+    >
+      <div class="flex items-center gap-3 px-6 py-6">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+            <path
+              d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v15h4.5A2.5 2.5 0 0 1 20 20.5v-15Z"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="truncate font-serif text-xl leading-tight text-ink">Hábito Lector</p>
+          <p class="mt-0.5 truncate text-[13px] text-muted">Biblioteca privada</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 pb-6" aria-label="Navegación principal">
+        @for (group of navGroups; track group.label) {
+          <div class="mt-6 first:mt-2">
+            <p class="px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+              {{ group.label }}
+            </p>
+            <ul class="mt-2 space-y-1">
+              @for (item of group.items; track item.path) {
+                <li>
+                  <a
+                    class="nav-link flex items-center gap-3 rounded-control px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-primary-soft/60 hover:text-ink motion-reduce:transition-none"
+                    [routerLink]="item.path"
+                    routerLinkActive="bg-primary-soft font-medium text-primary"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <span
+                      class="nav-dot h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="truncate">{{ item.label }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </nav>
+
+      <div class="border-t border-border px-3 py-4">
+        <a
+          class="nav-link flex items-center gap-3 rounded-control px-3 py-2 text-sm text-muted transition-colors duration-150 hover:bg-primary-soft/60 hover:text-ink motion-reduce:transition-none"
+          [routerLink]="settingsItem.path"
+          routerLinkActive="bg-primary-soft font-medium text-primary"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          <span
+            class="nav-dot h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+            aria-hidden="true"
+          ></span>
+          <span class="truncate">{{ settingsItem.label }}</span>
+        </a>
+
+        <div class="mt-4 flex items-center gap-3 rounded-control px-3 py-2">
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[13px] font-semibold text-primary"
+            aria-hidden="true"
+          >
+            {{ initials() }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium text-ink">{{ displayName() }}</p>
+            <p class="truncate text-[12px] leading-4 text-muted">{{ auth.user()?.email }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="mt-1 flex w-full items-center gap-3 rounded-control px-3 py-2 text-left text-sm text-muted transition-colors duration-150 hover:bg-primary-soft/60 hover:text-ink disabled:cursor-not-allowed disabled:opacity-70 motion-reduce:transition-none"
+          [disabled]="signingOut()"
+          (click)="signOut()"
+        >
+          <svg viewBox="0 0 20 20" class="h-4 w-4 shrink-0" fill="none" aria-hidden="true">
+            <path
+              d="M8 3H5.5A1.5 1.5 0 0 0 4 4.5v11A1.5 1.5 0 0 0 5.5 17H8"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M12 6.5 15.5 10 12 13.5M15 10H8"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>{{ signingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}</span>
+        </button>
+
+        @if (signOutError()) {
+          <p class="px-3 pt-2 text-[13px] leading-5 text-danger" role="alert">
+            {{ signOutError() }}
+          </p>
+        }
+
+        <p class="px-3 pt-4 text-[13px] leading-5 text-muted">Tu espacio personal de lectura.</p>
+      </div>
+    </aside>
+
+    <div class="min-w-0 flex-1">
+      <header class="border-b border-border bg-surface lg:hidden">
+        <div class="flex items-center gap-3 px-6 py-4">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+              <path
+                d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v15h4.5A2.5 2.5 0 0 1 20 20.5v-15Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <p class="truncate font-serif text-xl leading-tight text-ink">Hábito Lector</p>
+            <p class="mt-0.5 truncate text-[13px] text-muted">Biblioteca privada</p>
+          </div>
+        </div>
+
+        <nav class="px-3 pb-3" aria-label="Navegación principal">
+          <ul class="flex flex-wrap gap-1">
+            @for (group of navGroups; track group.label) {
+              @for (item of group.items; track item.path) {
+                <li>
+                  <a
+                    class="nav-link flex items-center gap-3 whitespace-nowrap rounded-control px-3 py-1.5 text-sm text-muted transition-colors duration-150 hover:bg-primary-soft/60 hover:text-ink motion-reduce:transition-none"
+                    [routerLink]="item.path"
+                    routerLinkActive="bg-primary-soft font-medium text-primary"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <span
+                      class="nav-dot h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+                      aria-hidden="true"
+                    ></span>
+                    <span>{{ item.label }}</span>
+                  </a>
+                </li>
+              }
+            }
+            <li>
+              <a
+                class="nav-link flex items-center gap-3 whitespace-nowrap rounded-control px-3 py-1.5 text-sm text-muted transition-colors duration-150 hover:bg-primary-soft/60 hover:text-ink motion-reduce:transition-none"
+                [routerLink]="settingsItem.path"
+                routerLinkActive="bg-primary-soft font-medium text-primary"
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+              >
+                <span
+                  class="nav-dot h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+                  aria-hidden="true"
+                ></span>
+                <span>{{ settingsItem.label }}</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="flex items-center justify-between gap-3 border-t border-border px-6 py-3">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-medium text-ink">{{ displayName() }}</p>
+            <p class="truncate text-[12px] leading-4 text-muted">{{ auth.user()?.email }}</p>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 rounded-control px-3 py-1.5 text-sm font-medium text-muted transition-colors duration-150 hover:bg-primary-soft/60 hover:text-ink disabled:cursor-not-allowed disabled:opacity-70 motion-reduce:transition-none"
+            [disabled]="signingOut()"
+            (click)="signOut()"
+          >
+            {{ signingOut() ? 'Cerrando…' : 'Salir' }}
+          </button>
+        </div>
+
+        @if (signOutError()) {
+          <p class="px-6 pb-3 text-[13px] leading-5 text-danger" role="alert">
+            {{ signOutError() }}
+          </p>
+        }
+      </header>
+
+      <main
+        id="contenido"
+        tabindex="-1"
+        class="mx-auto w-full max-w-[1080px] px-6 py-8 focus:outline-none lg:px-8"
+      >
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+}

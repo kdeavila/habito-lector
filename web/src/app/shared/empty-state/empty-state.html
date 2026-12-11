@@ -1,0 +1,75 @@
+<section class="rounded-panel border border-border bg-surface p-6 shadow-paper sm:p-8 lg:p-10">
+  <div class="grid gap-8 md:grid-cols-[180px_minmax(0,1fr)] md:items-center lg:gap-12">
+    <div class="flex justify-center md:justify-start">
+      <svg
+        viewBox="0 0 200 200"
+        class="h-40 w-40 shrink-0"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="100" cy="100" r="74" stroke="var(--color-border)" stroke-width="1.5" />
+        <path
+          d="M52 144h96"
+          stroke="var(--color-primary)"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <rect
+          x="64"
+          y="108"
+          width="17"
+          height="36"
+          rx="2"
+          fill="var(--color-primary-soft)"
+          stroke="var(--color-primary)"
+          stroke-width="1.5"
+        />
+        <rect
+          x="85"
+          y="96"
+          width="15"
+          height="48"
+          rx="2"
+          fill="var(--color-surface)"
+          stroke="var(--color-primary)"
+          stroke-width="1.5"
+        />
+        <rect
+          x="104"
+          y="103"
+          width="19"
+          height="41"
+          rx="2"
+          fill="var(--color-glow)"
+          stroke="var(--color-accent)"
+          stroke-width="1.5"
+        />
+        <path
+          d="M128 144l7-37 15 3-7 34"
+          fill="var(--color-surface)"
+          stroke="var(--color-primary)"
+          stroke-width="1.5"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M62 156h76"
+          stroke="var(--color-border)"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M72 116h0M93 104h0M112 111h0"
+          stroke="var(--color-primary)"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+
+    <div class="min-w-0">
+      <h2 class="max-w-[24ch] font-serif text-2xl leading-snug text-ink">{{ title() }}</h2>
+      <p class="mt-3 max-w-[58ch] text-base leading-7 text-muted">{{ message() }}</p>
+    </div>
+  </div>
+</section>
