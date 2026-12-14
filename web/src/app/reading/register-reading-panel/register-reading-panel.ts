@@ -68,9 +68,11 @@ export class RegisterReadingPanel {
   readonly books = input.required<readonly LibraryBook[]>();
   readonly preselectedBookId = input<string | null>(null);
   readonly returnFocusTo = input<HTMLElement | null>(null);
+  readonly readingRegistered = input(false);
 
   readonly closed = output<void>();
   readonly saved = output<ReadingSavedEvent>();
+  readonly readingRegisteredChange = output<boolean>();
 
   private readonly panelHeadingRef = viewChild<ElementRef<HTMLHeadingElement>>('panelHeading');
 
@@ -78,18 +80,25 @@ export class RegisterReadingPanel {
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly showBookSelector = signal(false);
+  protected readonly detailsOpen = signal(false);
+
+  protected readonly selectedBookId = signal<string | null>(null);
+  protected readonly selectedDateKey = signal<RelativeDayKey>('hoy');
 
   protected readonly selectedBook = computed(() => {
     const list = this.books();
-    if (list.length === 1) return list[0];
-    const id = this.form.controls.bookId.value;
-    return list.find((b) => b.id === id) ?? null;
+    const id = this.selectedBookId();
+    if (!id) return list[0] ?? null;
+    return list.find((b) => b.id === id) ?? list[0] ?? null;
   });
 
+  protected readonly selectedBookCover = computed(() => this.selectedBook()?.coverUrl ?? null);
+  protected readonly selectedBookTitle = computed(() => this.selectedBook()?.title ?? '');
+  protected readonly selectedBookAuthor = computed(() => this.selectedBook()?.author ?? '');
+  protected readonly selectedBookInitials = computed(() => this.coverInitials(this.selectedBookTitle()));
+
   protected readonly form = this.fb.nonNullable.group({
-    bookId: ['', [Validators.required]],
-    dateKey: ['hoy' as RelativeDayKey, [Validators.required]],
-    confirmedPage: [false, [Validators.requiredTrue]],
     pages: ['', [optionalIntMin(1)]],
     minutes: ['', [optionalIntMin(0)]],
     lastPage: ['', [optionalIntMin(1)]],
@@ -106,22 +115,20 @@ export class RegisterReadingPanel {
 
       this.submitted.set(false);
       this.errorMessage.set(null);
+      this.showBookSelector.set(false);
+      this.detailsOpen.set(false);
+      this.selectedDateKey.set('hoy');
 
-      let targetBookId = '';
+      let targetBookId: string | null = null;
       if (preId && list.some((b) => b.id === preId)) {
         targetBookId = preId;
-      } else if (list.length === 1) {
+      } else if (list.length > 0) {
         targetBookId = list[0].id;
-      } else if (list.length > 0 && !list.some((b) => b.id === this.form.controls.bookId.value)) {
-        targetBookId = list[0].id;
-      } else {
-        targetBookId = this.form.controls.bookId.value;
       }
 
+      this.selectedBookId.set(targetBookId);
+
       this.form.reset({
-        bookId: targetBookId,
-        dateKey: 'hoy',
-        confirmedPage: false,
         pages: '',
         minutes: '',
         lastPage: '',
@@ -135,11 +142,21 @@ export class RegisterReadingPanel {
         { injector: this.injector },
       );
     });
+
+    effect(() => {
+      if (this.readingRegistered()) {
+        this.readingRegisteredChange.emit(false);
+      }
+    });
   }
 
   protected onEscape(): void {
-    if (this.open()) {
-      this.close();
+    if (this.open() && !this.readingRegistered()) {
+      if (this.showBookSelector()) {
+        this.showBookSelector.set(false);
+      } else {
+        this.close();
+      }
     }
   }
 
@@ -158,11 +175,31 @@ export class RegisterReadingPanel {
   }
 
   protected selectDateKey(key: RelativeDayKey): void {
-    this.form.controls.dateKey.setValue(key);
+    const opt = this.dateOptions.find((d) => d.key === key);
+    if (!opt || this.isDateDisabled(opt.ymd)) return;
+    this.selectedDateKey.set(key);
+  }
+
+  protected selectBook(bookId: string): void {
+    this.selectedBookId.set(bookId);
   }
 
   protected isInvalid(control: AbstractControl): boolean {
     return control.invalid && (control.touched || this.submitted());
+  }
+
+  protected isDateDisabled(ymd: string): boolean {
+    const today = new Date();
+    const bogotaToday = new Date(today.toLocaleString('en-US', { timeZone: 'America/Bogota' }));
+    const todayYmd = bogotaToday.toISOString().split('T')[0];
+    return ymd > todayYmd;
+  }
+
+  protected coverInitials(title: string): string {
+    const words = title.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return 'L';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
   }
 
   protected submit(): void {
@@ -171,7 +208,8 @@ export class RegisterReadingPanel {
     this.submitted.set(true);
     this.errorMessage.set(null);
 
-    if (this.books().length === 0) return;
+    const book = this.selectedBook();
+    if (!book) return;
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -179,7 +217,7 @@ export class RegisterReadingPanel {
     }
 
     const raw = this.form.getRawValue();
-    const dateOption = this.dateOptions.find((d) => d.key === raw.dateKey) ?? this.dateOptions[0];
+    const dateOption = this.dateOptions.find((d) => d.key === this.selectedDateKey()) ?? this.dateOptions[0];
 
     const pages = raw.pages.trim() ? Number(raw.pages.trim()) : null;
     const minutes = raw.minutes.trim() ? Number(raw.minutes.trim()) : null;
@@ -189,7 +227,7 @@ export class RegisterReadingPanel {
     this.saving.set(true);
     this.readingApi
       .createSession({
-        bookId: raw.bookId,
+        bookId: book.id,
         sessionDate: dateOption.iso,
         pages,
         minutes,
@@ -200,7 +238,7 @@ export class RegisterReadingPanel {
       .subscribe({
         next: (session) => {
           const target = this.returnFocusTo();
-          this.saved.emit({ session, dateKey: raw.dateKey });
+          this.saved.emit({ session, dateKey: this.selectedDateKey() });
           if (target) {
             afterNextRender(
               () => {

@@ -2,32 +2,35 @@
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
 @import '@fontsource/lora/400.css';
 @import '@fontsource/lora/500.css';
-@import '@fontsource/lora/600.css';
 
 @theme {
   --color-canvas: #fff8f1;
-  --color-surface: #ffffff;
-  --color-primary: #385c45;
-  --color-primary-hover: #2c4936;
-  --color-primary-soft: #e5ede3;
-  --color-accent: #b18c50;
-  --color-glow: #fee3b5;
+  --color-surface: #fff;
   --color-ink: #1d1e1c;
   --color-muted: #615f5c;
+  --color-faint: #777571;
+  --color-primary: #fa5d00;
+  --color-primary-hover: #e05400;
+  --color-on-primary: #1d1e1c;
+  --color-primary-text: #b84400;
+  --color-glow: #fee3b5;
+  --color-selected: #fff3e3;
+  --color-hairline: #eadfd2;
+  --color-card-border: #efe4d6;
   --color-border: #d9d9d9;
   --color-control-border: #8e8b87;
   --color-danger: #a33333;
-  --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Helvetica,
-    Arial, sans-serif;
-  --font-serif:
-    'Lora', ui-serif, Georgia, Cambria, 'Times New Roman', 'Liberation Serif', serif;
-  --radius-panel: 20px;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
   --radius-control: 16px;
-  --shadow-paper: 0 2px 12px rgb(88 65 42 / 0.07);
+  --radius-panel: 20px;
+  --radius-nav: 12px;
+  --shadow-card: 0 2px 12px rgb(88 65 42 / .08);
+  --shadow-book: 0 14px 28px -10px rgb(40 28 16 / .45), 0 2px 4px rgb(0 0 0 / .2);
+  --shadow-button: 0 1px 4px rgb(0 0 0 / .2);
+  --backdrop-blur: blur(8px);
 }
 
 @layer base {
@@ -43,6 +46,7 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;
+    letter-spacing: .015em;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -63,12 +67,132 @@
   }
 
   ::selection {
-    background-color: var(--color-primary-soft);
+    background-color: var(--color-glow);
     color: var(--color-ink);
   }
 
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--color-primary);
-    outline-offset: 3px;
+    outline-offset: 4px;
+  }
+}
+
+/* Utilities for the design system */
+@layer utilities {
+  .font-serif {
+    font-family: var(--font-serif);
+    letter-spacing: 0;
+  }
+
+  .font-sans {
+    font-family: var(--font-sans);
+    letter-spacing: .015em;
+  }
+
+  .text-on-primary {
+    color: var(--color-on-primary);
+  }
+
+  .bg-canvas {
+    background-color: var(--color-canvas);
+  }
+
+  .bg-surface {
+    background-color: var(--color-surface);
+  }
+
+  .bg-primary {
+    background-color: var(--color-primary);
+  }
+
+  .bg-primary-hover:hover {
+    background-color: var(--color-primary-hover);
+  }
+
+  .bg-selected {
+    background-color: var(--color-selected);
+  }
+
+  .bg-glow {
+    background-color: var(--color-glow);
+  }
+
+  .text-ink {
+    color: var(--color-ink);
+  }
+
+  .text-muted {
+    color: var(--color-muted);
+  }
+
+  .text-faint {
+    color: var(--color-faint);
+  }
+
+  .text-primary-text {
+    color: var(--color-primary-text);
+  }
+
+  .text-on-primary {
+    color: var(--color-on-primary);
+  }
+
+  .border-hairline {
+    border-color: var(--color-hairline);
+  }
+
+  .border-card-border {
+    border-color: var(--color-card-border);
+  }
+
+  .border-control-border {
+    border-color: var(--color-control-border);
+  }
+
+  .border-primary {
+    border-color: var(--color-primary);
+  }
+
+  .rounded-panel {
+    border-radius: var(--radius-panel);
+  }
+
+  .rounded-control {
+    border-radius: var(--radius-control);
+  }
+
+  .rounded-nav {
+    border-radius: var(--radius-nav);
+  }
+
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
+  .shadow-book {
+    box-shadow: var(--shadow-book);
+  }
+
+  .shadow-button {
+    box-shadow: var(--shadow-button);
+  }
+
+  .stamp-read {
+    border: 2px solid var(--color-primary);
+    box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px var(--color-primary);
+  }
+
+  .animate-panel-in {
+    animation: panelSlideIn 200ms ease forwards;
+  }
+
+  @keyframes panelSlideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+
+  .backdrop-blur-custom {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild, ElementRef, afterNextRender } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, finalize, map } from 'rxjs';
@@ -21,6 +21,8 @@ export class App {
   protected readonly settingsItem = SETTINGS_ITEM;
   protected readonly signingOut = signal(false);
   protected readonly signOutError = signal<string | null>(null);
+  protected readonly accountMenuOpen = signal(false);
+  protected readonly accountMenuRef = viewChild<ElementRef<HTMLDivElement>>('accountMenu');
 
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
@@ -65,6 +67,10 @@ export class App {
           this.signOutError.set('No pudimos cerrar la sesión. Inténtalo de nuevo.');
         },
       });
+  }
+
+  protected toggleAccountMenu(): void {
+    this.accountMenuOpen.update((v) => !v);
   }
 
   protected skipToContent(event: Event): void {

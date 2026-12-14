@@ -44,7 +44,7 @@ export interface UpdateReadingSessionInput {
 
 export interface ReadingStats {
   readonly readingDays: number;
-  readonly currentPositionByBook: Readonly<Record<string, number | null>>;
+  readonly currentPositionByBook: Readonly<Record<string, string | null>>;
 }
 
 interface SessionsResponse {
@@ -57,7 +57,7 @@ interface SessionResponse {
 
 interface RawStatsResponse {
   readonly readingDays: number | string;
-  readonly currentPositionByBook: Record<string, number | null>;
+  readonly currentPositionByBook: Record<string, string | null>;
 }
 
 export class ReadingRequestError extends Error {

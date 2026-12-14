@@ -21,11 +21,11 @@ La idea nació cuando dos personas decidieron crear el hábito de leer juntas. E
 Interfaz cálida, editorial, minimalista y calmada. La aplicación debe sentirse como un espacio personal para leer, no como un sistema de productividad que exige resultados.
 
 Dirección visual:
-- Verde bosque y tonos crema/beige.
+- Crema y anaranjado.
 - Tipografía con carácter editorial y buena legibilidad.
 - Tarjetas de libros con portadas.
 - Dashboard claro con resumen de progreso.
-- Navegación lateral sencilla.
+- Navegación lateral.
 - Evitar exceso de tarjetas, acciones duplicadas, indicadores de presión y gamificación agresiva.
 
 ## Alcance conceptual
