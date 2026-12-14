@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "habito-lector": {
+    "web": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -54,15 +54,12 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": {
-            "proxyConfig": "src/proxy.conf.json"
-          },
           "configurations": {
             "production": {
-              "buildTarget": "habito-lector:build:production"
+              "buildTarget": "web:build:production"
             },
             "development": {
-              "buildTarget": "habito-lector:build:development"
+              "buildTarget": "web:build:development"
             }
           },
           "defaultConfiguration": "development"
