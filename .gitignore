@@ -40,3 +40,4 @@ yarn-error.log*
 !.vscode/launch.json
 .DS_Store
 Thumbs.db
+web_old

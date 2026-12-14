@@ -1,27 +1,19 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards';
-import { SessionService } from './core/session.service';
+import { Shell } from './layout/shell/shell';
 import { Acceso } from './pages/acceso/acceso';
-
-@Component({
-  selector: 'app-inicio',
-  template: `<h1>Inicio</h1><button type="button" (click)="salir()">Cerrar sesión</button>@if (error()) { <p role="alert">{{ error() }}</p> }`,
-})
-class Inicio {
-  private readonly sesion = inject(SessionService);
-  private readonly router = inject(Router);
-  readonly error = signal('');
-  salir(): void {
-    this.sesion.cerrarSesion().subscribe((resultado) => {
-      if (resultado.ok) void this.router.navigateByUrl('/acceso');
-      else this.error.set(resultado.error);
-    });
-  }
-}
+import { Biblioteca, Configuracion, Duelos, EnPareja, Inicio, Logros, MiActividad } from './pages/vacias/vacias';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
   { path: 'acceso', component: Acceso, canActivate: [guestGuard] },
-  { path: 'inicio', component: Inicio, canActivate: [authGuard] },
+  { path: '', component: Shell, canActivate: [authGuard], children: [
+    { path: 'inicio', component: Inicio },
+    { path: 'biblioteca', component: Biblioteca },
+    { path: 'mi-actividad', component: MiActividad },
+    { path: 'logros', component: Logros },
+    { path: 'en-pareja', component: EnPareja },
+    { path: 'duelos', component: Duelos },
+    { path: 'configuracion', component: Configuracion },
+  ] },
 ];

@@ -1,0 +1,25 @@
+<aside class="sidebar">
+  <a class="brand" routerLink="/inicio"><span class="brand-icon"><app-icon nombre="biblioteca" /></span><span>Hábito Lector</span></a>
+  <nav aria-label="Principal" class="navigation">
+    <div class="group"><p class="group-label">Mi espacio</p>
+      <a class="nav-item" routerLink="/inicio" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="inicio" />Inicio</a>
+      <a class="nav-item" routerLink="/biblioteca" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="biblioteca" />Biblioteca</a>
+      <a class="nav-item" routerLink="/mi-actividad" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="actividad" />Mi actividad</a>
+      <a class="nav-item" routerLink="/logros" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="logros" />Logros</a>
+    </div>
+    <div class="group"><p class="group-label">Nuestro espacio</p>
+      <a class="nav-item" routerLink="/en-pareja" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="pareja" />En pareja</a>
+      <a class="nav-item" routerLink="/duelos" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="duelos" />Duelos</a>
+    </div>
+  </nav>
+  <div class="sidebar-bottom">
+    <a class="nav-item" routerLink="/configuracion" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon nombre="configuracion" />Configuración</a>
+    <div class="account-area">
+      @if (menuAbierto()) {
+        <div class="account-menu" id="account-menu"><button type="button" (click)="salir()" [disabled]="cerrando()">Cerrar sesión</button>@if (error()) { <p role="alert">{{ error() }}</p> }</div>
+      }
+      <button #cuenta class="account-button" type="button" aria-haspopup="true" aria-controls="account-menu" [attr.aria-expanded]="menuAbierto()" (click)="menuAbierto.set(!menuAbierto())"><span class="avatar">{{ iniciales() }}</span><span class="account-name">{{ usuario()?.name }}</span></button>
+    </div>
+  </div>
+</aside>
+<main class="content"><div class="content-inner"><router-outlet /></div></main>
