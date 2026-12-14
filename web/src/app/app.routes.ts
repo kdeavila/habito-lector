@@ -2,7 +2,8 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards';
 import { Shell } from './layout/shell/shell';
 import { Acceso } from './pages/acceso/acceso';
-import { Biblioteca, Configuracion, Duelos, EnPareja, Inicio, Logros, MiActividad } from './pages/vacias/vacias';
+import { Biblioteca } from './pages/biblioteca/biblioteca';
+import { Configuracion, Duelos, EnPareja, Inicio, Logros, MiActividad } from './pages/vacias/vacias';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },

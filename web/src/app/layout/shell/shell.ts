@@ -18,7 +18,7 @@ export class Shell {
   readonly menuAbierto = signal(false);
   readonly error = signal('');
   readonly cerrando = signal(false);
-  readonly iniciales = computed(() => (this.usuario()?.name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => Array.from(parte)[0].toLocaleUpperCase()).join(''));
+  readonly iniciales = computed(() => (() => { const partes = (this.usuario()?.name ?? '').trim().split(/\s+/).filter((parte) => parte && !['de', 'del', 'la', 'las', 'los', 'y'].includes(parte.toLocaleLowerCase())); return [partes[0], partes.length > 1 ? partes[partes.length - 1] : ''].filter(Boolean).map((parte) => Array.from(parte)[0].toLocaleUpperCase()).join(''); })());
 
   cerrarMenu(): void {
     if (!this.menuAbierto()) return;

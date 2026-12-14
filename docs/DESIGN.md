@@ -99,7 +99,7 @@ La leyenda no depende del color: forma (sello / discontinuo / sin marca) + texto
 
 ## 7. Panel "Registrar lectura"
 
-Panel lateral derecho de 480 px, `surface`, borde izquierdo `hairline`, a toda la altura. No bloquea la navegación. Se abre desde Inicio y Biblioteca. Al abrir: foco al primer control; Esc cierra sin enviar; al cerrar, el foco vuelve al botón que lo abrió.
+Panel lateral derecho de 480 px, `surface`, borde izquierdo `hairline`, a toda la altura. Es modal, con velo claro y foco atrapado. Se abre desde Inicio y Biblioteca. Al abrir: foco al primer control; Esc cierra sin enviar; al cerrar, el foco vuelve al botón que lo abrió.
 
 De arriba abajo:
 1. Título "Registrar lectura" (Lora 28) + botón cerrar (44 px, circular, `aria-label="Cerrar"`). Apoyo: "Cuéntalo en unos segundos y vuelve a tu libro."
