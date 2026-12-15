@@ -81,9 +81,9 @@ export async function validateBookForSession(
   db: Database,
   readerId: string,
   bookId: string,
-): Promise<{ valid: boolean; message?: string }> {
+): Promise<{ valid: boolean; message?: string; totalPages?: number | null }> {
   const [booksFound, readerBooksFound] = await Promise.all([
-    db.select({ id: books.id, archivedAt: books.archivedAt })
+    db.select({ id: books.id, archivedAt: books.archivedAt, totalPages: books.totalPages })
       .from(books)
       .where(eq(books.id, bookId))
       .limit(1),
@@ -106,7 +106,7 @@ export async function validateBookForSession(
     return { valid: false, message: `El estado del libro es '${status}', no 'leyendo'` };
   }
 
-  return { valid: true };
+  return { valid: true, totalPages: book.totalPages };
 }
 
 type BookRow = NonNullable<Book>;
@@ -365,9 +365,10 @@ export async function getReaderStats(db: Database, readerId: string): Promise<{
     )
     .orderBy(
       readingSessions.bookId,
-      desc(readingSessions.sessionDate),
-    )
-    .limit(1000);
+      desc(sql`${readingSessions.sessionDate}::date`),
+      desc(readingSessions.createdAt),
+      desc(readingSessions.id),
+    );
 
   // neon-http batches both statements in one HTTP request. PGlite, used by
   // tests, has no batch method and executes the independent queries in parallel.

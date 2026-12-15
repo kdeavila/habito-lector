@@ -1,0 +1,2 @@
+DROP INDEX "reading_sessions_reader_id_book_id_date_idx";--> statement-breakpoint
+CREATE INDEX "reading_sessions_reader_id_book_id_date_idx" ON "reading_sessions" USING btree ("reader_id","book_id","session_date");

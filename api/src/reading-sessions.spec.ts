@@ -8,6 +8,7 @@ import { createApp } from './app';
 import type { AppConfig } from './config';
 import * as schema from './db/schema';
 import { getTodayInBogota } from './db/reading-sessions';
+import { errorResponse } from './http';
 
 // Test database and app instances
 let pglite: PGlite;
@@ -61,7 +62,7 @@ function tokenFrom(request: Request): string | null {
 
 // Load migrations at module load time
 const migrationDir = join(import.meta.dirname, '..', 'drizzle');
-const migrationFiles = ['0000_wonderful_james_howlett.sql', '0001_outstanding_mandarin.sql', '0002_lush_tinkerer.sql'];
+const migrationFiles = ['0000_wonderful_james_howlett.sql', '0001_outstanding_mandarin.sql', '0002_lush_tinkerer.sql', '0003_premium_firebrand.sql'];
 
 // Pre-load migrations synchronously
 const migrations: string[] = [];
@@ -479,5 +480,105 @@ describe('edición con reloj de Bogotá', () => {
       expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-10'})).status).toBe(400);
       expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {pages:3})).status).toBe(200);
     } finally { testClock = undefined; }
+  });
+});
+
+describe('límites y desempate de sesiones', () => {
+  async function bookFor(totalPages: number | null) {
+    const { cookie, userId } = await signUp('Lector límites');
+    const response = await apiRequest('/api/books', 'POST', cookie, { title: 'Libro', author: 'Autor', totalPages });
+    expect(response.status).toBe(201);
+    const { book } = await response.json() as { book: { id: string } };
+    expect((await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, { action: 'start' })).status).toBe(200);
+    return { cookie, userId: userId!, bookId: book.id, sessionDate: getTodayInBogota() };
+  }
+
+  for (const total of [null, 320, 12000]) {
+    it(`valida límites al crear y editar con total ${total}`, async () => {
+      const { cookie, bookId, sessionDate } = await bookFor(total);
+      const created = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate });
+      expect(created.status).toBe(201);
+      const { session } = await created.json() as { session: { id: string } };
+      const paths = [
+        (field: string, value: unknown) => apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate, [field]: value }),
+        (field: string, value: unknown) => apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, { [field]: value }),
+      ];
+      const pageMax = Math.min(2000, total ?? 2000);
+      const lastMax = Math.min(10000, total ?? 10000);
+      for (const send of paths) {
+        for (const [field, max] of [['pages', pageMax], ['lastPage', lastMax], ['minutes', 1440]] as const) {
+          for (const value of [1, Math.floor(max / 2), max]) expect((await send(field, value)).status).toBeOneOf([200, 201]);
+          for (const value of [0, -1, 1.5, max + 1, '2']) {
+            const response = await send(field, value);
+            expect(response.status).toBe(400);
+            const body = await response.json() as { error: { message: string } };
+            expect(body.error.message.length).toBeGreaterThan(0);
+          }
+        }
+        expect((await send('comment', 'a'.repeat(1000))).status).toBeOneOf([200, 201]);
+        expect((await send('comment', 'a'.repeat(1001))).status).toBe(400);
+      }
+      // A re-read can contain more pages than the last page reached.
+      const reread = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate, pages: 30, lastPage: 10 });
+      expect(reread.status).toBe(201);
+    });
+  }
+
+  it('admite dos sesiones el mismo día y desempata por creación e id sin retroceder por fechas anteriores', async () => {
+    const { cookie, userId, bookId, sessionDate } = await bookFor(null);
+    const db = drizzle(pglite, { schema });
+    await db.update(schema.readers).set({ createdAt: new Date(Date.now() - 5 * 86400000) }).where(eq(schema.readers.id, userId));
+    const create = async (date: string, lastPage: number) => {
+      const response = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate: date, lastPage });
+      expect(response.status).toBe(201);
+      return (await response.json() as { session: { id: string } }).session.id;
+    };
+    const first = await create(sessionDate, 10);
+    const second = await create(sessionDate, 20);
+    const timestamp = new Date('2025-01-01T12:00:00Z');
+    await db.update(schema.readingSessions).set({ createdAt: timestamp }).where(eq(schema.readingSessions.id, first));
+    await db.update(schema.readingSessions).set({ createdAt: new Date(timestamp.getTime() + 1000) }).where(eq(schema.readingSessions.id, second));
+    const stats = async () => (await (await apiRequest('/api/reading-stats', 'GET', cookie)).json()) as { readingDays: number; currentPositionByBook: Record<string, number> };
+    expect(await stats()).toMatchObject({ readingDays: 1, currentPositionByBook: { [bookId]: 20 } });
+    await db.update(schema.readingSessions).set({ createdAt: timestamp }).where(eq(schema.readingSessions.id, second));
+    expect((await stats()).currentPositionByBook[bookId]).toBe(first > second ? 10 : 20);
+    const yesterday = new Date(Date.parse(`${sessionDate}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+    await create(yesterday, 999);
+    expect((await stats()).currentPositionByBook[bookId]).toBe(first > second ? 10 : 20);
+  });
+});
+
+describe('errores CORS', () => {
+  it('añade CORS a respuestas de error y oculta detalles del fallo de base de datos', async () => {
+    const checkCors = (response: Response) => {
+      expect(response.headers.get('access-control-allow-origin')).toBe('http://app.test');
+      expect(response.headers.get('access-control-allow-credentials')).toBe('true');
+    };
+    const unauthorized = await apiRequest('/api/reading-sessions', 'POST', undefined, {});
+    expect(unauthorized.status).toBe(401); checkCors(unauthorized);
+    const missing = await apiRequest('/no-existe', 'GET');
+    expect(missing.status).toBe(404); checkCors(missing);
+    const { cookie } = await signUp('Lector CORS');
+    const invalid = await apiRequest('/api/reading-sessions', 'POST', cookie, {});
+    expect(invalid.status).toBe(400); checkCors(invalid);
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'CORS', author: 'Autor' });
+    const { book } = await bookResponse.json() as { book: { id: string } };
+    const conflict = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId: book.id, sessionDate: getTodayInBogota() });
+    expect(conflict.status).toBe(409); checkCors(conflict);
+    const badDb = { insert() { throw new Error('SQL SECRETO PARAMETROS'); } };
+    const config: AppConfig = {
+      port: 3000, appOrigin: 'http://app.test', allowedOrigins: ['http://app.test'],
+      neonAuthBaseUrl: `http://127.0.0.1:${upstream.port}`,
+      cookieSecret: '0123456789abcdef0123456789abcdef',
+      allowedEmails: Array.from({ length: 200 }, (_, i) => `user${i}@test.com`), authConfigured: true,
+    };
+    for (const status of [400, 401, 403, 404, 409, 422, 500]) {
+      const response = errorResponse(new Request('http://app.test/', { headers: { Origin: 'http://app.test' } }), config, 'error', status);
+      expect(response.status).toBe(status); checkCors(response);
+    }
+    const broken = createApp(config, undefined, { database: badDb as never });
+    const response = await broken.handle(new Request('http://app.test/api/books', { headers: { Origin: 'http://app.test', Cookie: cookie } }));
+    expect(response.status).toBe(500); checkCors(response);
+    expect(await response.json()).toEqual({ error: 'Error interno del servidor.' });
   });
 });

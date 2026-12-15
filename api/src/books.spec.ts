@@ -59,7 +59,7 @@ function tokenFrom(request: Request): string | null {
 
 // Load migrations at module load time
 const migrationDir = join(import.meta.dirname, '..', '..', 'api', 'drizzle');
-const migrationFiles = ['0000_wonderful_james_howlett.sql', '0001_outstanding_mandarin.sql', '0002_lush_tinkerer.sql'];
+const migrationFiles = ['0000_wonderful_james_howlett.sql', '0001_outstanding_mandarin.sql', '0002_lush_tinkerer.sql', '0003_premium_firebrand.sql'];
 
 // Pre-load migrations synchronously
 const migrations: string[] = [];

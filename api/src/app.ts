@@ -49,6 +49,13 @@ export function createApp(
       return undefined;
     })
     .onAfterResponse(({ request }) => { finishTiming(request); })
+    .onError(({ code, request, error }) => {
+      if (code === 'NOT_FOUND') {
+        return errorResponse(request, config, 'not_found', 404);
+      }
+      console.error('Error no controlado en la API:', error);
+      return jsonResponse(request, config, { error: 'Error interno del servidor.' }, 500);
+    })
     .get('/health', ({ request }) => health(request, config))
     .get('/api/health', ({ request }) => health(request, config))
     .get('/me', ({ request }) => me(request, config))
@@ -90,11 +97,5 @@ export function createApp(
     )
     .get('/api/reading-stats', ({ request }) =>
       getReadingStats(request, config, deps),
-    )
-    .onError(({ code, request }) => {
-      if (code === 'NOT_FOUND') {
-        return errorResponse(request, config, 'not_found', 404);
-      }
-      return errorResponse(request, config, 'internal_error', 500);
-    });
+    );
 }

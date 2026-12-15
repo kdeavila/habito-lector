@@ -17,6 +17,7 @@ import {
 } from './db/reading-sessions';
 import { getSession, sessionFailureResponse } from './auth';
 import { errorResponse, jsonResponse } from './http';
+import { validateSessionDetails } from './reading-session-validation';
 
 export interface AppDependencies {
   readonly database?: Database;
@@ -150,52 +151,13 @@ export async function createReadingSession(
       );
     }
 
-    // Parse optional fields
-    let pages: number | null = null;
-    if (body['pages'] !== undefined && body['pages'] !== null) {
-      if (typeof body['pages'] !== 'number' || !Number.isInteger(body['pages']) || body['pages'] < 1) {
-        return errorResponse(request, config, 'invalid_input', 400, 'pages debe ser un entero ≥ 1.');
-      }
-      pages = body['pages'];
-    }
-
-    let minutes: number | null = null;
-    if (body['minutes'] !== undefined && body['minutes'] !== null) {
-      if (typeof body['minutes'] !== 'number' || !Number.isInteger(body['minutes']) || body['minutes'] < 0) {
-        return errorResponse(request, config, 'invalid_input', 400, 'minutes debe ser un entero ≥ 0.');
-      }
-      minutes = body['minutes'];
-    }
-
-    let lastPage: number | null = null;
-    if (body['lastPage'] !== undefined && body['lastPage'] !== null) {
-      if (typeof body['lastPage'] !== 'number' || !Number.isInteger(body['lastPage']) || body['lastPage'] < 1) {
-        return errorResponse(request, config, 'invalid_input', 400, 'lastPage debe ser un entero ≥ 1.');
-      }
-      lastPage = body['lastPage'];
-    }
-
-    let comment: string | null = null;
-    if (body['comment'] !== undefined && body['comment'] !== null) {
-      if (typeof body['comment'] !== 'string') {
-        return errorResponse(request, config, 'invalid_input', 400, 'El comentario debe ser texto o null.');
-      }
-      const trimmed = body['comment'].trim();
-      if (trimmed.length > 0) {
-        if (trimmed.length > 1000) {
-          return errorResponse(request, config, 'invalid_input', 400, 'El comentario no puede superar 1000 caracteres.');
-        }
-        comment = trimmed;
-      }
-    }
+    const details = validateSessionDetails(body, bookValidation.totalPages ?? null);
+    if (!details.ok) return errorResponse(request, config, 'invalid_input', 400, details.message);
 
     const input: ReadingSessionInput = {
       bookId,
       sessionDate,
-      pages,
-      minutes,
-      lastPage,
-      comment,
+      ...details.value,
     };
 
     const session = await dbCreateReadingSession(db, user.id, input);
@@ -275,70 +237,13 @@ export async function updateReadingSession(
       }
     }
 
-    // Parse optional fields - "los detalles se pueden editar siempre"
-    let pages: number | null;
-    if (body['pages'] !== undefined) {
-      if (body['pages'] === null) {
-        pages = null;
-      } else if (typeof body['pages'] !== 'number' || !Number.isInteger(body['pages']) || body['pages'] < 1) {
-        return errorResponse(request, config, 'invalid_input', 400, 'pages debe ser un entero ≥ 1 o null.');
-      } else {
-        pages = body['pages'] as number;
-      }
-    } else {
-      pages = existingSession.pages;
-    }
-
-    let minutes: number | null;
-    if (body['minutes'] !== undefined) {
-      if (body['minutes'] === null) {
-        minutes = null;
-      } else if (typeof body['minutes'] !== 'number' || !Number.isInteger(body['minutes']) || body['minutes'] < 0) {
-        return errorResponse(request, config, 'invalid_input', 400, 'minutes debe ser un entero ≥ 0 o null.');
-      } else {
-        minutes = body['minutes'] as number;
-      }
-    } else {
-      minutes = existingSession.minutes;
-    }
-
-    let lastPage: number | null;
-    if (body['lastPage'] !== undefined) {
-      if (body['lastPage'] === null) {
-        lastPage = null;
-      } else if (typeof body['lastPage'] !== 'number' || !Number.isInteger(body['lastPage']) || body['lastPage'] < 1) {
-        return errorResponse(request, config, 'invalid_input', 400, 'lastPage debe ser un entero ≥ 1 o null.');
-      } else {
-        lastPage = body['lastPage'] as number;
-      }
-    } else {
-      lastPage = existingSession.lastPage;
-    }
-
-    let comment: string | null;
-    if (body['comment'] !== undefined) {
-      if (body['comment'] === null) {
-        comment = null;
-      } else if (typeof body['comment'] !== 'string') {
-        return errorResponse(request, config, 'invalid_input', 400, 'El comentario debe ser texto o null.');
-      } else {
-        const trimmed = (body['comment'] as string).trim();
-        if (trimmed.length > 0 && trimmed.length > 1000) {
-          return errorResponse(request, config, 'invalid_input', 400, 'El comentario no puede superar 1000 caracteres.');
-        }
-        comment = trimmed || null;
-      }
-    } else {
-      comment = existingSession.comment;
-    }
+    const details = validateSessionDetails(body, existingSession.book.totalPages, existingSession);
+    if (!details.ok) return errorResponse(request, config, 'invalid_input', 400, details.message);
 
     const update: ReadingSessionInput = {
       bookId: existingSession.bookId,
       sessionDate: newDate ?? existingSession.sessionDate,
-      pages,
-      minutes,
-      lastPage,
-      comment,
+      ...details.value,
     };
 
     const session = await dbUpdateReadingSession(

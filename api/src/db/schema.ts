@@ -131,7 +131,7 @@ export const readingSessions = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('reading_sessions_reader_id_book_id_date_idx')
+    index('reading_sessions_reader_id_book_id_date_idx')
       .on(table.readerId, table.bookId, table.sessionDate),
     check(
       'reading_sessions_pages_positive',
