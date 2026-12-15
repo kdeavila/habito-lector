@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, HostListener, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
+import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { BookCover } from '../../ui/book-cover/book-cover';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
@@ -10,6 +11,7 @@ import { Book, BookInput, BookStatus, BooksService, ReadingAction } from './book
 type Filter = 'todos' | 'leyendo' | 'por_leer' | 'terminado' | 'otros';
 @Component({ selector:'app-biblioteca', imports:[FormsModule, BookCover, Drawer, ConfirmDialog], templateUrl:'./biblioteca.html', styleUrl:'./biblioteca.css' })
 export class Biblioteca implements OnDestroy {
+  readonly registro = inject(RegistroLecturaService); private version = 0;
   private readonly api = inject(BooksService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly searchChanges = new Subject<string>(); private readonly destroyed = new Subject<void>();
@@ -23,7 +25,7 @@ export class Biblioteca implements OnDestroy {
   readonly filtros: { id:Filter; label:string }[] = [{id:'todos',label:'Todos'},{id:'leyendo',label:'Leyendo'},{id:'por_leer',label:'Por leer'},{id:'terminado',label:'Terminados'},{id:'otros',label:'Otros'}];
   readonly labels: Record<BookStatus,string> = {por_leer:'Por leer',leyendo:'Leyendo',en_pausa:'En pausa',abandonado:'Abandonado',terminado:'Terminado'};
   readonly visibles = computed(() => this.libros().filter((libro) => Boolean(libro.archivedAt) === this.archivados()).filter((libro) => this.filtro() === 'todos' || (this.filtro() === 'otros' ? ['en_pausa','abandonado'].includes(libro.reading.status) : libro.reading.status === this.filtro())));
-  constructor() { this.searchChanges.pipe(debounceTime(250),distinctUntilChanged(),takeUntil(this.destroyed)).subscribe(() => this.cargar()); this.cargar(); }
+  constructor() { effect(()=>{const version=this.registro.ultimoRegistro();if(version!==this.version){this.version=version;this.cargar();}}); this.searchChanges.pipe(debounceTime(250),distinctUntilChanged(),takeUntil(this.destroyed)).subscribe(() => this.cargar()); this.cargar(); }
   ngOnDestroy(): void { this.destroyed.next(); this.destroyed.complete(); }
   cargar(): void {
     const id = ++this.requestId; this.cargando.set(true); this.errorLista.set('');

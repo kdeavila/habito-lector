@@ -2,14 +2,17 @@ import { Component, ElementRef, HostListener, computed, inject, signal, viewChil
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionService } from '../../core/session.service';
 import { Icon } from '../../ui/icon/icon';
+import { RegistroLecturaService } from '../../core/registro-lectura.service';
+import { RegistrarLecturaPanel } from '../registrar-lectura-panel/registrar-lectura-panel';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, RegistrarLecturaPanel],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
 export class Shell {
+  readonly registro = inject(RegistroLecturaService);
   private readonly sesion = inject(SessionService);
   private readonly router = inject(Router);
   private readonly element = inject(ElementRef<HTMLElement>);

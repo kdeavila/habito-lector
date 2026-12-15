@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, HostListener, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin, takeUntil, Subject } from 'rxjs';
 import { API_URL } from '../../core/config';
+import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { SessionService } from '../../core/session.service';
 import { Book, BooksService } from '../biblioteca/books.service';
 import { BookCover } from '../../ui/book-cover/book-cover';
@@ -16,6 +17,7 @@ export class SeleccionLibro { usuario = ''; libro = ''; }
 
 @Component({ selector:'app-inicio', imports:[RouterLink,BookCover,Stamp], templateUrl:'./inicio.html', styleUrl:'./inicio.css' })
 export class Inicio implements OnDestroy {
+  readonly registro=inject(RegistroLecturaService); private version=0;
   private readonly http=inject(HttpClient); private readonly books=inject(BooksService); private readonly sesion=inject(SessionService); private readonly seleccion=inject(SeleccionLibro); private readonly host:ElementRef<HTMLElement>=inject(ElementRef); private readonly destroyed=new Subject<void>(); private readonly reloj = setInterval(() => this.hoy.set(hoyBogota()), 60000);
   readonly cargando=signal(true); readonly error=signal(false); readonly libros=signal<Book[]>([]); readonly lecturas=signal<Lectura[]>([]); readonly estadisticas=signal<Estadisticas | null>(null); readonly seleccionado=signal(''); readonly menu=signal(false); readonly hoy=signal(hoyBogota());
   readonly nombre=computed(()=>this.sesion.usuario()?.name.trim().split(/\s+/)[0] || '');
@@ -28,9 +30,9 @@ export class Inicio implements OnDestroy {
   readonly posicion=computed(()=>{ const libro=this.libroActual(); return libro ? this.estadisticas()?.currentPositionByBook[libro.id] ?? libro.reading.currentPage : null; });
   readonly diasLectores=computed(()=>Number(this.estadisticas()?.readingDays ?? 0));
   readonly nombresDias=['L','M','X','J','V','S','D'];
-  constructor() { this.cargar(); }
-  cargar():void {
-    this.cargando.set(true); this.error.set(false); this.hoy.set(hoyBogota());
+  constructor() { this.cargar(); effect(()=>{const version=this.registro.ultimoRegistro(); if(version!==this.version) {this.version=version; this.cargar(true);} }); }
+  cargar(silencioso=false):void {
+    if (!silencioso) this.cargando.set(true); this.error.set(false); this.hoy.set(hoyBogota());
     forkJoin({ libros:this.books.listar('',false), lecturas:this.http.get<{sessions:Lectura[]}>(`${API_URL}/api/reading-sessions`), estadisticas:this.http.get<Estadisticas>(`${API_URL}/api/reading-stats`) }).pipe(takeUntil(this.destroyed)).subscribe({
       next:({libros,lecturas,estadisticas})=>{
         this.libros.set(libros.books); this.lecturas.set(lecturas.sessions); this.estadisticas.set(estadisticas);
