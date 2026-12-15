@@ -16,7 +16,7 @@ export class Biblioteca implements OnDestroy {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly searchChanges = new Subject<string>(); private readonly destroyed = new Subject<void>();
   private requestId = 0;
-  readonly libros = signal<Book[]>([]); readonly cargando = signal(true); readonly errorLista = signal('');
+  readonly libros = signal<Book[]>([]); readonly cargando = signal(true); readonly cargaCompletada = signal(false); readonly errorLista = signal('');
   readonly archivados = signal(false); readonly filtro = signal<Filter>('todos'); readonly busqueda = signal('');
   readonly menu = signal<string | null>(null); readonly drawer = signal(false); readonly confirmarDescarte = signal(false); readonly confirmarArchivo = signal<Book | null>(null);
   readonly guardando = signal(false); readonly errorFormulario = signal(''); readonly errorAccion = signal(''); readonly editando = signal<Book | null>(null);
@@ -29,7 +29,7 @@ export class Biblioteca implements OnDestroy {
   ngOnDestroy(): void { this.destroyed.next(); this.destroyed.complete(); }
   cargar(): void {
     const id = ++this.requestId; this.cargando.set(true); this.errorLista.set('');
-    this.api.listar(this.busqueda().trim(),this.archivados()).pipe(takeUntil(this.destroyed)).subscribe({next:({books}) => { if (id !== this.requestId) return; this.libros.set(books); this.cargando.set(false); },error:() => { if (id !== this.requestId) return; this.errorLista.set('No se pudo cargar la biblioteca. Inténtalo de nuevo.'); this.cargando.set(false); }});
+    this.api.listar(this.busqueda().trim(),this.archivados()).pipe(takeUntil(this.destroyed)).subscribe({next:({books}) => { if (id !== this.requestId) return; this.libros.set(books); this.cargaCompletada.set(true); this.cargando.set(false); },error:() => { if (id !== this.requestId) return; this.errorLista.set('No se pudo cargar la biblioteca. Inténtalo de nuevo.'); this.cargando.set(false); }});
   }
   buscar(value:string): void { this.busqueda.set(value); this.searchChanges.next(value); }
   cambiarVista(): void { this.archivados.update(v=>!v); this.filtro.set('todos'); this.menu.set(null); this.cargar(); }

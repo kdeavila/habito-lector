@@ -4,7 +4,7 @@
   } @else {
     <div class="panel"><div class="heading"><h2 id="reading-panel-title">Registrar lectura</h2><button class="close" type="button" aria-label="Cerrar" (click)="pedirCierre()">×</button></div><p class="support">Cuéntalo en unos segundos y vuelve a tu libro.</p>
       @if (guardado()) { <div class="pending" role="status"><p>La lectura quedó guardada.</p>@if (error()) {<p class="error" role="alert">{{ error() }}</p>}<button type="button" class="primary" [disabled]="enviando()" (click)="consultarResultado()">{{ enviando() ? 'Consultando…' : 'Reintentar resumen' }}</button></div> }
-      @else if (cargando()) { <p role="status" class="support">Cargando libros…</p> }
+      @else if (cargando()) { <div role="status"><span class="sr-only">Cargando libros…</span><div class="book-row skeleton-book-row" aria-hidden="true"><span class="skeleton-shape skeleton-mini"></span><div class="skeleton-book-copy"><span class="skeleton-shape skeleton-book-title"></span><span class="skeleton-shape skeleton-book-author"></span></div></div></div> }
       @else if (!libro()) { <div role="alert"><p class="error">{{ error() || 'No hay libros en estado Leyendo.' }}</p><button type="button" class="secondary" (click)="cargar()">Reintentar</button></div> }
       @else {
         <form (ngSubmit)="confirmar()" novalidate>

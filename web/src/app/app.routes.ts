@@ -4,7 +4,8 @@ import { Shell } from './layout/shell/shell';
 import { Acceso } from './pages/acceso/acceso';
 import { Biblioteca } from './pages/biblioteca/biblioteca';
 import { Inicio } from './pages/inicio/inicio';
-import { Configuracion, Duelos, EnPareja, Logros, MiActividad } from './pages/vacias/vacias';
+import { Actividad } from './pages/actividad/actividad';
+import { Configuracion, Duelos, EnPareja, Logros } from './pages/vacias/vacias';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -12,7 +13,7 @@ export const routes: Routes = [
   { path: '', component: Shell, canActivate: [authGuard], children: [
     { path: 'inicio', component: Inicio },
     { path: 'biblioteca', component: Biblioteca },
-    { path: 'mi-actividad', component: MiActividad },
+    { path: 'mi-actividad', component: Actividad },
     { path: 'logros', component: Logros },
     { path: 'en-pareja', component: EnPareja },
     { path: 'duelos', component: Duelos },

@@ -1,4 +1,9 @@
-@if (cargando()) { <p class="message" role="status">Cargando tu lectura…</p> }
+@if (cargando()) {
+  <div role="status"><span class="sr-only">Cargando tu lectura…</span><div aria-hidden="true">
+    <div class="hero skeleton-hero"><div class="skeleton-copy"><span class="skeleton-shape skeleton-eyebrow"></span><span class="skeleton-shape skeleton-heading"></span><span class="skeleton-shape skeleton-heading short"></span><span class="skeleton-shape skeleton-line"></span><span class="skeleton-shape skeleton-line short"></span><span class="skeleton-shape skeleton-action"></span></div><div class="hero-book"><span class="skeleton-shape skeleton-book"></span></div></div>
+    <div class="reading-card skeleton-card"><div><span class="skeleton-shape skeleton-card-title"></span><div class="skeleton-calendar">@for (celda of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]; track celda) {<span class="skeleton-shape skeleton-day"></span>}</div></div><div class="skeleton-count"><span class="skeleton-shape skeleton-number"></span><span class="skeleton-shape skeleton-line"></span></div></div>
+  </div></div>
+}
 @else if (error()) { <div class="message" role="alert"><p>No se pudo cargar Inicio. Inténtalo de nuevo.</p><button type="button" class="secondary" (click)="cargar()">Reintentar</button></div> }
 @else {
 <section class="hero">
