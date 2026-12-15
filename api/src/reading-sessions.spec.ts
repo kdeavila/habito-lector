@@ -3,9 +3,11 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
 import { createApp } from './app';
 import type { AppConfig } from './config';
 import * as schema from './db/schema';
+import { getTodayInBogota } from './db/reading-sessions';
 
 // Test database and app instances
 let pglite: PGlite;
@@ -84,6 +86,7 @@ async function apiRequest(path: string, method: string, cookie?: string, body?: 
   );
 }
 
+let testClock: Date | undefined;
 let testUserCounter = 0;
 async function signUp(name: string, password = 'password123', emailSuffix = (testUserCounter++)) {
   const email = `user${emailSuffix}@test.com`;
@@ -183,7 +186,7 @@ beforeAll(() => {
   };
 
   // Create app with injected database
-  app = createApp(config, undefined, { database: drizzle(pglite, { schema }) });
+  app = createApp(config, undefined, { database: drizzle(pglite, { schema }), now: () => testClock ?? new Date() });
 });
 
 afterAll(() => {
@@ -237,7 +240,7 @@ describe('Reading Sessions API - Book Validation', () => {
     const book = (await bookResponse.json()) as { book: { id: string; reading: { status: string } } };
 
     // Try to create session without starting reading first
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     const sessionResponse = await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -258,7 +261,7 @@ describe('Reading Sessions API - Book Validation', () => {
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     // Create session
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     const sessionResponse = await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -288,7 +291,7 @@ describe('Reading Sessions API - Session Management', () => {
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     // Create a reading session
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -316,7 +319,7 @@ describe('Reading Sessions API - Session Management', () => {
     await apiRequest(`/api/books/${book1.book.id}/status`, 'PATCH', cookie, { action: 'start' });
     await apiRequest(`/api/books/${book2.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId: book1.book.id, sessionDate: today.toISOString() });
     await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId: book2.book.id, sessionDate: today.toISOString() });
 
@@ -337,7 +340,7 @@ describe('Reading Sessions API - Session Management', () => {
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     // Create session
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     const sessionResponse = await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -370,7 +373,7 @@ describe('Reading Sessions API - Session Management', () => {
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     // Create session
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     const sessionResponse = await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -413,7 +416,7 @@ describe('Reading Sessions API - Reader Stats', () => {
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     // Create two sessions on the same day
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -442,7 +445,7 @@ describe('Reading Sessions API - Reader Stats', () => {
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     // Create sessions with different lastPage
-    const today = new Date();
+    const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
     await apiRequest('/api/reading-sessions', 'POST', cookie, {
       bookId: book.book.id,
       sessionDate: today.toISOString(),
@@ -454,5 +457,27 @@ describe('Reading Sessions API - Reader Stats', () => {
     const stats = (await statsResponse.json()) as { readingDays: number; currentPositionByBook: Record<string, number | null> };
     // The latest session by date should be today, so position is 10
     expect(stats.currentPositionByBook[book.book.id]).toBe(10);
+  });
+});
+
+describe('edición con reloj de Bogotá', () => {
+  it('valida ambas fechas y permite editar detalles de sesiones antiguas', async () => {
+    const { cookie, userId } = await signUp('Lector fecha');
+    const created = await apiRequest('/api/books', 'POST', cookie, {title:'Prueba fechas', author:'Autor'});
+    const { book } = await created.json() as {book:{id:string}};
+    await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, {action:'start'});
+    const db = drizzle(pglite, { schema });
+    await db.update(schema.readers).set({createdAt:new Date('2026-12-01T12:00:00Z')}).where(eq(schema.readers.id,userId!));
+    testClock = new Date('2026-12-12T00:30:00Z');
+    try {
+      const r = await apiRequest('/api/reading-sessions', 'POST', cookie, {bookId:book.id,sessionDate:'2026-12-10'});
+      expect(r.status).toBe(201);
+      const { session } = await r.json() as {session:{id:string}};
+      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-09'})).status).toBe(200);
+      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-12'})).status).toBe(400);
+      await db.update(schema.readingSessions).set({sessionDate:new Date('2026-12-08T00:00:00Z')}).where(eq(schema.readingSessions.id,session.id));
+      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-10'})).status).toBe(400);
+      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {pages:3})).status).toBe(200);
+    } finally { testClock = undefined; }
   });
 });

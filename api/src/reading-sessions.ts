@@ -20,6 +20,7 @@ import { errorResponse, jsonResponse } from './http';
 
 export interface AppDependencies {
   readonly database?: Database;
+  readonly now?: () => Date;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -138,7 +139,7 @@ export async function createReadingSession(
     }
 
     // Check date is in valid window (not future, not before account creation)
-    const windowCheck = isDateInValidWindow(sessionDate, reader.createdAt);
+    const windowCheck = isDateInValidWindow(sessionDate, reader.createdAt, deps.now?.());
     if (!windowCheck.valid) {
       return errorResponse(
         request,
@@ -259,8 +260,9 @@ export async function updateReadingSession(
       }
 
       // Both original and new dates must be in the window for date change
-      const originalDateCheck = isDateInValidWindow(existingSession.sessionDate, reader.createdAt);
-      const newDateCheck = isDateInValidWindow(newDate, reader.createdAt);
+      const now = deps.now?.() ?? new Date();
+      const originalDateCheck = isDateInValidWindow(existingSession.sessionDate, reader.createdAt, now);
+      const newDateCheck = isDateInValidWindow(newDate, reader.createdAt, now);
 
       if (!originalDateCheck.valid || !newDateCheck.valid) {
         return errorResponse(

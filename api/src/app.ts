@@ -8,7 +8,7 @@ import {
   restoreLibraryBook,
   updateLibraryBook,
   updateLibraryReadingStatus,
-  type AppDependencies,
+  type AppDependencies as BookDependencies,
 } from './books';
 import type { AppConfig } from './config';
 import { finishTiming, startTiming } from './timing';
@@ -19,6 +19,7 @@ import {
   getReadingStats,
   listReadingSessions,
   updateReadingSession,
+  type AppDependencies as ReadingDependencies,
 } from './reading-sessions';
 
 function health(request: Request, config: AppConfig): Response {
@@ -35,7 +36,7 @@ function health(request: Request, config: AppConfig): Response {
 export function createApp(
   config: AppConfig,
   adapter?: ElysiaAdapter,
-  deps: AppDependencies = {},
+  deps: BookDependencies & ReadingDependencies = {},
 ) {
   return new Elysia(adapter ? { adapter } : {})
     .onRequest(({ request }) => {

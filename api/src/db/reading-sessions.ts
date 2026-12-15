@@ -40,84 +40,36 @@ export interface ReadingSessionWithBook {
   };
 }
 
-/**
- * Returns today's date at midnight in America/Bogota timezone.
- * Used to calculate the reading date window (today, yesterday, day before yesterday).
- */
-export function getTodayInBogota(): Date {
-  // America/Bogota is UTC-5 (no DST)
-  const bogotaOffset = -5 * 60; // minutes
-  const now = new Date();
-  
-  // Calculate Bogota midnight
-  const utcDate = new Date(Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-    0, 0, 0, 0
-  ));
-  const bogotaMidnight = new Date(utcDate.getTime() + (bogotaOffset + 1) * 60 * 1000);
-  
-  return bogotaMidnight;
+/** Día calendario de un instante en la zona fija de la aplicación. */
+export function getTodayInBogota(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(now);
 }
 
-/**
- * Returns the allowed date window for reading sessions.
- * Window = today (midnight Bogota), yesterday, day before yesterday.
- * Never future dates, never before account creation (P-01).
- */
-export function getValidReadingWindow(): {
-  today: Date;
-  windowStart: Date; // 2 days ago (day before yesterday)
-  windowEnd: Date; // today at end of day
+/** Suma días a una fecha calendario, sin operar sobre instantes locales. */
+function addCalendarDays(day: string, offset: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
+}
+
+export function getValidReadingWindow(now: Date = new Date()): {
+  today: string; yesterday: string; dayBeforeYesterday: string;
 } {
-  const bogotaMidnight = getTodayInBogota();
-  
-  // Start of day before yesterday
-  const windowStart = new Date(bogotaMidnight);
-  windowStart.setUTCDate(windowStart.getUTCDate() - 2);
-  
-  // End of today (+1 day, since it's midnight start)
-  const windowEnd = new Date(bogotaMidnight);
-  windowEnd.setUTCDate(windowEnd.getUTCDate() + 1);
-  
-  return { today: bogotaMidnight, windowStart, windowEnd };
+  const today = getTodayInBogota(now);
+  return { today, yesterday: addCalendarDays(today, -1), dayBeforeYesterday: addCalendarDays(today, -2) };
 }
 
-/**
- * Check if a date falls within the valid reading window.
- * Also checks that the date is not before account creation (P-01).
- */
+/** Las fechas de sesión representan días calendario codificados en UTC. */
 export function isDateInValidWindow(
   date: Date,
   accountCreatedAt: Date,
+  now: Date = new Date(),
 ): { valid: boolean; reason?: string } {
-  const { windowStart, windowEnd } = getValidReadingWindow();
-  
-  // Normalize input date to midnight Bogota
-  const inputDate = new Date(date);
-  const inputYear = inputDate.getUTCFullYear();
-  const inputMonth = inputDate.getUTCMonth();
-  const inputDay = inputDate.getUTCDate();
-  const inputMidnight = new Date(Date.UTC(inputYear, inputMonth, inputDay));
-  
-  // Add Bogota offset +1 hour for midnight
-  const inputBogotaMidnight = new Date(inputMidnight.getTime() + 60 * 60 * 1000);
-  
-  // Check not before account creation
-  const accountStart = new Date(accountCreatedAt);
-  accountStart.setUTCHours(0, 0, 0, 0);
-  const accountBogotaMidnight = new Date(accountStart.getTime() + 60 * 60 * 1000);
-  
-  if (inputBogotaMidnight < accountBogotaMidnight) {
-    return { valid: false, reason: 'Date before account creation' };
-  }
-  
-  // Check within window
-  if (inputBogotaMidnight < windowStart || inputBogotaMidnight >= windowEnd) {
-    return { valid: false, reason: 'Date outside valid window' };
-  }
-  
+  const day = date.toISOString().slice(0, 10);
+  const { today, dayBeforeYesterday } = getValidReadingWindow(now);
+  if (day < getTodayInBogota(accountCreatedAt)) return { valid: false, reason: 'Date before account creation' };
+  if (day < dayBeforeYesterday || day > today) return { valid: false, reason: 'Date outside valid window' };
   return { valid: true };
 }
 
