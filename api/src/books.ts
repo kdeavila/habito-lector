@@ -1,5 +1,6 @@
 import { getSession, sessionFailureResponse } from './auth';
 import type { AppConfig } from './config';
+import { withQueryTiming } from './timing';
 import {
   createBook,
   ensureReader,
@@ -299,12 +300,10 @@ async function withLibrary(
     throw error;
   }
 
-  await ensureReader(db, session.user);
-
-  return handler({
-    user: session.user,
-    db,
-    setCookies: session.setCookies,
+  const user = session.user;
+  return withQueryTiming(request, async () => {
+    await ensureReader(db, user);
+    return handler({ user, db, setCookies: session.setCookies });
   });
 }
 

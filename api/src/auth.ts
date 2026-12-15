@@ -10,6 +10,7 @@ import {
 } from '@neon/auth/server';
 import { isAllowedEmail, type AppConfig } from './config';
 import { errorResponse, isAllowedOrigin, jsonResponse } from './http';
+import { timeSession } from './timing';
 
 export interface AuthUser {
   readonly id: string;
@@ -66,6 +67,10 @@ export async function getSession(
   request: Request,
   config: AppConfig,
 ): Promise<SessionResult> {
+  return timeSession(request, config.authConfigured ? config.neonAuthBaseUrl : undefined, () => getSessionImpl(request, config));
+}
+
+async function getSessionImpl(request: Request, config: AppConfig): Promise<SessionResult> {
   const setCookies: string[] = [];
 
   if (!config.authConfigured) {

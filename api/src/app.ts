@@ -11,6 +11,7 @@ import {
   type AppDependencies,
 } from './books';
 import type { AppConfig } from './config';
+import { finishTiming, startTiming } from './timing';
 import { errorResponse, jsonResponse, preflightResponse } from './http';
 import {
   createReadingSession,
@@ -38,11 +39,15 @@ export function createApp(
 ) {
   return new Elysia(adapter ? { adapter } : {})
     .onRequest(({ request }) => {
+      startTiming(request);
       if (request.method === 'OPTIONS') {
-        return preflightResponse(request, config);
+        const response = preflightResponse(request, config);
+        finishTiming(request);
+        return response;
       }
       return undefined;
     })
+    .onAfterResponse(({ request }) => { finishTiming(request); })
     .get('/health', ({ request }) => health(request, config))
     .get('/api/health', ({ request }) => health(request, config))
     .get('/me', ({ request }) => me(request, config))

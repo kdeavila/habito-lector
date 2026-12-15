@@ -1,5 +1,6 @@
 import { and, asc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { AuthUser } from '../auth';
+import { readerCache } from './reader-cache';
 import type { Database } from './client';
 import {
   books,
@@ -108,24 +109,26 @@ function likePattern(value: string): string {
 }
 
 export async function ensureReader(db: Database, user: AuthUser): Promise<void> {
-  const now = new Date();
-  const name = user.name.trim() || null;
+  return readerCache.ensure(db, user, async () => {
+    const now = new Date();
+    const name = user.name.trim() || null;
 
-  await db
-    .insert(readers)
-    .values({
-      id: user.id,
-      email: user.email.trim().toLowerCase(),
-      name,
-    })
-    .onConflictDoUpdate({
-      target: readers.id,
-      set: {
+    await db
+      .insert(readers)
+      .values({
+        id: user.id,
         email: user.email.trim().toLowerCase(),
         name,
-        updatedAt: now,
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: readers.id,
+        set: {
+          email: user.email.trim().toLowerCase(),
+          name,
+          updatedAt: now,
+        },
+      });
+  });
 }
 
 export async function listBooks(
@@ -273,20 +276,21 @@ export async function setReadingStatus(
   bookId: string,
   action: ReadingAction,
 ): Promise<SetReadingStatusResult> {
-  const [book] = await db
-    .select({ id: books.id, archivedAt: books.archivedAt })
-    .from(books)
-    .where(eq(books.id, bookId))
-    .limit(1);
+  const [booksFound, statesFound] = await Promise.all([
+    db.select({ id: books.id, archivedAt: books.archivedAt })
+      .from(books)
+      .where(eq(books.id, bookId))
+      .limit(1),
+    db.select().from(readerBooks)
+      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
+      .limit(1),
+  ]);
+  const [book] = booksFound;
 
   if (!book) return { status: 'not_found' };
   if (book.archivedAt !== null) return { status: 'archived' };
 
-  const [current] = await db
-    .select()
-    .from(readerBooks)
-    .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
-    .limit(1);
+  const [current] = statesFound;
 
   const currentStatus = current?.status ?? 'por_leer';
   const transition = TRANSITIONS[action];

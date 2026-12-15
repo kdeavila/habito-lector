@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { AppConfig } from './config';
+import { withQueryTiming } from './timing';
 import { getDb, type Database, DatabaseNotConfiguredError } from './db/client';
 import { readers } from './db/schema';
 import { ensureReader } from './db/books';
@@ -61,12 +62,10 @@ async function withContext(
   }
 
   // Ensure reader exists in database (needed for reading session date validation)
-  await ensureReader(db, session.user);
-
-  return handler({
-    user: session.user,
-    db,
-    setCookies: session.setCookies,
+  const user = session.user;
+  return withQueryTiming(request, async () => {
+    await ensureReader(db, user);
+    return handler({ user, db, setCookies: session.setCookies });
   });
 }
 

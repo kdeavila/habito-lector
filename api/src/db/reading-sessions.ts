@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client';
+import { countBatchQueries } from '../timing';
 import {
   books,
   readingSessions,
@@ -129,28 +130,23 @@ export async function validateBookForSession(
   readerId: string,
   bookId: string,
 ): Promise<{ valid: boolean; message?: string }> {
-  const [book] = await db
-    .select({
-      id: books.id,
-      archivedAt: books.archivedAt,
-    })
-    .from(books)
-    .where(eq(books.id, bookId))
-    .limit(1);
+  const [booksFound, readerBooksFound] = await Promise.all([
+    db.select({ id: books.id, archivedAt: books.archivedAt })
+      .from(books)
+      .where(eq(books.id, bookId))
+      .limit(1),
+    db
+      .select({ status: readerBooks.status })
+      .from(readerBooks)
+      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
+      .limit(1),
+  ]);
+  const [book] = booksFound;
 
   if (!book) return { valid: false, message: 'Libro no existe' };
   if (book.archivedAt) return { valid: false, message: 'El libro está archivado' };
 
-  const [readerBook] = await db
-    .select({ status: readerBooks.status })
-    .from(readerBooks)
-    .where(
-      and(
-        eq(readerBooks.readerId, readerId),
-        eq(readerBooks.bookId, bookId),
-      ),
-    )
-    .limit(1);
+  const [readerBook] = readerBooksFound;
 
   // If no reader_book entry, default status is 'por_leer'
   const status = readerBook?.status ?? 'por_leer';
@@ -394,17 +390,15 @@ export async function getReaderStats(db: Database, readerId: string): Promise<{
   currentPositionByBook: Record<string, number | null>;
 }> {
   // Count distinct dates
-  const [daysResult] = await db
+  const daysQuery = db
     .select({ 
       days: sql<number>`count(distinct ${readingSessions.sessionDate}::date)` 
     })
     .from(readingSessions)
     .where(eq(readingSessions.readerId, readerId));
 
-  const readingDays = daysResult.days ?? 0;
-
   // Get current position by book (latest session date with lastPage)
-  const rows = await db
+  const positionsQuery = db
     .select({
       bookId: readingSessions.bookId,
       lastPage: readingSessions.lastPage,
@@ -422,6 +416,13 @@ export async function getReaderStats(db: Database, readerId: string): Promise<{
       desc(readingSessions.sessionDate),
     )
     .limit(1000);
+
+  // neon-http batches both statements in one HTTP request. PGlite, used by
+  // tests, has no batch method and executes the independent queries in parallel.
+  const [days, rows] = typeof db.batch === 'function'
+    ? await (countBatchQueries(2), db.batch([daysQuery, positionsQuery]))
+    : await Promise.all([daysQuery, positionsQuery]);
+  const readingDays = days[0]?.days ?? 0;
 
   // Map to latest lastPage per book
   const positionByBook: Record<string, number | null> = {};

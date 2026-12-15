@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { drizzle, type NeonHttpDatabase } from 'drizzle-orm/neon-http';
 import type { AppConfig } from '../config';
 import * as schema from './schema';
+import { queryLogger, timingEnabled } from '../timing';
 
 export type Database = NeonHttpDatabase<typeof schema>;
 
@@ -21,7 +22,7 @@ export function getDb(config: AppConfig): Database {
   }
 
   if (!cached || cachedUrl !== config.databaseUrl) {
-    cached = drizzle(neon(config.databaseUrl), { schema });
+    cached = drizzle(neon(config.databaseUrl), { schema, ...(timingEnabled ? { logger: queryLogger } : {}) });
     cachedUrl = config.databaseUrl;
   }
 
