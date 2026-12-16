@@ -3,8 +3,8 @@ import { FocusTrap } from '../modal/focus-trap';
 @Component({
   selector: 'app-drawer',
   imports: [FocusTrap],
-  template: `<div class="overlay" (click)="cerrar.emit()">
-    <div class="backdrop" aria-hidden="true"></div>
+  template: `<div class="overlay">
+    <div class="backdrop" aria-hidden="true" (click)="cerrar.emit()"></div>
     <section
       class="drawer"
       role="dialog"
@@ -12,7 +12,6 @@ import { FocusTrap } from '../modal/focus-trap';
       [attr.aria-labelledby]="tituloId()"
       appFocusTrap
       (escape)="cerrar.emit()"
-      (click)="$event.stopPropagation()"
     >
       <ng-content />
     </section>

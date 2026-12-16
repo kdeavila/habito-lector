@@ -3,7 +3,8 @@ import { FocusTrap } from '../modal/focus-trap';
 @Component({
   selector: 'app-confirm-dialog',
   imports: [FocusTrap],
-  template: `<div class="overlay" (click)="cancelar.emit()">
+  template: `<div class="overlay">
+    <div class="backdrop" aria-hidden="true" (click)="cancelar.emit()"></div>
     <section
       role="dialog"
       aria-modal="true"
@@ -11,7 +12,6 @@ import { FocusTrap } from '../modal/focus-trap';
       class="dialog"
       appFocusTrap
       (escape)="cancelar.emit()"
-      (click)="$event.stopPropagation()"
     >
       <h2 [id]="id()">{{ titulo() }}</h2>
       <p>{{ texto() }}</p>
@@ -35,9 +35,14 @@ import { FocusTrap } from '../modal/focus-trap';
       display: grid;
       place-items: center;
       padding: 20px;
+    }
+    .backdrop {
+      position: absolute;
+      inset: 0;
       background: rgb(29 30 28 / 0.32);
     }
     .dialog {
+      position: relative;
       width: min(420px, 100%);
       padding: 28px;
       background: var(--color-surface);

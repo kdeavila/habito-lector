@@ -82,7 +82,7 @@
             [url]="book.coverUrl"
             [catalogo]="true"
           />
-          <div class="book-actions" (keydown)="menuKey($event)">
+          <div class="book-actions" tabindex="-1" (keydown)="menuKey($event)">
             <button
               type="button"
               class="dots"
