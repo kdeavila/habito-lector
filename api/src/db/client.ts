@@ -22,7 +22,10 @@ export function getDb(config: AppConfig): Database {
   }
 
   if (!cached || cachedUrl !== config.databaseUrl) {
-    cached = drizzle(neon(config.databaseUrl), { schema, ...(timingEnabled ? { logger: queryLogger } : {}) });
+    cached = drizzle(neon(config.databaseUrl), {
+      schema,
+      ...(timingEnabled ? { logger: queryLogger } : {}),
+    });
     cachedUrl = config.databaseUrl;
   }
 

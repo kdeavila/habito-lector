@@ -1,5 +1,13 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, OnDestroy, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  OnDestroy,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { API_URL } from '../../core/config';
@@ -12,40 +20,291 @@ import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
 import { Stamp } from '../../ui/stamp/stamp';
 
-interface Sesion { id:string; bookId:string; sessionDate:string; pages:number|null; lastPage:number|null; minutes:number|null; comment:string|null; createdAt:string; book:{title:string;author:string;coverUrl:string|null;totalPages:number|null}; }
-interface Stats {readingDays:number|string;}
-@Component({selector:'app-actividad',imports:[FormsModule,BookCover,ConfirmDialog,Drawer,Stamp],templateUrl:'./actividad.html',styleUrl:'./actividad.css'})
+interface Sesion {
+  id: string;
+  bookId: string;
+  sessionDate: string;
+  pages: number | null;
+  lastPage: number | null;
+  minutes: number | null;
+  comment: string | null;
+  createdAt: string;
+  book: { title: string; author: string; coverUrl: string | null; totalPages: number | null };
+}
+interface Stats {
+  readingDays: number | string;
+}
+@Component({
+  selector: 'app-actividad',
+  imports: [FormsModule, BookCover, ConfirmDialog, Drawer, Stamp],
+  templateUrl: './actividad.html',
+  styleUrl: './actividad.css',
+})
 export class Actividad implements OnDestroy {
-  private readonly http=inject(HttpClient); private readonly registro=inject(RegistroLecturaService); private readonly destroyed=new Subject<void>(); private version=0; private requestId=0; private reloj=setInterval(()=>this.actualizarHoy(),60000);
-  readonly hoy=signal(hoyBogota()); readonly mes=signal(this.hoy().slice(0,7)); readonly seleccionado=signal(this.hoy()); readonly sesiones=signal<Sesion[]>([]); readonly total=signal(0); readonly cargando=signal(true); readonly error=signal('');
-  readonly edicion=signal<Sesion|null>(null); readonly descartando=signal(false); readonly eliminar=signal<Sesion|null>(null); readonly enviando=signal(false); readonly errorEdicion=signal(''); readonly errorEliminar=signal(''); readonly opciones=signal(opcionesFecha()); readonly fechaEdicion=signal(''); readonly detalles=signal(true); readonly tocados=signal<Partial<Record<CampoDetalle,boolean>>>({});
-  paginas=''; ultima=''; minutos=''; comentario=''; private valoresIniciales='';
-  readonly diasSemana=['L','M','X','J','V','S','D'];
-  readonly fechasLeidas=computed(()=>new Set(this.sesiones().map(s=>s.sessionDate.slice(0,10))));
-  readonly sesionesDia=computed(()=>this.sesiones().filter(s=>s.sessionDate.slice(0,10)===this.seleccionado()).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)));
-  readonly mesTexto=computed(()=>{const d=new Date(`${this.mes()}-01T12:00:00Z`);const v=new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',month:'long',year:'numeric'}).format(d);return v.charAt(0).toLocaleUpperCase('es')+v.slice(1);});
-  readonly fechaTexto=computed(()=>this.formatearFecha(this.seleccionado()));
-  readonly celdas=computed(()=>{const [y,m]=this.mes().split('-').map(Number);const primer=new Date(Date.UTC(y,m-1,1));const dias=new Date(Date.UTC(y,m,0)).getUTCDate();const offset=(primer.getUTCDay()+6)%7;return [...Array(offset).fill(null),...Array.from({length:dias},(_,i)=>{const fecha=`${this.mes()}-${String(i+1).padStart(2,'0')}`;return {fecha,dia:i+1,estado:this.fechasLeidas().has(fecha)?'leido' as const:fecha===this.hoy()?'hoy' as const:fecha>this.hoy()?'futuro' as const:'sin-registro' as const,rotacion:rotacionSello(i+1)};})];});
-  readonly fechaEditable=computed(()=>{const s=this.edicion();return !!s && this.opciones().some(o=>o.fecha===s.sessionDate.slice(0,10));});
-  constructor(){this.cargar();effect(()=>{const v=this.registro.ultimoRegistro();if(v!==this.version){this.version=v;this.cargar(true);}});}
-  ngOnDestroy():void{clearInterval(this.reloj);this.destroyed.next();this.destroyed.complete();}
-  @HostListener('window:focus') volverFoco():void{this.actualizarHoy();}
-  actualizarHoy():void{this.hoy.set(hoyBogota());const opciones=opcionesFecha();this.opciones.set(opciones);const original=this.edicion()?.sessionDate.slice(0,10);if(original && this.fechaEdicion()!==original && (!opciones.some(o=>o.fecha===original) || !opciones.some(o=>o.fecha===this.fechaEdicion()))){this.fechaEdicion.set(original);this.errorEdicion.set('Cambió el día y la fecha elegida ya no está disponible. Revisa la fecha antes de guardar.');}}
-  cargar(silencioso=false):void{const id=++this.requestId;if(!silencioso)this.cargando.set(true);this.error.set('');forkJoin({sesiones:this.http.get<{sessions:Sesion[]}>(`${API_URL}/api/reading-sessions`),stats:this.http.get<Stats>(`${API_URL}/api/reading-stats`)}).pipe(takeUntil(this.destroyed)).subscribe({next:({sesiones,stats})=>{if(id!==this.requestId)return;this.sesiones.set(sesiones.sessions);this.total.set(Number(stats.readingDays));this.cargando.set(false);},error:()=>{if(id!==this.requestId)return;this.error.set('No se pudo cargar tu actividad. Inténtalo de nuevo.');this.cargando.set(false);}});}
-  cambiarMes(delta:number):void{const [y,m]=this.mes().split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));this.mes.set(d.toISOString().slice(0,7));this.seleccionado.set(this.mes()===this.hoy().slice(0,7)?this.hoy():`${this.mes()}-01`);}
-  formatearFecha(fecha:string):string{const d=new Date(`${fecha}T12:00:00Z`);const t=new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}).format(d);return t.charAt(0).toLocaleUpperCase('es')+t.slice(1);}
-  abrirEdicion(s:Sesion):void{this.actualizarHoy();this.edicion.set(s);this.fechaEdicion.set(s.sessionDate.slice(0,10));this.paginas=s.pages?.toString()??'';this.ultima=s.lastPage?.toString()??'';this.minutos=s.minutes?.toString()??'';this.comentario=s.comment??'';this.detalles.set(true);this.tocados.set({});this.errorEdicion.set('');this.valoresIniciales=this.valores();}
-  private valores():string{return JSON.stringify([this.fechaEdicion(),this.paginas,this.ultima,this.minutos,this.comentario]);}
-  pedirCierre():void{if(this.enviando())return;if(this.valores()!==this.valoresIniciales)this.descartando.set(true);else this.edicion.set(null);}
-  tocar(c:CampoDetalle):void{this.tocados.update(v=>({...v,[c]:true}));}
-  mensajeCampo(c:CampoDetalle):string|undefined{return this.tocados()[c]?validarDetalles(this,this.edicion()?.book.totalPages??null)[c]:undefined;}
-  guardar():void{const s=this.edicion();if(!s||this.enviando())return;const fechaAntes=this.fechaEdicion();this.actualizarHoy();if(fechaAntes!==this.fechaEdicion())return;const errores=validarDetalles(this,s.book.totalPages);const orden:CampoDetalle[]=['paginas','ultima','minutos','comentario'];const primero=orden.find(c=>errores[c]);if(primero){this.tocados.set({paginas:true,ultima:true,minutos:true,comentario:true});this.detalles.set(true);setTimeout(()=>document.getElementById(`edit-${primero}`)?.focus());return;}
-    const original=s.sessionDate.slice(0,10);const fecha=this.fechaEdicion();if(fecha!==original && (!this.fechaEditable()||!this.opciones().some(o=>o.fecha===fecha))){this.errorEdicion.set('La fecha solo se puede cambiar entre hoy, ayer y anteayer.');return;}
-    const body={pages:this.paginas.trim()?Number(this.paginas):null,lastPage:this.ultima.trim()?Number(this.ultima):null,minutes:this.minutos.trim()?Number(this.minutos):null,comment:this.comentario.trim()||null,...(fecha!==original?{sessionDate:fecha}:{})};this.enviando.set(true);this.errorEdicion.set('');
-    this.http.patch(`${API_URL}/api/reading-sessions/${s.id}`,body).pipe(takeUntil(this.destroyed)).subscribe({next:()=>{this.enviando.set(false);this.edicion.set(null);this.seleccionado.set(fecha);this.mes.set(fecha.slice(0,7));this.registro.registrado();},error:(e:unknown)=>{this.enviando.set(false);this.errorEdicion.set(this.mensajeError(e));}});
+  private readonly http = inject(HttpClient);
+  private readonly registro = inject(RegistroLecturaService);
+  private readonly destroyed = new Subject<void>();
+  private version = 0;
+  private requestId = 0;
+  private reloj = setInterval(() => this.actualizarHoy(), 60000);
+  readonly hoy = signal(hoyBogota());
+  readonly mes = signal(this.hoy().slice(0, 7));
+  readonly seleccionado = signal(this.hoy());
+  readonly sesiones = signal<Sesion[]>([]);
+  readonly total = signal(0);
+  readonly cargando = signal(true);
+  readonly error = signal('');
+  readonly edicion = signal<Sesion | null>(null);
+  readonly descartando = signal(false);
+  readonly eliminar = signal<Sesion | null>(null);
+  readonly enviando = signal(false);
+  readonly errorEdicion = signal('');
+  readonly errorEliminar = signal('');
+  readonly opciones = signal(opcionesFecha());
+  readonly fechaEdicion = signal('');
+  readonly detalles = signal(true);
+  readonly tocados = signal<Partial<Record<CampoDetalle, boolean>>>({});
+  paginas = '';
+  ultima = '';
+  minutos = '';
+  comentario = '';
+  private valoresIniciales = '';
+  readonly diasSemana = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  readonly fechasLeidas = computed(
+    () => new Set(this.sesiones().map((s) => s.sessionDate.slice(0, 10))),
+  );
+  readonly sesionesDia = computed(() =>
+    this.sesiones()
+      .filter((s) => s.sessionDate.slice(0, 10) === this.seleccionado())
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  );
+  readonly mesTexto = computed(() => {
+    const d = new Date(`${this.mes()}-01T12:00:00Z`);
+    const v = new Intl.DateTimeFormat('es-CO', {
+      timeZone: 'UTC',
+      month: 'long',
+      year: 'numeric',
+    }).format(d);
+    return v.charAt(0).toLocaleUpperCase('es') + v.slice(1);
+  });
+  readonly fechaTexto = computed(() => this.formatearFecha(this.seleccionado()));
+  readonly celdas = computed(() => {
+    const [y, m] = this.mes().split('-').map(Number);
+    const primer = new Date(Date.UTC(y, m - 1, 1));
+    const dias = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const offset = (primer.getUTCDay() + 6) % 7;
+    return [
+      ...Array(offset).fill(null),
+      ...Array.from({ length: dias }, (_, i) => {
+        const fecha = `${this.mes()}-${String(i + 1).padStart(2, '0')}`;
+        return {
+          fecha,
+          dia: i + 1,
+          estado: this.fechasLeidas().has(fecha)
+            ? ('leido' as const)
+            : fecha === this.hoy()
+              ? ('hoy' as const)
+              : fecha > this.hoy()
+                ? ('futuro' as const)
+                : ('sin-registro' as const),
+          rotacion: rotacionSello(i + 1),
+        };
+      }),
+    ];
+  });
+  readonly fechaEditable = computed(() => {
+    const s = this.edicion();
+    return !!s && this.opciones().some((o) => o.fecha === s.sessionDate.slice(0, 10));
+  });
+  constructor() {
+    this.cargar();
+    effect(() => {
+      const v = this.registro.ultimoRegistro();
+      if (v !== this.version) {
+        this.version = v;
+        this.cargar(true);
+      }
+    });
   }
-  pedirEliminar(s:Sesion):void{this.errorEliminar.set('');this.eliminar.set(s);}
-  cancelarEliminar():void{if(!this.enviando())this.eliminar.set(null);}
-  borrar():void{const s=this.eliminar();if(!s||this.enviando())return;this.enviando.set(true);this.http.delete(`${API_URL}/api/reading-sessions/${s.id}`).pipe(takeUntil(this.destroyed)).subscribe({next:()=>{this.enviando.set(false);this.eliminar.set(null);this.edicion.set(null);this.registro.registrado();},error:(e:unknown)=>{this.enviando.set(false);this.errorEliminar.set(this.mensajeError(e));}});}
-  private mensajeError(e:unknown):string{if(e instanceof HttpErrorResponse && typeof e.error?.error?.message==='string')return e.error.error.message;return 'No se pudo completar la operación. Inténtalo de nuevo.';}
+  ngOnDestroy(): void {
+    clearInterval(this.reloj);
+    this.destroyed.next();
+    this.destroyed.complete();
+  }
+  @HostListener('window:focus') volverFoco(): void {
+    this.actualizarHoy();
+  }
+  actualizarHoy(): void {
+    this.hoy.set(hoyBogota());
+    const opciones = opcionesFecha();
+    this.opciones.set(opciones);
+    const original = this.edicion()?.sessionDate.slice(0, 10);
+    if (
+      original &&
+      this.fechaEdicion() !== original &&
+      (!opciones.some((o) => o.fecha === original) ||
+        !opciones.some((o) => o.fecha === this.fechaEdicion()))
+    ) {
+      this.fechaEdicion.set(original);
+      this.errorEdicion.set(
+        'Cambió el día y la fecha elegida ya no está disponible. Revisa la fecha antes de guardar.',
+      );
+    }
+  }
+  cargar(silencioso = false): void {
+    const id = ++this.requestId;
+    if (!silencioso) this.cargando.set(true);
+    this.error.set('');
+    forkJoin({
+      sesiones: this.http.get<{ sessions: Sesion[] }>(`${API_URL}/api/reading-sessions`),
+      stats: this.http.get<Stats>(`${API_URL}/api/reading-stats`),
+    })
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({
+        next: ({ sesiones, stats }) => {
+          if (id !== this.requestId) return;
+          this.sesiones.set(sesiones.sessions);
+          this.total.set(Number(stats.readingDays));
+          this.cargando.set(false);
+        },
+        error: () => {
+          if (id !== this.requestId) return;
+          this.error.set('No se pudo cargar tu actividad. Inténtalo de nuevo.');
+          this.cargando.set(false);
+        },
+      });
+  }
+  cambiarMes(delta: number): void {
+    const [y, m] = this.mes().split('-').map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+    this.mes.set(d.toISOString().slice(0, 7));
+    this.seleccionado.set(this.mes() === this.hoy().slice(0, 7) ? this.hoy() : `${this.mes()}-01`);
+  }
+  formatearFecha(fecha: string): string {
+    const d = new Date(`${fecha}T12:00:00Z`);
+    const t = new Intl.DateTimeFormat('es-CO', {
+      timeZone: 'UTC',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }).format(d);
+    return t.charAt(0).toLocaleUpperCase('es') + t.slice(1);
+  }
+  abrirEdicion(s: Sesion): void {
+    this.actualizarHoy();
+    this.edicion.set(s);
+    this.fechaEdicion.set(s.sessionDate.slice(0, 10));
+    this.paginas = s.pages?.toString() ?? '';
+    this.ultima = s.lastPage?.toString() ?? '';
+    this.minutos = s.minutes?.toString() ?? '';
+    this.comentario = s.comment ?? '';
+    this.detalles.set(true);
+    this.tocados.set({});
+    this.errorEdicion.set('');
+    this.valoresIniciales = this.valores();
+  }
+  private valores(): string {
+    return JSON.stringify([
+      this.fechaEdicion(),
+      this.paginas,
+      this.ultima,
+      this.minutos,
+      this.comentario,
+    ]);
+  }
+  pedirCierre(): void {
+    if (this.enviando()) return;
+    if (this.valores() !== this.valoresIniciales) this.descartando.set(true);
+    else this.edicion.set(null);
+  }
+  tocar(c: CampoDetalle): void {
+    this.tocados.update((v) => ({ ...v, [c]: true }));
+  }
+  mensajeCampo(c: CampoDetalle): string | undefined {
+    return this.tocados()[c]
+      ? validarDetalles(this, this.edicion()?.book.totalPages ?? null)[c]
+      : undefined;
+  }
+  guardar(): void {
+    const s = this.edicion();
+    if (!s || this.enviando()) return;
+    const fechaAntes = this.fechaEdicion();
+    this.actualizarHoy();
+    if (fechaAntes !== this.fechaEdicion()) return;
+    const errores = validarDetalles(this, s.book.totalPages);
+    const orden: CampoDetalle[] = ['paginas', 'ultima', 'minutos', 'comentario'];
+    const primero = orden.find((c) => errores[c]);
+    if (primero) {
+      this.tocados.set({ paginas: true, ultima: true, minutos: true, comentario: true });
+      this.detalles.set(true);
+      setTimeout(() => document.getElementById(`edit-${primero}`)?.focus());
+      return;
+    }
+    const original = s.sessionDate.slice(0, 10);
+    const fecha = this.fechaEdicion();
+    if (
+      fecha !== original &&
+      (!this.fechaEditable() || !this.opciones().some((o) => o.fecha === fecha))
+    ) {
+      this.errorEdicion.set('La fecha solo se puede cambiar entre hoy, ayer y anteayer.');
+      return;
+    }
+    const body = {
+      pages: this.paginas.trim() ? Number(this.paginas) : null,
+      lastPage: this.ultima.trim() ? Number(this.ultima) : null,
+      minutes: this.minutos.trim() ? Number(this.minutos) : null,
+      comment: this.comentario.trim() || null,
+      ...(fecha !== original ? { sessionDate: fecha } : {}),
+    };
+    this.enviando.set(true);
+    this.errorEdicion.set('');
+    this.http
+      .patch(`${API_URL}/api/reading-sessions/${s.id}`, body)
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({
+        next: () => {
+          this.enviando.set(false);
+          this.edicion.set(null);
+          this.seleccionado.set(fecha);
+          this.mes.set(fecha.slice(0, 7));
+          this.registro.registrado();
+        },
+        error: (e: unknown) => {
+          this.enviando.set(false);
+          this.errorEdicion.set(this.mensajeError(e));
+        },
+      });
+  }
+  pedirEliminar(s: Sesion): void {
+    this.errorEliminar.set('');
+    this.eliminar.set(s);
+  }
+  cancelarEliminar(): void {
+    if (!this.enviando()) this.eliminar.set(null);
+  }
+  borrar(): void {
+    const s = this.eliminar();
+    if (!s || this.enviando()) return;
+    this.enviando.set(true);
+    this.http
+      .delete(`${API_URL}/api/reading-sessions/${s.id}`)
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({
+        next: () => {
+          this.enviando.set(false);
+          this.eliminar.set(null);
+          this.edicion.set(null);
+          this.registro.registrado();
+        },
+        error: (e: unknown) => {
+          this.enviando.set(false);
+          this.errorEliminar.set(this.mensajeError(e));
+        },
+      });
+  }
+  private mensajeError(e: unknown): string {
+    if (e instanceof HttpErrorResponse && typeof e.error?.error?.message === 'string')
+      return e.error.error.message;
+    return 'No se pudo completar la operación. Inténtalo de nuevo.';
+  }
 }

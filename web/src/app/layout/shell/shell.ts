@@ -1,4 +1,12 @@
-import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionService } from '../../core/session.service';
 import { Icon } from '../../ui/icon/icon';
@@ -21,7 +29,21 @@ export class Shell {
   readonly menuAbierto = signal(false);
   readonly error = signal('');
   readonly cerrando = signal(false);
-  readonly iniciales = computed(() => (() => { const partes = (this.usuario()?.name ?? '').trim().split(/\s+/).filter((parte) => parte && !['de', 'del', 'la', 'las', 'los', 'y'].includes(parte.toLocaleLowerCase())); return [partes[0], partes.length > 1 ? partes[partes.length - 1] : ''].filter(Boolean).map((parte) => Array.from(parte)[0].toLocaleUpperCase()).join(''); })());
+  readonly iniciales = computed(() =>
+    (() => {
+      const partes = (this.usuario()?.name ?? '')
+        .trim()
+        .split(/\s+/)
+        .filter(
+          (parte) =>
+            parte && !['de', 'del', 'la', 'las', 'los', 'y'].includes(parte.toLocaleLowerCase()),
+        );
+      return [partes[0], partes.length > 1 ? partes[partes.length - 1] : '']
+        .filter(Boolean)
+        .map((parte) => Array.from(parte)[0].toLocaleUpperCase())
+        .join('');
+    })(),
+  );
 
   cerrarMenu(): void {
     if (!this.menuAbierto()) return;
@@ -29,10 +51,13 @@ export class Shell {
     this.cuenta()?.nativeElement.focus();
   }
 
-  @HostListener('document:keydown.escape') escapar(): void { this.cerrarMenu(); }
+  @HostListener('document:keydown.escape') escapar(): void {
+    this.cerrarMenu();
+  }
   @HostListener('document:click', ['$event']) fuera(evento: MouseEvent): void {
     const area = this.element.nativeElement.querySelector('.account-area');
-    if (this.menuAbierto() && evento.target instanceof Node && !area?.contains(evento.target)) this.cerrarMenu();
+    if (this.menuAbierto() && evento.target instanceof Node && !area?.contains(evento.target))
+      this.cerrarMenu();
   }
 
   salir(): void {

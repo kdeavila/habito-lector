@@ -62,7 +62,12 @@ function tokenFrom(request: Request): string | null {
 
 // Load migrations at module load time
 const migrationDir = join(import.meta.dirname, '..', 'drizzle');
-const migrationFiles = ['0000_wonderful_james_howlett.sql', '0001_outstanding_mandarin.sql', '0002_lush_tinkerer.sql', '0003_premium_firebrand.sql'];
+const migrationFiles = [
+  '0000_wonderful_james_howlett.sql',
+  '0001_outstanding_mandarin.sql',
+  '0002_lush_tinkerer.sql',
+  '0003_premium_firebrand.sql',
+];
 
 // Pre-load migrations synchronously
 const migrations: string[] = [];
@@ -71,7 +76,12 @@ for (const file of migrationFiles) {
 }
 
 // Helper to handle requests directly to the app (like auth.spec.ts)
-async function apiRequest(path: string, method: string, cookie?: string, body?: unknown): Promise<Response> {
+async function apiRequest(
+  path: string,
+  method: string,
+  cookie?: string,
+  body?: unknown,
+): Promise<Response> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Origin: 'http://app.test',
@@ -89,7 +99,7 @@ async function apiRequest(path: string, method: string, cookie?: string, body?: 
 
 let testClock: Date | undefined;
 let testUserCounter = 0;
-async function signUp(name: string, password = 'password123', emailSuffix = (testUserCounter++)) {
+async function signUp(name: string, password = 'password123', emailSuffix = testUserCounter++) {
   const email = `user${emailSuffix}@test.com`;
   const response = await app.handle(
     new Request('http://app.test/api/auth/sign-up/email', {
@@ -103,8 +113,14 @@ async function signUp(name: string, password = 'password123', emailSuffix = (tes
   );
 
   // Include all cookies like auth.spec.ts does (both session_token and local.session_data)
-  const setCookie = response.headers.getSetCookie().map((v) => v.split(';')[0]).join('; ');
-  const body = (await response.json()) as { user?: { id: string; email: string; name: string }; error?: { code: string } };
+  const setCookie = response.headers
+    .getSetCookie()
+    .map((v) => v.split(';')[0])
+    .join('; ');
+  const body = (await response.json()) as {
+    user?: { id: string; email: string; name: string };
+    error?: { code: string };
+  };
   return { status: response.status, body, cookie: setCookie, userId: body.user?.id ?? null, email };
 }
 
@@ -127,12 +143,20 @@ beforeAll(() => {
           return Response.json({ message: 'User already exists' }, { status: 422 });
         }
 
-        const user: MockUser = { id: `user-${nextUser++}`, email, name: body.name, password: body.password };
+        const user: MockUser = {
+          id: `user-${nextUser++}`,
+          email,
+          name: body.name,
+          password: body.password,
+        };
         users.set(email, user);
         const token = `token-${nextSession++}`;
         sessions.set(token, user);
 
-        return Response.json({ token, user: publicUser(user) }, { headers: { 'Set-Cookie': sessionCookie(token) } });
+        return Response.json(
+          { token, user: publicUser(user) },
+          { headers: { 'Set-Cookie': sessionCookie(token) } },
+        );
       }
 
       if (url.pathname === '/sign-in/email' && request.method === 'POST') {
@@ -145,13 +169,23 @@ beforeAll(() => {
 
         const token = `token-${nextSession++}`;
         sessions.set(token, user);
-        return Response.json({ token, user: publicUser(user) }, { headers: { 'Set-Cookie': sessionCookie(token) } });
+        return Response.json(
+          { token, user: publicUser(user) },
+          { headers: { 'Set-Cookie': sessionCookie(token) } },
+        );
       }
 
       if (url.pathname === '/sign-out' && request.method === 'POST') {
         const token = tokenFrom(request);
         if (token) sessions.delete(token);
-        return Response.json({ success: true }, { headers: { 'Set-Cookie': `__Secure-neon-auth.session_token=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` } });
+        return Response.json(
+          { success: true },
+          {
+            headers: {
+              'Set-Cookie': `__Secure-neon-auth.session_token=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+            },
+          },
+        );
       }
 
       if (url.pathname === '/get-session' && request.method === 'GET') {
@@ -179,15 +213,21 @@ beforeAll(() => {
 
   // Create config with test database
   const config: AppConfig = {
-    port: 3000, appOrigin: 'http://app.test', allowedOrigins: ['http://app.test'],
-    databaseUrl: null, neonAuthBaseUrl: `http://127.0.0.1:${(upstream as any).port}`,
+    port: 3000,
+    appOrigin: 'http://app.test',
+    allowedOrigins: ['http://app.test'],
+    databaseUrl: null,
+    neonAuthBaseUrl: `http://127.0.0.1:${(upstream as any).port}`,
     cookieSecret: '0123456789abcdef0123456789abcdef',
     allowedEmails,
     authConfigured: true,
   };
 
   // Create app with injected database
-  app = createApp(config, undefined, { database: drizzle(pglite, { schema }), now: () => testClock ?? new Date() });
+  app = createApp(config, undefined, {
+    database: drizzle(pglite, { schema }),
+    now: () => testClock ?? new Date(),
+  });
 });
 
 afterAll(() => {
@@ -202,7 +242,10 @@ describe('Reading Sessions API - Authentication', () => {
   });
 
   it('returns 401 for creating session without authentication', async () => {
-    const response = await apiRequest('/api/reading-sessions', 'POST', undefined, { bookId: '123e4567-e89b-12d3-a456-426614174000', sessionDate: new Date().toISOString() });
+    const response = await apiRequest('/api/reading-sessions', 'POST', undefined, {
+      bookId: '123e4567-e89b-12d3-a456-426614174000',
+      sessionDate: new Date().toISOString(),
+    });
     expect(response.status).toBe(401);
   });
 });
@@ -212,8 +255,13 @@ describe('Reading Sessions API - Date Validation', () => {
     const { cookie } = await signUp('Reader Date Test 1');
 
     // Create and start reading a book
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Future Date Book', author: 'Test Author' });
-    const book = (await bookResponse.json()) as { book: { id: string; reading: { status: string } } };
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Future Date Book',
+      author: 'Test Author',
+    });
+    const book = (await bookResponse.json()) as {
+      book: { id: string; reading: { status: string } };
+    };
 
     // Start reading
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
@@ -237,8 +285,13 @@ describe('Reading Sessions API - Book Validation', () => {
     const { cookie } = await signUp('Reader Status Test');
 
     // Create book (status is por_leer by default)
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Status Test Book', author: 'Test Author' });
-    const book = (await bookResponse.json()) as { book: { id: string; reading: { status: string } } };
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Status Test Book',
+      author: 'Test Author',
+    });
+    const book = (await bookResponse.json()) as {
+      book: { id: string; reading: { status: string } };
+    };
 
     // Try to create session without starting reading first
     const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
@@ -255,7 +308,10 @@ describe('Reading Sessions API - Book Validation', () => {
     const { cookie } = await signUp('Reader Success Test');
 
     // Create book
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Success Book', author: 'Test Author' });
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Success Book',
+      author: 'Test Author',
+    });
     const book = (await bookResponse.json()) as { book: { id: string } };
 
     // Start reading
@@ -272,7 +328,16 @@ describe('Reading Sessions API - Book Validation', () => {
       comment: 'Great reading session!',
     });
     expect(sessionResponse.status).toBe(201);
-    const body = (await sessionResponse.json()) as { session: { id: string; bookId: string; pages: number | null; minutes: number | null; lastPage: number | null; comment: string | null } };
+    const body = (await sessionResponse.json()) as {
+      session: {
+        id: string;
+        bookId: string;
+        pages: number | null;
+        minutes: number | null;
+        lastPage: number | null;
+        comment: string | null;
+      };
+    };
     expect(body.session.id).toBeDefined();
     expect(body.session.bookId).toBe(book.book.id);
     expect(body.session.pages).toBe(25);
@@ -287,7 +352,10 @@ describe('Reading Sessions API - Session Management', () => {
     const { cookie } = await signUp('Reader List Test');
 
     // Create a book and start reading
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'List Test Book', author: 'Test Author' });
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'List Test Book',
+      author: 'Test Author',
+    });
     const book = (await bookResponse.json()) as { book: { id: string } };
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
@@ -302,7 +370,9 @@ describe('Reading Sessions API - Session Management', () => {
     // List sessions
     const listResponse = await apiRequest('/api/reading-sessions', 'GET', cookie);
     expect(listResponse.status).toBe(200);
-    const body = (await listResponse.json()) as { sessions: Array<{ id: string; bookId: string; pages: number | null }> };
+    const body = (await listResponse.json()) as {
+      sessions: Array<{ id: string; bookId: string; pages: number | null }>;
+    };
     expect(body.sessions).toHaveLength(1);
     expect(body.sessions[0].bookId).toBe(book.book.id);
   });
@@ -311,9 +381,15 @@ describe('Reading Sessions API - Session Management', () => {
     const { cookie } = await signUp('Reader Filter Test');
 
     // Create two books
-    const book1Response = await apiRequest('/api/books', 'POST', cookie, { title: 'Filter Book 1', author: 'Test Author' });
+    const book1Response = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Filter Book 1',
+      author: 'Test Author',
+    });
     const book1 = (await book1Response.json()) as { book: { id: string } };
-    const book2Response = await apiRequest('/api/books', 'POST', cookie, { title: 'Filter Book 2', author: 'Test Author' });
+    const book2Response = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Filter Book 2',
+      author: 'Test Author',
+    });
     const book2 = (await book2Response.json()) as { book: { id: string } };
 
     // Start reading both and create sessions
@@ -321,11 +397,21 @@ describe('Reading Sessions API - Session Management', () => {
     await apiRequest(`/api/books/${book2.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
     const today = new Date(`${getTodayInBogota()}T00:00:00.000Z`);
-    await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId: book1.book.id, sessionDate: today.toISOString() });
-    await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId: book2.book.id, sessionDate: today.toISOString() });
+    await apiRequest('/api/reading-sessions', 'POST', cookie, {
+      bookId: book1.book.id,
+      sessionDate: today.toISOString(),
+    });
+    await apiRequest('/api/reading-sessions', 'POST', cookie, {
+      bookId: book2.book.id,
+      sessionDate: today.toISOString(),
+    });
 
     // List sessions filtered by book1
-    const listResponse = await apiRequest(`/api/reading-sessions?bookId=${book1.book.id}`, 'GET', cookie);
+    const listResponse = await apiRequest(
+      `/api/reading-sessions?bookId=${book1.book.id}`,
+      'GET',
+      cookie,
+    );
     expect(listResponse.status).toBe(200);
     const body = (await listResponse.json()) as { sessions: Array<{ bookId: string }> };
     expect(body.sessions).toHaveLength(1);
@@ -336,7 +422,10 @@ describe('Reading Sessions API - Session Management', () => {
     const { cookie } = await signUp('Reader Update Test');
 
     // Create book and start reading
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Update Book', author: 'Test Author' });
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Update Book',
+      author: 'Test Author',
+    });
     const book = (await bookResponse.json()) as { book: { id: string } };
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
@@ -351,14 +440,26 @@ describe('Reading Sessions API - Session Management', () => {
     const created = (await sessionResponse.json()) as { session: { id: string } };
 
     // Update session
-    const updateResponse = await apiRequest(`/api/reading-sessions/${created.session.id}`, 'PATCH', cookie, {
-      pages: 40,
-      minutes: 60,
-      lastPage: 40,
-      comment: 'Updated comment',
-    });
+    const updateResponse = await apiRequest(
+      `/api/reading-sessions/${created.session.id}`,
+      'PATCH',
+      cookie,
+      {
+        pages: 40,
+        minutes: 60,
+        lastPage: 40,
+        comment: 'Updated comment',
+      },
+    );
     expect(updateResponse.status).toBe(200);
-    const updated = (await updateResponse.json()) as { session: { pages: number | null; minutes: number | null; lastPage: number | null; comment: string | null } };
+    const updated = (await updateResponse.json()) as {
+      session: {
+        pages: number | null;
+        minutes: number | null;
+        lastPage: number | null;
+        comment: string | null;
+      };
+    };
     expect(updated.session.pages).toBe(40);
     expect(updated.session.minutes).toBe(60);
     expect(updated.session.lastPage).toBe(40);
@@ -369,7 +470,10 @@ describe('Reading Sessions API - Session Management', () => {
     const { cookie } = await signUp('Reader Delete Test');
 
     // Create book and start reading
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Delete Book', author: 'Test Author' });
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Delete Book',
+      author: 'Test Author',
+    });
     const book = (await bookResponse.json()) as { book: { id: string } };
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
@@ -382,7 +486,11 @@ describe('Reading Sessions API - Session Management', () => {
     const created = (await sessionResponse.json()) as { session: { id: string } };
 
     // Delete session
-    const deleteResponse = await apiRequest(`/api/reading-sessions/${created.session.id}`, 'DELETE', cookie);
+    const deleteResponse = await apiRequest(
+      `/api/reading-sessions/${created.session.id}`,
+      'DELETE',
+      cookie,
+    );
     expect(deleteResponse.status).toBe(200);
 
     // Verify session is deleted
@@ -412,7 +520,10 @@ describe('Reading Sessions API - Reader Stats', () => {
     const { cookie } = await signUp('Reader Stats Test');
 
     // Create book and start reading
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Stats Book', author: 'Test Author' });
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Stats Book',
+      author: 'Test Author',
+    });
     const book = (await bookResponse.json()) as { book: { id: string } };
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
@@ -433,7 +544,10 @@ describe('Reading Sessions API - Reader Stats', () => {
     // Get stats
     const statsResponse = await apiRequest('/api/reading-stats', 'GET', cookie);
     expect(statsResponse.status).toBe(200);
-    const stats = (await statsResponse.json()) as { readingDays: number; currentPositionByBook: Record<string, number | null> };
+    const stats = (await statsResponse.json()) as {
+      readingDays: number;
+      currentPositionByBook: Record<string, number | null>;
+    };
     expect(stats.readingDays).toBe(1); // Two sessions same day = 1 reading day
   });
 
@@ -441,7 +555,10 @@ describe('Reading Sessions API - Reader Stats', () => {
     const { cookie } = await signUp('Reader Position Test');
 
     // Create book and start reading
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'Position Book', author: 'Test Author' });
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Position Book',
+      author: 'Test Author',
+    });
     const book = (await bookResponse.json()) as { book: { id: string } };
     await apiRequest(`/api/books/${book.book.id}/status`, 'PATCH', cookie, { action: 'start' });
 
@@ -455,7 +572,10 @@ describe('Reading Sessions API - Reader Stats', () => {
 
     // Get stats
     const statsResponse = await apiRequest('/api/reading-stats', 'GET', cookie);
-    const stats = (await statsResponse.json()) as { readingDays: number; currentPositionByBook: Record<string, number | null> };
+    const stats = (await statsResponse.json()) as {
+      readingDays: number;
+      currentPositionByBook: Record<string, number | null>;
+    };
     // The latest session by date should be today, so position is 10
     expect(stats.currentPositionByBook[book.book.id]).toBe(10);
   });
@@ -464,54 +584,110 @@ describe('Reading Sessions API - Reader Stats', () => {
 describe('edición con reloj de Bogotá', () => {
   it('valida ambas fechas y permite editar detalles de sesiones antiguas', async () => {
     const { cookie, userId } = await signUp('Lector fecha');
-    const created = await apiRequest('/api/books', 'POST', cookie, {title:'Prueba fechas', author:'Autor'});
-    const { book } = await created.json() as {book:{id:string}};
-    await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, {action:'start'});
+    const created = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Prueba fechas',
+      author: 'Autor',
+    });
+    const { book } = (await created.json()) as { book: { id: string } };
+    await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, { action: 'start' });
     const db = drizzle(pglite, { schema });
-    await db.update(schema.readers).set({createdAt:new Date('2026-12-01T12:00:00Z')}).where(eq(schema.readers.id,userId!));
+    await db
+      .update(schema.readers)
+      .set({ createdAt: new Date('2026-12-01T12:00:00Z') })
+      .where(eq(schema.readers.id, userId!));
     testClock = new Date('2026-12-12T00:30:00Z');
     try {
-      const r = await apiRequest('/api/reading-sessions', 'POST', cookie, {bookId:book.id,sessionDate:'2026-12-10'});
+      const r = await apiRequest('/api/reading-sessions', 'POST', cookie, {
+        bookId: book.id,
+        sessionDate: '2026-12-10',
+      });
       expect(r.status).toBe(201);
-      const { session } = await r.json() as {session:{id:string}};
-      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-09'})).status).toBe(200);
-      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-12'})).status).toBe(400);
-      await db.update(schema.readingSessions).set({sessionDate:new Date('2026-12-08T00:00:00Z')}).where(eq(schema.readingSessions.id,session.id));
-      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {sessionDate:'2026-12-10'})).status).toBe(400);
-      expect((await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {pages:3})).status).toBe(200);
-    } finally { testClock = undefined; }
+      const { session } = (await r.json()) as { session: { id: string } };
+      expect(
+        (
+          await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {
+            sessionDate: '2026-12-09',
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {
+            sessionDate: '2026-12-12',
+          })
+        ).status,
+      ).toBe(400);
+      await db
+        .update(schema.readingSessions)
+        .set({ sessionDate: new Date('2026-12-08T00:00:00Z') })
+        .where(eq(schema.readingSessions.id, session.id));
+      expect(
+        (
+          await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, {
+            sessionDate: '2026-12-10',
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, { pages: 3 }))
+          .status,
+      ).toBe(200);
+    } finally {
+      testClock = undefined;
+    }
   });
 });
 
 describe('límites y desempate de sesiones', () => {
   async function bookFor(totalPages: number | null) {
     const { cookie, userId } = await signUp('Lector límites');
-    const response = await apiRequest('/api/books', 'POST', cookie, { title: 'Libro', author: 'Autor', totalPages });
+    const response = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Libro',
+      author: 'Autor',
+      totalPages,
+    });
     expect(response.status).toBe(201);
-    const { book } = await response.json() as { book: { id: string } };
-    expect((await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, { action: 'start' })).status).toBe(200);
+    const { book } = (await response.json()) as { book: { id: string } };
+    expect(
+      (await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, { action: 'start' }))
+        .status,
+    ).toBe(200);
     return { cookie, userId: userId!, bookId: book.id, sessionDate: getTodayInBogota() };
   }
 
   for (const total of [null, 320, 12000]) {
     it(`valida límites al crear y editar con total ${total}`, async () => {
       const { cookie, bookId, sessionDate } = await bookFor(total);
-      const created = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate });
+      const created = await apiRequest('/api/reading-sessions', 'POST', cookie, {
+        bookId,
+        sessionDate,
+      });
       expect(created.status).toBe(201);
-      const { session } = await created.json() as { session: { id: string } };
+      const { session } = (await created.json()) as { session: { id: string } };
       const paths = [
-        (field: string, value: unknown) => apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate, [field]: value }),
-        (field: string, value: unknown) => apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, { [field]: value }),
+        (field: string, value: unknown) =>
+          apiRequest('/api/reading-sessions', 'POST', cookie, {
+            bookId,
+            sessionDate,
+            [field]: value,
+          }),
+        (field: string, value: unknown) =>
+          apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', cookie, { [field]: value }),
       ];
       const pageMax = Math.min(2000, total ?? 2000);
       const lastMax = Math.min(10000, total ?? 10000);
       for (const send of paths) {
-        for (const [field, max] of [['pages', pageMax], ['lastPage', lastMax], ['minutes', 1440]] as const) {
-          for (const value of [1, Math.floor(max / 2), max]) expect((await send(field, value)).status).toBeOneOf([200, 201]);
+        for (const [field, max] of [
+          ['pages', pageMax],
+          ['lastPage', lastMax],
+          ['minutes', 1440],
+        ] as const) {
+          for (const value of [1, Math.floor(max / 2), max])
+            expect((await send(field, value)).status).toBeOneOf([200, 201]);
           for (const value of [0, -1, 1.5, max + 1, '2']) {
             const response = await send(field, value);
             expect(response.status).toBe(400);
-            const body = await response.json() as { error: { message: string } };
+            const body = (await response.json()) as { error: { message: string } };
             expect(body.error.message.length).toBeGreaterThan(0);
           }
         }
@@ -519,7 +695,12 @@ describe('límites y desempate de sesiones', () => {
         expect((await send('comment', 'a'.repeat(1001))).status).toBe(400);
       }
       // A re-read can contain more pages than the last page reached.
-      const reread = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate, pages: 30, lastPage: 10 });
+      const reread = await apiRequest('/api/reading-sessions', 'POST', cookie, {
+        bookId,
+        sessionDate,
+        pages: 30,
+        lastPage: 10,
+      });
       expect(reread.status).toBe(201);
     });
   }
@@ -527,22 +708,47 @@ describe('límites y desempate de sesiones', () => {
   it('admite dos sesiones el mismo día y desempata por creación e id sin retroceder por fechas anteriores', async () => {
     const { cookie, userId, bookId, sessionDate } = await bookFor(null);
     const db = drizzle(pglite, { schema });
-    await db.update(schema.readers).set({ createdAt: new Date(Date.now() - 5 * 86400000) }).where(eq(schema.readers.id, userId));
+    await db
+      .update(schema.readers)
+      .set({ createdAt: new Date(Date.now() - 5 * 86400000) })
+      .where(eq(schema.readers.id, userId));
     const create = async (date: string, lastPage: number) => {
-      const response = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId, sessionDate: date, lastPage });
+      const response = await apiRequest('/api/reading-sessions', 'POST', cookie, {
+        bookId,
+        sessionDate: date,
+        lastPage,
+      });
       expect(response.status).toBe(201);
-      return (await response.json() as { session: { id: string } }).session.id;
+      return ((await response.json()) as { session: { id: string } }).session.id;
     };
     const first = await create(sessionDate, 10);
     const second = await create(sessionDate, 20);
     const timestamp = new Date('2025-01-01T12:00:00Z');
-    await db.update(schema.readingSessions).set({ createdAt: timestamp }).where(eq(schema.readingSessions.id, first));
-    await db.update(schema.readingSessions).set({ createdAt: new Date(timestamp.getTime() + 1000) }).where(eq(schema.readingSessions.id, second));
-    const stats = async () => (await (await apiRequest('/api/reading-stats', 'GET', cookie)).json()) as { readingDays: number; currentPositionByBook: Record<string, number> };
-    expect(await stats()).toMatchObject({ readingDays: 1, currentPositionByBook: { [bookId]: 20 } });
-    await db.update(schema.readingSessions).set({ createdAt: timestamp }).where(eq(schema.readingSessions.id, second));
+    await db
+      .update(schema.readingSessions)
+      .set({ createdAt: timestamp })
+      .where(eq(schema.readingSessions.id, first));
+    await db
+      .update(schema.readingSessions)
+      .set({ createdAt: new Date(timestamp.getTime() + 1000) })
+      .where(eq(schema.readingSessions.id, second));
+    const stats = async () =>
+      (await (await apiRequest('/api/reading-stats', 'GET', cookie)).json()) as {
+        readingDays: number;
+        currentPositionByBook: Record<string, number>;
+      };
+    expect(await stats()).toMatchObject({
+      readingDays: 1,
+      currentPositionByBook: { [bookId]: 20 },
+    });
+    await db
+      .update(schema.readingSessions)
+      .set({ createdAt: timestamp })
+      .where(eq(schema.readingSessions.id, second));
     expect((await stats()).currentPositionByBook[bookId]).toBe(first > second ? 10 : 20);
-    const yesterday = new Date(Date.parse(`${sessionDate}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+    const yesterday = new Date(Date.parse(`${sessionDate}T00:00:00Z`) - 86400000)
+      .toISOString()
+      .slice(0, 10);
     await create(yesterday, 999);
     expect((await stats()).currentPositionByBook[bookId]).toBe(first > second ? 10 : 20);
   });
@@ -555,30 +761,58 @@ describe('errores CORS', () => {
       expect(response.headers.get('access-control-allow-credentials')).toBe('true');
     };
     const unauthorized = await apiRequest('/api/reading-sessions', 'POST', undefined, {});
-    expect(unauthorized.status).toBe(401); checkCors(unauthorized);
+    expect(unauthorized.status).toBe(401);
+    checkCors(unauthorized);
     const missing = await apiRequest('/no-existe', 'GET');
-    expect(missing.status).toBe(404); checkCors(missing);
+    expect(missing.status).toBe(404);
+    checkCors(missing);
     const { cookie } = await signUp('Lector CORS');
     const invalid = await apiRequest('/api/reading-sessions', 'POST', cookie, {});
-    expect(invalid.status).toBe(400); checkCors(invalid);
-    const bookResponse = await apiRequest('/api/books', 'POST', cookie, { title: 'CORS', author: 'Autor' });
-    const { book } = await bookResponse.json() as { book: { id: string } };
-    const conflict = await apiRequest('/api/reading-sessions', 'POST', cookie, { bookId: book.id, sessionDate: getTodayInBogota() });
-    expect(conflict.status).toBe(409); checkCors(conflict);
-    const badDb = { insert() { throw new Error('SQL SECRETO PARAMETROS'); } };
+    expect(invalid.status).toBe(400);
+    checkCors(invalid);
+    const bookResponse = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'CORS',
+      author: 'Autor',
+    });
+    const { book } = (await bookResponse.json()) as { book: { id: string } };
+    const conflict = await apiRequest('/api/reading-sessions', 'POST', cookie, {
+      bookId: book.id,
+      sessionDate: getTodayInBogota(),
+    });
+    expect(conflict.status).toBe(409);
+    checkCors(conflict);
+    const badDb = {
+      insert() {
+        throw new Error('SQL SECRETO PARAMETROS');
+      },
+    };
     const config: AppConfig = {
-      port: 3000, appOrigin: 'http://app.test', allowedOrigins: ['http://app.test'],
+      port: 3000,
+      appOrigin: 'http://app.test',
+      allowedOrigins: ['http://app.test'],
       neonAuthBaseUrl: `http://127.0.0.1:${upstream.port}`,
       cookieSecret: '0123456789abcdef0123456789abcdef',
-      allowedEmails: Array.from({ length: 200 }, (_, i) => `user${i}@test.com`), authConfigured: true,
+      allowedEmails: Array.from({ length: 200 }, (_, i) => `user${i}@test.com`),
+      authConfigured: true,
     };
     for (const status of [400, 401, 403, 404, 409, 422, 500]) {
-      const response = errorResponse(new Request('http://app.test/', { headers: { Origin: 'http://app.test' } }), config, 'error', status);
-      expect(response.status).toBe(status); checkCors(response);
+      const response = errorResponse(
+        new Request('http://app.test/', { headers: { Origin: 'http://app.test' } }),
+        config,
+        'error',
+        status,
+      );
+      expect(response.status).toBe(status);
+      checkCors(response);
     }
     const broken = createApp(config, undefined, { database: badDb as never });
-    const response = await broken.handle(new Request('http://app.test/api/books', { headers: { Origin: 'http://app.test', Cookie: cookie } }));
-    expect(response.status).toBe(500); checkCors(response);
+    const response = await broken.handle(
+      new Request('http://app.test/api/books', {
+        headers: { Origin: 'http://app.test', Cookie: cookie },
+      }),
+    );
+    expect(response.status).toBe(500);
+    checkCors(response);
     expect(await response.json()).toEqual({ error: 'Error interno del servidor.' });
   });
 });

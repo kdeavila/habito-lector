@@ -11,13 +11,18 @@ import { Configuracion, Duelos, EnPareja } from './pages/vacias/vacias';
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
   { path: 'acceso', component: Acceso, canActivate: [guestGuard] },
-  { path: '', component: Shell, canActivate: [authGuard], children: [
-    { path: 'inicio', component: Inicio },
-    { path: 'biblioteca', component: Biblioteca },
-    { path: 'mi-actividad', component: Actividad },
-    { path: 'logros', component: Logros },
-    { path: 'en-pareja', component: EnPareja },
-    { path: 'duelos', component: Duelos },
-    { path: 'configuracion', component: Configuracion },
-  ] },
+  {
+    path: '',
+    component: Shell,
+    canActivate: [authGuard],
+    children: [
+      { path: 'inicio', component: Inicio },
+      { path: 'biblioteca', component: Biblioteca },
+      { path: 'mi-actividad', component: Actividad },
+      { path: 'logros', component: Logros },
+      { path: 'en-pareja', component: EnPareja },
+      { path: 'duelos', component: Duelos },
+      { path: 'configuracion', component: Configuracion },
+    ],
+  },
 ];

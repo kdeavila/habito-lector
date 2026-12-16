@@ -39,28 +39,46 @@ export class SessionService {
         }
         return of({ ok: false, error: 'No se pudo consultar la sesión. Inténtalo de nuevo.' });
       }),
-      finalize(() => { this.solicitud = null; }),
+      finalize(() => {
+        this.solicitud = null;
+      }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     return this.solicitud;
   }
 
   iniciarSesion(correo: string, clave: string): Observable<ResultadoSesion> {
-    return this.http.post(`${API_URL}/api/auth/sign-in/email`, { email: correo, password: clave }).pipe(
-      switchMap(() => this.cargar()),
-      map((resultado): ResultadoSesion => resultado.ok && this.estado() !== 'autenticado'
-        ? { ok: false, error: 'No se pudo confirmar la sesión.' } : resultado),
-      catchError((error: unknown) => of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion)),
-    );
+    return this.http
+      .post(`${API_URL}/api/auth/sign-in/email`, { email: correo, password: clave })
+      .pipe(
+        switchMap(() => this.cargar()),
+        map(
+          (resultado): ResultadoSesion =>
+            resultado.ok && this.estado() !== 'autenticado'
+              ? { ok: false, error: 'No se pudo confirmar la sesión.' }
+              : resultado,
+        ),
+        catchError((error: unknown) =>
+          of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion),
+        ),
+      );
   }
 
   crearCuenta(nombre: string, correo: string, clave: string): Observable<ResultadoSesion> {
-    return this.http.post(`${API_URL}/api/auth/sign-up/email`, { name: nombre, email: correo, password: clave }).pipe(
-      switchMap(() => this.cargar()),
-      map((resultado): ResultadoSesion => resultado.ok && this.estado() !== 'autenticado'
-        ? { ok: false, error: 'No se pudo confirmar la sesión. Inténtalo de nuevo.' } : resultado),
-      catchError((error: unknown) => of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion)),
-    );
+    return this.http
+      .post(`${API_URL}/api/auth/sign-up/email`, { name: nombre, email: correo, password: clave })
+      .pipe(
+        switchMap(() => this.cargar()),
+        map(
+          (resultado): ResultadoSesion =>
+            resultado.ok && this.estado() !== 'autenticado'
+              ? { ok: false, error: 'No se pudo confirmar la sesión. Inténtalo de nuevo.' }
+              : resultado,
+        ),
+        catchError((error: unknown) =>
+          of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion),
+        ),
+      );
   }
 
   cerrarSesion(): Observable<ResultadoSesion> {
@@ -70,7 +88,9 @@ export class SessionService {
         this.estadoInterno.set('anónimo');
         return { ok: true };
       }),
-      catchError((error: unknown) => of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion)),
+      catchError((error: unknown) =>
+        of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion),
+      ),
     );
   }
 

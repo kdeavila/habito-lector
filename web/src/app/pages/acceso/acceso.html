@@ -1,9 +1,22 @@
 <main class="access-layout">
   <section class="intro" aria-label="Hábito Lector">
-    <div class="wordmark"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg><span>Hábito Lector</span></div>
+    <div class="wordmark">
+      <svg
+        aria-hidden="true"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+      >
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M12 3v18" /></svg
+      ><span>Hábito Lector</span>
+    </div>
     <div class="intro-content">
       <app-book-cover titulo="Hábito Lector" autor="Dos lectores" />
-      <h1>Leer juntos,<br>un día a la vez.</h1>
+      <h1>Leer juntos,<br />un día a la vez.</h1>
       <p>Una biblioteca privada para dos lectores.</p>
     </div>
   </section>
@@ -13,14 +26,62 @@
       <p class="support">Usa el correo con el que te invitaron.</p>
       <form (ngSubmit)="enviar()" novalidate>
         @if (creando()) {
-          <div class="field"><label for="nombre">Nombre</label><input id="nombre" name="nombre" autocomplete="name" [(ngModel)]="nombre" /></div>
+          <div class="field">
+            <label for="nombre">Nombre</label
+            ><input id="nombre" name="nombre" autocomplete="name" [(ngModel)]="nombre" />
+          </div>
         }
-        <div class="field"><label for="correo">Correo</label><input id="correo" name="correo" type="email" autocomplete="email" placeholder="tu@correo.com" [(ngModel)]="correo" /></div>
-        <div class="field"><label for="clave">Contraseña</label><div class="password-field"><input id="clave" name="clave" [type]="mostrando() ? 'text' : 'password'" [autocomplete]="creando() ? 'new-password' : 'current-password'" [(ngModel)]="clave" /><button class="show-password" type="button" (click)="mostrando.set(!mostrando())">{{ mostrando() ? 'Ocultar' : 'Mostrar' }}</button></div></div>
-        @if (error()) { <p class="error" role="alert"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg><span>{{ error() }}</span></p> }
-        <button class="submit" type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : creando() ? 'Crear cuenta' : 'Entrar' }}</button>
+        <div class="field">
+          <label for="correo">Correo</label
+          ><input
+            id="correo"
+            name="correo"
+            type="email"
+            autocomplete="email"
+            placeholder="tu@correo.com"
+            [(ngModel)]="correo"
+          />
+        </div>
+        <div class="field">
+          <label for="clave">Contraseña</label>
+          <div class="password-field">
+            <input
+              id="clave"
+              name="clave"
+              [type]="mostrando() ? 'text' : 'password'"
+              [autocomplete]="creando() ? 'new-password' : 'current-password'"
+              [(ngModel)]="clave"
+            /><button class="show-password" type="button" (click)="mostrando.set(!mostrando())">
+              {{ mostrando() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </div>
+        @if (error()) {
+          <p class="error" role="alert">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v6m0 3v1" /></svg
+            ><span>{{ error() }}</span>
+          </p>
+        }
+        <button class="submit" type="submit" [disabled]="enviando()">
+          {{ enviando() ? 'Entrando…' : creando() ? 'Crear cuenta' : 'Entrar' }}
+        </button>
       </form>
-      <p class="switch-mode">{{ creando() ? '¿Ya tienes cuenta?' : '¿Primera vez?' }} <button type="button" (click)="alternar()" [disabled]="enviando()">{{ creando() ? 'Entrar' : 'Crear cuenta' }}</button></p>
+      <p class="switch-mode">
+        {{ creando() ? '¿Ya tienes cuenta?' : '¿Primera vez?' }}
+        <button type="button" (click)="alternar()" [disabled]="enviando()">
+          {{ creando() ? 'Entrar' : 'Crear cuenta' }}
+        </button>
+      </p>
     </div>
   </section>
 </main>

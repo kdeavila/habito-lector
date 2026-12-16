@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.angular/
+bun.lock
+bun.lockb
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+api/drizzle/
+**/migrations/
+**/meta/
+docs/
+*.md

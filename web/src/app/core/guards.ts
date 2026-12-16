@@ -12,12 +12,18 @@ function comprobarSesion() {
 
 export const authGuard: CanActivateFn = () => {
   const { sesion, router, comprobacion } = comprobarSesion();
-  return comprobacion.pipe(map((resultado) => resultado.ok
-    ? sesion.estado() === 'autenticado' || router.createUrlTree(['/acceso']) : false));
+  return comprobacion.pipe(
+    map((resultado) =>
+      resultado.ok ? sesion.estado() === 'autenticado' || router.createUrlTree(['/acceso']) : false,
+    ),
+  );
 };
 
 export const guestGuard: CanActivateFn = () => {
   const { sesion, router, comprobacion } = comprobarSesion();
-  return comprobacion.pipe(map((resultado) => resultado.ok
-    ? sesion.estado() !== 'autenticado' || router.createUrlTree(['/inicio']) : false));
+  return comprobacion.pipe(
+    map((resultado) =>
+      resultado.ok ? sesion.estado() !== 'autenticado' || router.createUrlTree(['/inicio']) : false,
+    ),
+  );
 };

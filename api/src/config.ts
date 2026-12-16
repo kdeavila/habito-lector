@@ -16,10 +16,7 @@ export class ConfigurationError extends Error {
   }
 }
 
-function readString(
-  env: Readonly<Record<string, unknown>>,
-  key: string,
-): string | undefined {
+function readString(env: Readonly<Record<string, unknown>>, key: string): string | undefined {
   const value = env[key];
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
@@ -97,9 +94,7 @@ export function readConfig(env: Readonly<Record<string, unknown>>): AppConfig {
   const allowedEmails = parseAllowedEmails(readString(env, 'ALLOWED_EMAILS'));
   const databaseUrl = readString(env, 'DATABASE_URL');
 
-  const authConfigured = Boolean(
-    neonAuthBaseUrl && cookieSecret && allowedEmails.length > 0,
-  );
+  const authConfigured = Boolean(neonAuthBaseUrl && cookieSecret && allowedEmails.length > 0);
 
   return Object.freeze({
     port,

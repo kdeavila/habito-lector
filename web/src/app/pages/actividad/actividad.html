@@ -1,16 +1,345 @@
-@if (cargando()) { <div role="status"><span class="sr-only">Cargando tu actividad…</span><div aria-hidden="true"><div class="header skeleton-header"><div><span class="skeleton-shape skeleton-heading"></span><span class="skeleton-shape skeleton-intro"></span></div><span class="skeleton-shape skeleton-total"></span></div><div class="activity-layout"><div class="calendar-card"><span class="skeleton-shape skeleton-month"></span><div class="skeleton-calendar">@for (item of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]; track item) {<span class="skeleton-shape skeleton-day"></span>}</div></div><div class="day-card"><span class="skeleton-shape skeleton-session-heading"></span><span class="skeleton-shape skeleton-session-line"></span><div class="skeleton-session"><span class="skeleton-shape skeleton-cover"></span><div><span class="skeleton-shape skeleton-session-line"></span><span class="skeleton-shape skeleton-session-line short"></span></div></div></div></div></div></div> }
-@else if (error()) { <div class="message" role="alert"><p>{{ error() }}</p><button type="button" class="secondary" (click)="cargar()">Reintentar</button></div> }
-@else {
-<header class="header"><div><h1>Mi actividad</h1><p>Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay registro.</p></div><div class="total"><strong>{{ total() }}</strong><span>días lectores</span></div></header>
-<div class="activity-layout"><section class="calendar-card" aria-label="Calendario de lectura"><div class="month-heading"><button type="button" class="month-button" aria-label="Mes anterior" (click)="cambiarMes(-1)">‹</button><h2>{{ mesTexto() }}</h2><button type="button" class="month-button" aria-label="Mes siguiente" (click)="cambiarMes(1)">›</button></div><div class="weekdays">@for (dia of diasSemana; track $index) {<span>{{ dia }}</span>}</div><div class="calendar">@for (celda of celdas(); track $index) { @if (celda) {<button type="button" class="day-button" [class.selected]="seleccionado() === celda.fecha" [attr.aria-pressed]="seleccionado() === celda.fecha" [attr.aria-label]="formatearFecha(celda.fecha) + (celda.estado === 'leido' ? ', lectura registrada' : celda.estado === 'hoy' ? ', hoy sin registro' : celda.estado === 'futuro' ? ', día futuro' : ', sin registro')" (click)="seleccionado.set(celda.fecha)"><app-stamp [dia]="celda.dia" [estado]="celda.estado" [rotacion]="celda.rotacion" /></button>} @else {<span aria-hidden="true"></span>} }</div><div class="legend"><span><i class="mark-read" aria-hidden="true"></i>Lectura registrada</span><span><i class="mark-today" aria-hidden="true"></i>Hoy</span><span>Sin marca = sin registro</span></div></section>
-<section class="day-card" aria-labelledby="selected-date"><p class="eyebrow">Día seleccionado</p><h2 id="selected-date">{{ fechaTexto() }}</h2>@if (sesionesDia().length) {<p class="muted">Cuenta como 1 día lector, aunque tengas varias sesiones.</p><div class="sessions">@for (sesion of sesionesDia(); track sesion.id) {<article class="session"><div class="cover"><app-book-cover [titulo]="sesion.book.title" [autor]="sesion.book.author" [url]="sesion.book.coverUrl" [catalogo]="true" [marcapaginas]="false" /></div><div class="session-info"><h3>{{ sesion.book.title }}</h3><p class="muted">@if (sesion.pages !== null) {{{ sesion.pages }} páginas} @if (sesion.lastPage !== null) { · hasta la página {{ sesion.lastPage }}} @if (sesion.minutes !== null) { · {{ sesion.minutes }} min} @if (sesion.pages === null && sesion.lastPage === null && sesion.minutes === null) {Sin detalles}</p>@if (sesion.comment) {<p class="comment">Solo tú: {{ sesion.comment }}</p>}<div class="session-actions"><button type="button" class="secondary" (click)="abrirEdicion(sesion)">Editar</button><button type="button" class="delete" (click)="pedirEliminar(sesion)">Eliminar</button></div></div></article>}</div>} @else {<p class="muted">No hay sesiones registradas este día.</p>}</section></div>
+@if (cargando()) {
+  <div role="status">
+    <span class="sr-only">Cargando tu actividad…</span>
+    <div aria-hidden="true">
+      <div class="header skeleton-header">
+        <div>
+          <span class="skeleton-shape skeleton-heading"></span
+          ><span class="skeleton-shape skeleton-intro"></span>
+        </div>
+        <span class="skeleton-shape skeleton-total"></span>
+      </div>
+      <div class="activity-layout">
+        <div class="calendar-card">
+          <span class="skeleton-shape skeleton-month"></span>
+          <div class="skeleton-calendar">
+            @for (
+              item of [
+                1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+                24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+              ];
+              track item
+            ) {
+              <span class="skeleton-shape skeleton-day"></span>
+            }
+          </div>
+        </div>
+        <div class="day-card">
+          <span class="skeleton-shape skeleton-session-heading"></span
+          ><span class="skeleton-shape skeleton-session-line"></span>
+          <div class="skeleton-session">
+            <span class="skeleton-shape skeleton-cover"></span>
+            <div>
+              <span class="skeleton-shape skeleton-session-line"></span
+              ><span class="skeleton-shape skeleton-session-line short"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="message" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="secondary" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <header class="header">
+    <div>
+      <h1>Mi actividad</h1>
+      <p>
+        Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay
+        registro.
+      </p>
+    </div>
+    <div class="total">
+      <strong>{{ total() }}</strong
+      ><span>días lectores</span>
+    </div>
+  </header>
+  <div class="activity-layout">
+    <section class="calendar-card" aria-label="Calendario de lectura">
+      <div class="month-heading">
+        <button
+          type="button"
+          class="month-button"
+          aria-label="Mes anterior"
+          (click)="cambiarMes(-1)"
+        >
+          ‹
+        </button>
+        <h2>{{ mesTexto() }}</h2>
+        <button
+          type="button"
+          class="month-button"
+          aria-label="Mes siguiente"
+          (click)="cambiarMes(1)"
+        >
+          ›
+        </button>
+      </div>
+      <div class="weekdays">
+        @for (dia of diasSemana; track $index) {
+          <span>{{ dia }}</span>
+        }
+      </div>
+      <div class="calendar">
+        @for (celda of celdas(); track $index) {
+          @if (celda) {
+            <button
+              type="button"
+              class="day-button"
+              [class.selected]="seleccionado() === celda.fecha"
+              [attr.aria-pressed]="seleccionado() === celda.fecha"
+              [attr.aria-label]="
+                formatearFecha(celda.fecha) +
+                (celda.estado === 'leido'
+                  ? ', lectura registrada'
+                  : celda.estado === 'hoy'
+                    ? ', hoy sin registro'
+                    : celda.estado === 'futuro'
+                      ? ', día futuro'
+                      : ', sin registro')
+              "
+              (click)="seleccionado.set(celda.fecha)"
+            >
+              <app-stamp [dia]="celda.dia" [estado]="celda.estado" [rotacion]="celda.rotacion" />
+            </button>
+          } @else {
+            <span aria-hidden="true"></span>
+          }
+        }
+      </div>
+      <div class="legend">
+        <span><i class="mark-read" aria-hidden="true"></i>Lectura registrada</span
+        ><span><i class="mark-today" aria-hidden="true"></i>Hoy</span
+        ><span>Sin marca = sin registro</span>
+      </div>
+    </section>
+    <section class="day-card" aria-labelledby="selected-date">
+      <p class="eyebrow">Día seleccionado</p>
+      <h2 id="selected-date">{{ fechaTexto() }}</h2>
+      @if (sesionesDia().length) {
+        <p class="muted">Cuenta como 1 día lector, aunque tengas varias sesiones.</p>
+        <div class="sessions">
+          @for (sesion of sesionesDia(); track sesion.id) {
+            <article class="session">
+              <div class="cover">
+                <app-book-cover
+                  [titulo]="sesion.book.title"
+                  [autor]="sesion.book.author"
+                  [url]="sesion.book.coverUrl"
+                  [catalogo]="true"
+                  [marcapaginas]="false"
+                />
+              </div>
+              <div class="session-info">
+                <h3>{{ sesion.book.title }}</h3>
+                <p class="muted">
+                  @if (sesion.pages !== null) {
+                    {{ sesion.pages }} páginas
+                  }
+                  @if (sesion.lastPage !== null) {
+                    · hasta la página {{ sesion.lastPage }}
+                  }
+                  @if (sesion.minutes !== null) {
+                    · {{ sesion.minutes }} min
+                  }
+                  @if (
+                    sesion.pages === null && sesion.lastPage === null && sesion.minutes === null
+                  ) {
+                    Sin detalles
+                  }
+                </p>
+                @if (sesion.comment) {
+                  <p class="comment">Solo tú: {{ sesion.comment }}</p>
+                }
+                <div class="session-actions">
+                  <button type="button" class="secondary" (click)="abrirEdicion(sesion)">
+                    Editar</button
+                  ><button type="button" class="delete" (click)="pedirEliminar(sesion)">
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="muted">No hay sesiones registradas este día.</p>
+      }
+    </section>
+  </div>
 }
-@if (edicion(); as sesion) {<app-drawer tituloId="edit-session-title" (cerrar)="pedirCierre()"><div class="drawer-content"><div class="drawer-head"><h2 id="edit-session-title">Editar sesión</h2><button type="button" class="close" aria-label="Cerrar" (click)="pedirCierre()">×</button></div><form (ngSubmit)="guardar()" novalidate><div><p class="label">Libro</p><div class="book-row"><div class="cover"><app-book-cover [titulo]="sesion.book.title" [autor]="sesion.book.author" [url]="sesion.book.coverUrl" [catalogo]="true" [marcapaginas]="false" /></div><div><h3>{{ sesion.book.title }}</h3><p class="muted">{{ sesion.book.author }}</p></div></div></div><fieldset><legend>Fecha</legend>@if (fechaEditable()) {<div class="date-options">@for (opcion of opciones(); track opcion.fecha) {<button type="button" [class.selected]="fechaEdicion() === opcion.fecha" [attr.aria-pressed]="fechaEdicion() === opcion.fecha" (click)="fechaEdicion.set(opcion.fecha)"><strong>{{ opcion.etiqueta }}</strong><span>{{ opcion.detalle }}</span></button>}</div>} @else {<p class="fixed-date">{{ formatearFecha(sesion.sessionDate.slice(0,10)) }}</p><p class="hint">Esta fecha ya salió de la ventana de registro (hoy, ayer y anteayer). Puedes editar los detalles, pero no cambiar la fecha.</p>}</fieldset>
-<div class="details"><button type="button" class="details-toggle" [attr.aria-expanded]="detalles()" (click)="detalles.set(!detalles())"><span>Detalles</span><span aria-hidden="true">{{ detalles() ? '−' : '+' }}</span></button>@if (detalles()) {
-<div class="field"><label for="edit-paginas">Páginas leídas</label><input id="edit-paginas" name="pages" type="text" inputmode="numeric" [(ngModel)]="paginas" (blur)="tocar('paginas')" [attr.aria-invalid]="mensajeCampo('paginas') ? 'true' : null" [attr.aria-describedby]="mensajeCampo('paginas') ? 'edit-paginas-error' : null" />@if (mensajeCampo('paginas'); as mensaje) {<p class="error" id="edit-paginas-error">{{ mensaje }}</p>}</div>
-<div class="field"><label for="edit-ultima">Última página alcanzada</label><input id="edit-ultima" name="lastPage" type="text" inputmode="numeric" [(ngModel)]="ultima" (blur)="tocar('ultima')" [attr.aria-invalid]="mensajeCampo('ultima') ? 'true' : null" [attr.aria-describedby]="mensajeCampo('ultima') ? 'edit-ultima-error' : null" />@if (mensajeCampo('ultima'); as mensaje) {<p class="error" id="edit-ultima-error">{{ mensaje }}</p>}</div>
-<div class="field"><label for="edit-minutos">Minutos</label><input id="edit-minutos" name="minutes" type="text" inputmode="numeric" [(ngModel)]="minutos" (blur)="tocar('minutos')" [attr.aria-invalid]="mensajeCampo('minutos') ? 'true' : null" [attr.aria-describedby]="mensajeCampo('minutos') ? 'edit-minutos-error' : null" />@if (mensajeCampo('minutos'); as mensaje) {<p class="error" id="edit-minutos-error">{{ mensaje }}</p>}</div>
-<div class="field"><label for="edit-comentario">Comentario</label><textarea id="edit-comentario" name="comment" maxlength="1000" [(ngModel)]="comentario" (blur)="tocar('comentario')" [attr.aria-invalid]="mensajeCampo('comentario') ? 'true' : null" [attr.aria-describedby]="mensajeCampo('comentario') ? 'edit-comment-help edit-comentario-error' : 'edit-comment-help'"></textarea><small id="edit-comment-help">Solo tú puedes verlo.</small>@if (mensajeCampo('comentario'); as mensaje) {<p class="error" id="edit-comentario-error">{{ mensaje }}</p>}</div>}</div>
-<div class="form-bottom">@if (errorEdicion()) {<p class="error" role="alert">{{ errorEdicion() }}</p>}<button type="submit" class="primary" [disabled]="enviando()">{{ enviando() ? 'Guardando…' : 'Guardar cambios' }}</button><div class="bottom-actions"><button type="button" class="link" (click)="pedirCierre()">Cancelar</button><button type="button" class="delete" (click)="pedirEliminar(sesion)">Eliminar sesión</button></div></div></form></div></app-drawer>}
-@if (descartando()) {<app-confirm-dialog id="activity-discard-title" titulo="¿Descartar lo que escribiste?" texto="Los cambios que no hayas guardado se perderán." textoConfirmar="Descartar" textoCancelar="Seguir editando" (confirmar)="descartando.set(false); edicion.set(null)" (cancelar)="descartando.set(false)" />}
-@if (eliminar()) {<app-confirm-dialog id="activity-delete-title" titulo="¿Eliminar esta sesión?" texto="La sesión se eliminará de tu historial de lectura." textoConfirmar="Eliminar" textoCancelar="Cancelar" [ocupado]="enviando()" [error]="errorEliminar()" (confirmar)="borrar()" (cancelar)="cancelarEliminar()" />}
+@if (edicion(); as sesion) {
+  <app-drawer tituloId="edit-session-title" (cerrar)="pedirCierre()"
+    ><div class="drawer-content">
+      <div class="drawer-head">
+        <h2 id="edit-session-title">Editar sesión</h2>
+        <button type="button" class="close" aria-label="Cerrar" (click)="pedirCierre()">×</button>
+      </div>
+      <form (ngSubmit)="guardar()" novalidate>
+        <div>
+          <p class="label">Libro</p>
+          <div class="book-row">
+            <div class="cover">
+              <app-book-cover
+                [titulo]="sesion.book.title"
+                [autor]="sesion.book.author"
+                [url]="sesion.book.coverUrl"
+                [catalogo]="true"
+                [marcapaginas]="false"
+              />
+            </div>
+            <div>
+              <h3>{{ sesion.book.title }}</h3>
+              <p class="muted">{{ sesion.book.author }}</p>
+            </div>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Fecha</legend>
+          @if (fechaEditable()) {
+            <div class="date-options">
+              @for (opcion of opciones(); track opcion.fecha) {
+                <button
+                  type="button"
+                  [class.selected]="fechaEdicion() === opcion.fecha"
+                  [attr.aria-pressed]="fechaEdicion() === opcion.fecha"
+                  (click)="fechaEdicion.set(opcion.fecha)"
+                >
+                  <strong>{{ opcion.etiqueta }}</strong
+                  ><span>{{ opcion.detalle }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="fixed-date">{{ formatearFecha(sesion.sessionDate.slice(0, 10)) }}</p>
+            <p class="hint">
+              Esta fecha ya salió de la ventana de registro (hoy, ayer y anteayer). Puedes editar
+              los detalles, pero no cambiar la fecha.
+            </p>
+          }
+        </fieldset>
+        <div class="details">
+          <button
+            type="button"
+            class="details-toggle"
+            [attr.aria-expanded]="detalles()"
+            (click)="detalles.set(!detalles())"
+          >
+            <span>Detalles</span><span aria-hidden="true">{{ detalles() ? '−' : '+' }}</span>
+          </button>
+          @if (detalles()) {
+            <div class="field">
+              <label for="edit-paginas">Páginas leídas</label
+              ><input
+                id="edit-paginas"
+                name="pages"
+                type="text"
+                inputmode="numeric"
+                [(ngModel)]="paginas"
+                (blur)="tocar('paginas')"
+                [attr.aria-invalid]="mensajeCampo('paginas') ? 'true' : null"
+                [attr.aria-describedby]="mensajeCampo('paginas') ? 'edit-paginas-error' : null"
+              />
+              @if (mensajeCampo('paginas'); as mensaje) {
+                <p class="error" id="edit-paginas-error">{{ mensaje }}</p>
+              }
+            </div>
+            <div class="field">
+              <label for="edit-ultima">Última página alcanzada</label
+              ><input
+                id="edit-ultima"
+                name="lastPage"
+                type="text"
+                inputmode="numeric"
+                [(ngModel)]="ultima"
+                (blur)="tocar('ultima')"
+                [attr.aria-invalid]="mensajeCampo('ultima') ? 'true' : null"
+                [attr.aria-describedby]="mensajeCampo('ultima') ? 'edit-ultima-error' : null"
+              />
+              @if (mensajeCampo('ultima'); as mensaje) {
+                <p class="error" id="edit-ultima-error">{{ mensaje }}</p>
+              }
+            </div>
+            <div class="field">
+              <label for="edit-minutos">Minutos</label
+              ><input
+                id="edit-minutos"
+                name="minutes"
+                type="text"
+                inputmode="numeric"
+                [(ngModel)]="minutos"
+                (blur)="tocar('minutos')"
+                [attr.aria-invalid]="mensajeCampo('minutos') ? 'true' : null"
+                [attr.aria-describedby]="mensajeCampo('minutos') ? 'edit-minutos-error' : null"
+              />
+              @if (mensajeCampo('minutos'); as mensaje) {
+                <p class="error" id="edit-minutos-error">{{ mensaje }}</p>
+              }
+            </div>
+            <div class="field">
+              <label for="edit-comentario">Comentario</label
+              ><textarea
+                id="edit-comentario"
+                name="comment"
+                maxlength="1000"
+                [(ngModel)]="comentario"
+                (blur)="tocar('comentario')"
+                [attr.aria-invalid]="mensajeCampo('comentario') ? 'true' : null"
+                [attr.aria-describedby]="
+                  mensajeCampo('comentario')
+                    ? 'edit-comment-help edit-comentario-error'
+                    : 'edit-comment-help'
+                "
+              ></textarea
+              ><small id="edit-comment-help">Solo tú puedes verlo.</small>
+              @if (mensajeCampo('comentario'); as mensaje) {
+                <p class="error" id="edit-comentario-error">{{ mensaje }}</p>
+              }
+            </div>
+          }
+        </div>
+        <div class="form-bottom">
+          @if (errorEdicion()) {
+            <p class="error" role="alert">{{ errorEdicion() }}</p>
+          }
+          <button type="submit" class="primary" [disabled]="enviando()">
+            {{ enviando() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+          <div class="bottom-actions">
+            <button type="button" class="link" (click)="pedirCierre()">Cancelar</button
+            ><button type="button" class="delete" (click)="pedirEliminar(sesion)">
+              Eliminar sesión
+            </button>
+          </div>
+        </div>
+      </form>
+    </div></app-drawer
+  >
+}
+@if (descartando()) {
+  <app-confirm-dialog
+    id="activity-discard-title"
+    titulo="¿Descartar lo que escribiste?"
+    texto="Los cambios que no hayas guardado se perderán."
+    textoConfirmar="Descartar"
+    textoCancelar="Seguir editando"
+    (confirmar)="descartando.set(false); edicion.set(null)"
+    (cancelar)="descartando.set(false)"
+  />
+}
+@if (eliminar()) {
+  <app-confirm-dialog
+    id="activity-delete-title"
+    titulo="¿Eliminar esta sesión?"
+    texto="La sesión se eliminará de tu historial de lectura."
+    textoConfirmar="Eliminar"
+    textoCancelar="Cancelar"
+    [ocupado]="enviando()"
+    [error]="errorEliminar()"
+    (confirmar)="borrar()"
+    (cancelar)="cancelarEliminar()"
+  />
+}

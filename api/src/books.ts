@@ -35,13 +35,7 @@ interface ValidationError {
 
 type Validation<T> = ValidationOk<T> | ValidationError;
 
-const READING_ACTIONS: readonly ReadingAction[] = [
-  'start',
-  'pause',
-  'resume',
-  'abandon',
-  'finish',
-];
+const READING_ACTIONS: readonly ReadingAction[] = ['start', 'pause', 'resume', 'abandon', 'finish'];
 
 const ACTION_LABELS: Record<ReadingAction, string> = {
   start: 'comenzar',
@@ -51,8 +45,7 @@ const ACTION_LABELS: Record<ReadingAction, string> = {
   finish: 'finalizar',
 };
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function hasOwn(value: Record<string, unknown>, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(value, key);
@@ -62,11 +55,7 @@ function failure(code: string, message: string): ValidationError {
   return { ok: false, code, message };
 }
 
-function requiredText(
-  value: unknown,
-  message: string,
-  maxLength: number,
-): Validation<string> {
+function requiredText(value: unknown, message: string, maxLength: number): Validation<string> {
   if (typeof value !== 'string') return failure('invalid_input', message);
   const text = value.trim();
   if (!text) return failure('invalid_input', message);
@@ -192,10 +181,7 @@ function parseFilters(url: URL): Validation<BookFilters> {
 
   if (rawStatus) {
     if (!BOOK_STATUSES.includes(rawStatus as BookStatus)) {
-      return failure(
-        'invalid_status',
-        `Estado inválido. Usa uno de: ${BOOK_STATUSES.join(', ')}.`,
-      );
+      return failure('invalid_status', `Estado inválido. Usa uno de: ${BOOK_STATUSES.join(', ')}.`);
     }
     status = rawStatus as BookStatus;
   }
@@ -213,10 +199,7 @@ function parseFilters(url: URL): Validation<BookFilters> {
     if (['true', '1'].includes(normalized)) {
       includeArchived = true;
     } else if (!['', 'false', '0'].includes(normalized)) {
-      return failure(
-        'invalid_input',
-        'includeArchived debe ser true o false.',
-      );
+      return failure('invalid_input', 'includeArchived debe ser true o false.');
     }
   }
 
@@ -230,9 +213,7 @@ function parseFilters(url: URL): Validation<BookFilters> {
   };
 }
 
-async function readJsonObject(
-  request: Request,
-): Promise<Validation<Record<string, unknown>>> {
+async function readJsonObject(request: Request): Promise<Validation<Record<string, unknown>>> {
   let payload: unknown;
 
   try {
@@ -255,11 +236,7 @@ function readBookId(value: string): Validation<string> {
   return { ok: true, value };
 }
 
-function validationError(
-  request: Request,
-  config: AppConfig,
-  parsed: ValidationError,
-): Response {
+function validationError(request: Request, config: AppConfig, parsed: ValidationError): Response {
   return errorResponse(request, config, parsed.code, 400, parsed.message);
 }
 
@@ -350,13 +327,7 @@ export async function getLibraryBook(
 
     const book = await getBook(db, user.id, id.value);
     if (!book) {
-      return errorResponse(
-        request,
-        config,
-        'book_not_found',
-        404,
-        'El libro no existe.',
-      );
+      return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
     }
 
     return jsonResponse(request, config, { book }, 200, setCookies);
@@ -381,13 +352,7 @@ export async function updateLibraryBook(
 
     const book = await updateBookMetadata(db, user.id, id.value, parsed.value);
     if (!book) {
-      return errorResponse(
-        request,
-        config,
-        'book_not_found',
-        404,
-        'El libro no existe.',
-      );
+      return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
     }
 
     return jsonResponse(request, config, { book }, 200, setCookies);
@@ -406,13 +371,7 @@ export async function archiveLibraryBook(
 
     const book = await setBookArchived(db, user.id, id.value, true);
     if (!book) {
-      return errorResponse(
-        request,
-        config,
-        'book_not_found',
-        404,
-        'El libro no existe.',
-      );
+      return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
     }
 
     return jsonResponse(request, config, { book }, 200, setCookies);
@@ -431,13 +390,7 @@ export async function restoreLibraryBook(
 
     const book = await setBookArchived(db, user.id, id.value, false);
     if (!book) {
-      return errorResponse(
-        request,
-        config,
-        'book_not_found',
-        404,
-        'El libro no existe.',
-      );
+      return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
     }
 
     return jsonResponse(request, config, { book }, 200, setCookies);
@@ -458,10 +411,7 @@ export async function updateLibraryReadingStatus(
     if (!body.ok) return validationError(request, config, body);
 
     const action = body.value['action'];
-    if (
-      typeof action !== 'string' ||
-      !READING_ACTIONS.includes(action as ReadingAction)
-    ) {
+    if (typeof action !== 'string' || !READING_ACTIONS.includes(action as ReadingAction)) {
       return errorResponse(
         request,
         config,
@@ -471,24 +421,13 @@ export async function updateLibraryReadingStatus(
       );
     }
 
-    const result = await setReadingStatus(
-      db,
-      user.id,
-      id.value,
-      action as ReadingAction,
-    );
+    const result = await setReadingStatus(db, user.id, id.value, action as ReadingAction);
 
     switch (result.status) {
       case 'ok':
         return jsonResponse(request, config, { book: result.book }, 200, setCookies);
       case 'not_found':
-        return errorResponse(
-          request,
-          config,
-          'book_not_found',
-          404,
-          'El libro no existe.',
-        );
+        return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
       case 'archived':
         return errorResponse(
           request,

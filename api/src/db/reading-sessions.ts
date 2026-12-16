@@ -43,7 +43,10 @@ export interface ReadingSessionWithBook {
 /** Día calendario de un instante en la zona fija de la aplicación. */
 export function getTodayInBogota(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
   }).format(now);
 }
 
@@ -54,10 +57,16 @@ function addCalendarDays(day: string, offset: number): string {
 }
 
 export function getValidReadingWindow(now: Date = new Date()): {
-  today: string; yesterday: string; dayBeforeYesterday: string;
+  today: string;
+  yesterday: string;
+  dayBeforeYesterday: string;
 } {
   const today = getTodayInBogota(now);
-  return { today, yesterday: addCalendarDays(today, -1), dayBeforeYesterday: addCalendarDays(today, -2) };
+  return {
+    today,
+    yesterday: addCalendarDays(today, -1),
+    dayBeforeYesterday: addCalendarDays(today, -2),
+  };
 }
 
 /** Las fechas de sesión representan días calendario codificados en UTC. */
@@ -68,8 +77,10 @@ export function isDateInValidWindow(
 ): { valid: boolean; reason?: string } {
   const day = date.toISOString().slice(0, 10);
   const { today, dayBeforeYesterday } = getValidReadingWindow(now);
-  if (day < getTodayInBogota(accountCreatedAt)) return { valid: false, reason: 'Date before account creation' };
-  if (day < dayBeforeYesterday || day > today) return { valid: false, reason: 'Date outside valid window' };
+  if (day < getTodayInBogota(accountCreatedAt))
+    return { valid: false, reason: 'Date before account creation' };
+  if (day < dayBeforeYesterday || day > today)
+    return { valid: false, reason: 'Date outside valid window' };
   return { valid: true };
 }
 
@@ -83,7 +94,8 @@ export async function validateBookForSession(
   bookId: string,
 ): Promise<{ valid: boolean; message?: string; totalPages?: number | null }> {
   const [booksFound, readerBooksFound] = await Promise.all([
-    db.select({ id: books.id, archivedAt: books.archivedAt, totalPages: books.totalPages })
+    db
+      .select({ id: books.id, archivedAt: books.archivedAt, totalPages: books.totalPages })
       .from(books)
       .where(eq(books.id, bookId))
       .limit(1),
@@ -154,10 +166,7 @@ export async function listReadingSessions(
   const rows = await db
     .select({ session: readingSessions, book: books })
     .from(readingSessions)
-    .leftJoin(
-      books,
-      and(eq(readingSessions.bookId, books.id)),
-    )
+    .leftJoin(books, and(eq(readingSessions.bookId, books.id)))
     .where(and(...conditions));
 
   return rows
@@ -172,7 +181,7 @@ export async function createReadingSession(
   input: ReadingSessionInput,
 ): Promise<ReadingSessionWithBook | null> {
   const now = new Date();
-  
+
   const [created] = await db
     .insert(readingSessions)
     .values({
@@ -194,15 +203,12 @@ export async function createReadingSession(
   const [row] = await db
     .select({ session: readingSessions, book: books })
     .from(readingSessions)
-    .leftJoin(
-      books,
-      and(eq(readingSessions.id, created.id), eq(readingSessions.bookId, books.id)),
-    )
+    .leftJoin(books, and(eq(readingSessions.id, created.id), eq(readingSessions.bookId, books.id)))
     .where(eq(readingSessions.id, created.id))
     .limit(1);
 
   if (!row?.book) return null;
-  
+
   return toSessionWithBook({
     session: {
       id: row.session.id,
@@ -228,7 +234,7 @@ export async function updateReadingSession(
   originalDate: Date,
 ): Promise<ReadingSessionWithBook | null> {
   const now = new Date();
-  
+
   await db
     .update(readingSessions)
     .set({
@@ -239,26 +245,18 @@ export async function updateReadingSession(
       comment: update.comment,
       updatedAt: now,
     })
-    .where(
-      and(
-        eq(readingSessions.id, sessionId),
-        eq(readingSessions.readerId, readerId),
-      ),
-    );
+    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)));
 
   // Fetch updated
   const [row] = await db
     .select({ session: readingSessions, book: books })
     .from(readingSessions)
-    .leftJoin(
-      books,
-      and(eq(readingSessions.id, sessionId), eq(readingSessions.bookId, books.id)),
-    )
+    .leftJoin(books, and(eq(readingSessions.id, sessionId), eq(readingSessions.bookId, books.id)))
     .where(eq(readingSessions.id, sessionId))
     .limit(1);
 
   if (!row?.book) return null;
-  
+
   return toSessionWithBook({
     session: {
       id: row.session.id,
@@ -283,15 +281,15 @@ export async function deleteReadingSession(
 ): Promise<boolean> {
   const result = await db
     .delete(readingSessions)
-    .where(
-      and(
-        eq(readingSessions.id, sessionId),
-        eq(readingSessions.readerId, readerId),
-      ),
-    );
-  
+    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)));
+
   // Drizzle with PGlite returns { rowCount: number, affectedRows: number } for DELETE
-  return typeof result === 'object' && result !== null && 'rowCount' in result && (result as { rowCount: number }).rowCount > 0;
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'rowCount' in result &&
+    (result as { rowCount: number }).rowCount > 0
+  );
 }
 
 export async function getReadingSessionById(
@@ -302,20 +300,12 @@ export async function getReadingSessionById(
   const [row] = await db
     .select({ session: readingSessions, book: books })
     .from(readingSessions)
-    .leftJoin(
-      books,
-      and(eq(readingSessions.id, sessionId), eq(readingSessions.bookId, books.id)),
-    )
-    .where(
-      and(
-        eq(readingSessions.id, sessionId),
-        eq(readingSessions.readerId, readerId),
-      ),
-    )
+    .leftJoin(books, and(eq(readingSessions.id, sessionId), eq(readingSessions.bookId, books.id)))
+    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)))
     .limit(1);
 
   if (!row?.book) return null;
-  
+
   return toSessionWithBook({
     session: {
       id: row.session.id,
@@ -337,14 +327,17 @@ export async function getReadingSessionById(
  * Calculate reading days for a reader (distinct dates with sessions).
  * Multiple sessions on same day = 1 reading day.
  */
-export async function getReaderStats(db: Database, readerId: string): Promise<{
+export async function getReaderStats(
+  db: Database,
+  readerId: string,
+): Promise<{
   readingDays: number;
   currentPositionByBook: Record<string, number | null>;
 }> {
   // Count distinct dates
   const daysQuery = db
-    .select({ 
-      days: sql<number>`count(distinct ${readingSessions.sessionDate}::date)` 
+    .select({
+      days: sql<number>`count(distinct ${readingSessions.sessionDate}::date)`,
     })
     .from(readingSessions)
     .where(eq(readingSessions.readerId, readerId));
@@ -358,10 +351,7 @@ export async function getReaderStats(db: Database, readerId: string): Promise<{
     })
     .from(readingSessions)
     .where(
-      and(
-        eq(readingSessions.readerId, readerId),
-        sql`${readingSessions.lastPage} is not null`,
-      ),
+      and(eq(readingSessions.readerId, readerId), sql`${readingSessions.lastPage} is not null`),
     )
     .orderBy(
       readingSessions.bookId,
@@ -372,9 +362,10 @@ export async function getReaderStats(db: Database, readerId: string): Promise<{
 
   // neon-http batches both statements in one HTTP request. PGlite, used by
   // tests, has no batch method and executes the independent queries in parallel.
-  const [days, rows] = typeof db.batch === 'function'
-    ? await (countBatchQueries(2), db.batch([daysQuery, positionsQuery]))
-    : await Promise.all([daysQuery, positionsQuery]);
+  const [days, rows] =
+    typeof db.batch === 'function'
+      ? await (countBatchQueries(2), db.batch([daysQuery, positionsQuery]))
+      : await Promise.all([daysQuery, positionsQuery]);
   const readingDays = days[0]?.days ?? 0;
 
   // Map to latest lastPage per book

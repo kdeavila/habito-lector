@@ -131,12 +131,12 @@ export const readingSessions = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index('reading_sessions_reader_id_book_id_date_idx')
-      .on(table.readerId, table.bookId, table.sessionDate),
-    check(
-      'reading_sessions_pages_positive',
-      sql`${table.pages} is null or ${table.pages} >= 1`,
+    index('reading_sessions_reader_id_book_id_date_idx').on(
+      table.readerId,
+      table.bookId,
+      table.sessionDate,
     ),
+    check('reading_sessions_pages_positive', sql`${table.pages} is null or ${table.pages} >= 1`),
     check(
       'reading_sessions_minutes_positive',
       sql`${table.minutes} is null or ${table.minutes} >= 0`,

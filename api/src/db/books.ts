@@ -2,13 +2,7 @@ import { and, asc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { AuthUser } from '../auth';
 import { readerCache } from './reader-cache';
 import type { Database } from './client';
-import {
-  books,
-  readerBooks,
-  readers,
-  type BookStatus,
-  type ReaderBook,
-} from './schema';
+import { books, readerBooks, readers, type BookStatus, type ReaderBook } from './schema';
 
 export interface BookInput {
   readonly title: string;
@@ -86,10 +80,7 @@ function toReadingView(reading: ReaderBook | null): ReadingView {
   };
 }
 
-function toBookView(
-  book: typeof books.$inferSelect,
-  reading: ReaderBook | null,
-): BookView {
+function toBookView(book: typeof books.$inferSelect, reading: ReaderBook | null): BookView {
   return {
     id: book.id,
     title: book.title,
@@ -277,11 +268,14 @@ export async function setReadingStatus(
   action: ReadingAction,
 ): Promise<SetReadingStatusResult> {
   const [booksFound, statesFound] = await Promise.all([
-    db.select({ id: books.id, archivedAt: books.archivedAt })
+    db
+      .select({ id: books.id, archivedAt: books.archivedAt })
       .from(books)
       .where(eq(books.id, bookId))
       .limit(1),
-    db.select().from(readerBooks)
+    db
+      .select()
+      .from(readerBooks)
       .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
       .limit(1),
   ]);
@@ -300,8 +294,7 @@ export async function setReadingStatus(
   }
 
   const now = new Date();
-  const startedAt =
-    current?.startedAt ?? (action === 'start' || action === 'resume' ? now : null);
+  const startedAt = current?.startedAt ?? (action === 'start' || action === 'resume' ? now : null);
 
   await db
     .insert(readerBooks)

@@ -23,14 +23,19 @@ import {
 } from './reading-sessions';
 
 function health(request: Request, config: AppConfig): Response {
-  return jsonResponse(request, config, {
-    status: 'ok',
-    service: 'habito-lector-api',
-    checks: {
-      database: config.databaseUrl ? 'configured' : 'missing',
-      auth: config.authConfigured ? 'configured' : 'missing',
+  return jsonResponse(
+    request,
+    config,
+    {
+      status: 'ok',
+      service: 'habito-lector-api',
+      checks: {
+        database: config.databaseUrl ? 'configured' : 'missing',
+        auth: config.authConfigured ? 'configured' : 'missing',
+      },
     },
-  }, 200);
+    200,
+  );
 }
 
 export function createApp(
@@ -48,7 +53,9 @@ export function createApp(
       }
       return undefined;
     })
-    .onAfterResponse(({ request }) => { finishTiming(request); })
+    .onAfterResponse(({ request }) => {
+      finishTiming(request);
+    })
     .onError(({ code, request, error }) => {
       if (code === 'NOT_FOUND') {
         return errorResponse(request, config, 'not_found', 404);
@@ -86,16 +93,12 @@ export function createApp(
       const bookId = url.searchParams.get('bookId') ?? undefined;
       return listReadingSessions(request, config, deps, { bookId });
     })
-    .post('/api/reading-sessions', ({ request }) =>
-      createReadingSession(request, config, deps),
-    )
+    .post('/api/reading-sessions', ({ request }) => createReadingSession(request, config, deps))
     .patch('/api/reading-sessions/:sessionId', ({ request, params }) =>
       updateReadingSession(request, config, deps, params['sessionId']),
     )
     .delete('/api/reading-sessions/:sessionId', ({ request, params }) =>
       deleteReadingSession(request, config, deps, params['sessionId']),
     )
-    .get('/api/reading-stats', ({ request }) =>
-      getReadingStats(request, config, deps),
-    );
+    .get('/api/reading-stats', ({ request }) => getReadingStats(request, config, deps));
 }

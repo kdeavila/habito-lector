@@ -1,9 +1,17 @@
 import { Component } from '@angular/core';
 
 const styles = `h1 { margin: 0; font: 400 34px/1.2 var(--font-serif); letter-spacing: 0; } p { margin: 16px 0 0; color: var(--color-muted); }`;
-@Component({ selector: 'app-en-pareja', template: '<h1>En pareja</h1><p>Próximamente.</p>', styles })
+@Component({
+  selector: 'app-en-pareja',
+  template: '<h1>En pareja</h1><p>Próximamente.</p>',
+  styles,
+})
 export class EnPareja {}
 @Component({ selector: 'app-duelos', template: '<h1>Duelos</h1><p>Próximamente.</p>', styles })
 export class Duelos {}
-@Component({ selector: 'app-configuracion', template: '<h1>Configuración</h1><p>Próximamente.</p>', styles })
+@Component({
+  selector: 'app-configuracion',
+  template: '<h1>Configuración</h1><p>Próximamente.</p>',
+  styles,
+})
 export class Configuracion {}

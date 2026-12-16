@@ -63,11 +63,10 @@ function hasSessionCookie(request: Request): boolean {
   return Boolean(cookie?.includes(`${NEON_AUTH_SESSION_COOKIE_NAME}=`));
 }
 
-export async function getSession(
-  request: Request,
-  config: AppConfig,
-): Promise<SessionResult> {
-  return timeSession(request, config.authConfigured ? config.neonAuthBaseUrl : undefined, () => getSessionImpl(request, config));
+export async function getSession(request: Request, config: AppConfig): Promise<SessionResult> {
+  return timeSession(request, config.authConfigured ? config.neonAuthBaseUrl : undefined, () =>
+    getSessionImpl(request, config),
+  );
 }
 
 async function getSessionImpl(request: Request, config: AppConfig): Promise<SessionResult> {
@@ -162,13 +161,9 @@ function mapUpstreamError(
   payload: unknown,
   scope: ProxyScope,
 ): { readonly status: number; readonly code: string } {
-  const record =
-    payload && typeof payload === 'object'
-      ? (payload as Record<string, unknown>)
-      : {};
+  const record = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
   const code = typeof record['code'] === 'string' ? record['code'].toLowerCase() : '';
-  const message =
-    typeof record['message'] === 'string' ? record['message'].toLowerCase() : '';
+  const message = typeof record['message'] === 'string' ? record['message'].toLowerCase() : '';
   const haystack = `${code} ${message}`;
 
   if (status === 429 || haystack.includes('rate limit') || haystack.includes('too many')) {
@@ -222,13 +217,7 @@ async function normalizeError(
   const mapped = mapUpstreamError(response.status, payload, scope);
   const setCookies = response.headers.getSetCookie();
 
-  return jsonResponse(
-    request,
-    config,
-    { error: { code: mapped.code } },
-    mapped.status,
-    setCookies,
-  );
+  return jsonResponse(request, config, { error: { code: mapped.code } }, mapped.status, setCookies);
 }
 
 function readUser(payload: unknown): AuthUser | null {
@@ -304,13 +293,7 @@ async function proxy(
   }
 
   if (scope === 'sign-out') {
-    return jsonResponse(
-      request,
-      config,
-      { ok: true },
-      200,
-      response.headers.getSetCookie(),
-    );
+    return jsonResponse(request, config, { ok: true }, 200, response.headers.getSetCookie());
   }
 
   const payload: unknown = await response

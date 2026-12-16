@@ -17,8 +17,10 @@ export function validateSessionDetails(
   existing: SessionDetails = { pages: null, minutes: null, lastPage: null, comment: null },
 ): { ok: true; value: SessionDetails } | { ok: false; message: string } {
   const result: SessionDetails = {
-    pages: existing.pages, minutes: existing.minutes,
-    lastPage: existing.lastPage, comment: existing.comment,
+    pages: existing.pages,
+    minutes: existing.minutes,
+    lastPage: existing.lastPage,
+    comment: existing.comment,
   };
   const fields = [
     { key: 'pages', label: 'El número de páginas leídas', max: MAX_PAGES },
@@ -28,22 +30,30 @@ export function validateSessionDetails(
   for (const { key, label, max } of fields) {
     const value = body[key];
     if (value === undefined) continue;
-    if (value === null) { result[key] = null; continue; }
+    if (value === null) {
+      result[key] = null;
+      continue;
+    }
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > max) {
       return { ok: false, message: `${label} debe ser un número entero entre 1 y ${max}.` };
     }
     if (key !== 'minutes' && totalPages !== null && value > totalPages) {
-      return { ok: false, message: `${label} no puede superar las ${totalPages} páginas del libro.` };
+      return {
+        ok: false,
+        message: `${label} no puede superar las ${totalPages} páginas del libro.`,
+      };
     }
     result[key] = value;
   }
   const comment = body['comment'];
   if (comment !== undefined) {
     if (comment === null) result.comment = null;
-    else if (typeof comment !== 'string') return { ok: false, message: 'El comentario debe ser texto o null.' };
+    else if (typeof comment !== 'string')
+      return { ok: false, message: 'El comentario debe ser texto o null.' };
     else {
       const trimmed = comment.trim();
-      if (trimmed.length > MAX_COMMENT) return { ok: false, message: `El comentario no puede superar ${MAX_COMMENT} caracteres.` };
+      if (trimmed.length > MAX_COMMENT)
+        return { ok: false, message: `El comentario no puede superar ${MAX_COMMENT} caracteres.` };
       result.comment = trimmed || null;
     }
   }

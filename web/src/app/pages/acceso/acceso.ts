@@ -31,7 +31,11 @@ export class Acceso {
 
   enviar(): void {
     if (this.enviando()) return;
-    if ((this.creando() && !this.nombre.trim()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.correo.trim()) || !this.clave) {
+    if (
+      (this.creando() && !this.nombre.trim()) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.correo.trim()) ||
+      !this.clave
+    ) {
       this.error.set('Revisa el correo y completa todos los campos.');
       return;
     }

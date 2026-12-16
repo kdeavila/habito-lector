@@ -7,7 +7,9 @@ describe('reader cache', () => {
     const db = {};
     let time = 0;
     let calls = 0;
-    const upsert = async () => { calls++; };
+    const upsert = async () => {
+      calls++;
+    };
     const user = { id: 'one', name: 'Ana', email: 'ana@example.com' };
     const ensure = (value = user) => cache.ensure(db, value, upsert, () => time);
 
@@ -29,9 +31,15 @@ describe('reader cache', () => {
     const cache = new ReaderCache();
     const db = {};
     const user = { id: 'one', name: 'Ana', email: 'ana@example.com' };
-    await expect(cache.ensure(db, user, async () => { throw new Error('failed'); })).rejects.toThrow();
+    await expect(
+      cache.ensure(db, user, async () => {
+        throw new Error('failed');
+      }),
+    ).rejects.toThrow();
     let calls = 0;
-    await cache.ensure(db, user, async () => { calls++; });
+    await cache.ensure(db, user, async () => {
+      calls++;
+    });
     expect(calls).toBe(1);
   });
 });

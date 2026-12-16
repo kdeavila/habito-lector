@@ -1,24 +1,35 @@
-@import "tailwindcss";
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/lora/400.css";
-@import "@fontsource/lora/500.css";
+@import 'tailwindcss';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/lora/400.css';
+@import '@fontsource/lora/500.css';
 
 @theme {
-  --color-canvas:#fff8f1; --color-surface:#fff; --color-ink:#1d1e1c;
-  --color-muted:#615f5c; --color-faint:#777571;
-  --color-primary:#fa5d00; --color-primary-hover:#e05400;
-  --color-on-primary:#1d1e1c; --color-primary-text:#b84400;
-  --color-glow:#fee3b5; --color-selected:#fff3e3;
-  --color-hairline:#eadfd2; --color-card-border:#efe4d6;
-  --color-border:#d9d9d9; --color-control-border:#8e8b87; --color-danger:#a33333;
-  --font-sans:"Inter",ui-sans-serif,system-ui,sans-serif;
-  --font-serif:"Lora",Georgia,serif;
-  --radius-control:16px; --radius-panel:20px; --radius-nav:12px;
-  --shadow-card:0 2px 12px rgb(88 65 42 / .08);
-  --shadow-book:0 14px 28px -10px rgb(40 28 16 / .45), 0 2px 4px rgb(0 0 0 / .2);
-  --shadow-button:0 1px 4px rgb(0 0 0 / .2);
+  --color-canvas: #fff8f1;
+  --color-surface: #fff;
+  --color-ink: #1d1e1c;
+  --color-muted: #615f5c;
+  --color-faint: #777571;
+  --color-primary: #fa5d00;
+  --color-primary-hover: #e05400;
+  --color-on-primary: #1d1e1c;
+  --color-primary-text: #b84400;
+  --color-glow: #fee3b5;
+  --color-selected: #fff3e3;
+  --color-hairline: #eadfd2;
+  --color-card-border: #efe4d6;
+  --color-border: #d9d9d9;
+  --color-control-border: #8e8b87;
+  --color-danger: #a33333;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Lora', Georgia, serif;
+  --radius-control: 16px;
+  --radius-panel: 20px;
+  --radius-nav: 12px;
+  --shadow-card: 0 2px 12px rgb(88 65 42 / 0.08);
+  --shadow-book: 0 14px 28px -10px rgb(40 28 16 / 0.45), 0 2px 4px rgb(0 0 0 / 0.2);
+  --shadow-button: 0 1px 4px rgb(0 0 0 / 0.2);
 }
 
 @source inline("bg-primary rounded-control shadow-card font-serif");
@@ -28,7 +39,7 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    letter-spacing: .015em;
+    letter-spacing: 0.015em;
   }
 
   :focus-visible {
@@ -37,10 +48,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: .01ms !important;
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: .01ms !important;
+      transition-duration: 0.01ms !important;
     }
   }
 }
@@ -62,8 +75,13 @@
   animation: skeleton-wave 1.6s linear infinite;
 }
 @keyframes skeleton-wave {
-  to { transform: translateX(100%); }
+  to {
+    transform: translateX(100%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-shape::after { animation: none; display: none; }
+  .skeleton-shape::after {
+    animation: none;
+    display: none;
+  }
 }

@@ -18,6 +18,12 @@
     "db:generate": "bun --cwd=api run db:generate",
     "db:migrate": "bun --cwd=api run db:migrate",
     "worker:check": "bun --cwd=api run worker:check",
-    "deploy": "bun run build && bunx wrangler deploy"
+    "deploy": "bun run build && bunx wrangler deploy",
+    "format": "if [ -d api/scripts ]; then prettier --write web/src api/src api/scripts; else prettier --write web/src api/src; fi",
+    "format:check": "if [ -d api/scripts ]; then prettier --check web/src api/src api/scripts; else prettier --check web/src api/src; fi",
+    "lint": "bun --cwd=web run lint"
+  },
+  "devDependencies": {
+    "prettier": "3.8.1"
   }
 }

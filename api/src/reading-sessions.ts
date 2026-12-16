@@ -109,7 +109,13 @@ export async function createReadingSession(
     // Parse bookId (required)
     const bookId = body['bookId'];
     if (typeof bookId !== 'string' || !UUID_PATTERN.test(bookId)) {
-      return errorResponse(request, config, 'invalid_input', 400, 'bookId es obligatorio y debe ser UUID válido.');
+      return errorResponse(
+        request,
+        config,
+        'invalid_input',
+        400,
+        'bookId es obligatorio y debe ser UUID válido.',
+      );
     }
 
     // Validate book is available for session creation (not archived, status = leyendo)
@@ -177,7 +183,13 @@ export async function updateReadingSession(
 ): Promise<Response> {
   return withContext(request, config, deps, async ({ user, db, setCookies }) => {
     if (!UUID_PATTERN.test(sessionId)) {
-      return errorResponse(request, config, 'invalid_session_id', 400, 'Identificador de sesión no es válido.');
+      return errorResponse(
+        request,
+        config,
+        'invalid_session_id',
+        400,
+        'Identificador de sesión no es válido.',
+      );
     }
 
     let payload: unknown;
@@ -214,7 +226,13 @@ export async function updateReadingSession(
     let newDate: Date | undefined;
     if (body['sessionDate'] !== undefined) {
       if (body['sessionDate'] === null || typeof body['sessionDate'] !== 'string') {
-        return errorResponse(request, config, 'invalid_input', 400, 'sessionDate debe ser una fecha ISO válida o no enviado.');
+        return errorResponse(
+          request,
+          config,
+          'invalid_input',
+          400,
+          'sessionDate debe ser una fecha ISO válida o no enviado.',
+        );
       }
       newDate = new Date(body['sessionDate'] as string);
       if (isNaN(newDate.getTime())) {
@@ -223,7 +241,11 @@ export async function updateReadingSession(
 
       // Both original and new dates must be in the window for date change
       const now = deps.now?.() ?? new Date();
-      const originalDateCheck = isDateInValidWindow(existingSession.sessionDate, reader.createdAt, now);
+      const originalDateCheck = isDateInValidWindow(
+        existingSession.sessionDate,
+        reader.createdAt,
+        now,
+      );
       const newDateCheck = isDateInValidWindow(newDate, reader.createdAt, now);
 
       if (!originalDateCheck.valid || !newDateCheck.valid) {
@@ -269,7 +291,13 @@ export async function deleteReadingSession(
 ): Promise<Response> {
   return withContext(request, config, deps, async ({ user, db, setCookies }) => {
     if (!UUID_PATTERN.test(sessionId)) {
-      return errorResponse(request, config, 'invalid_session_id', 400, 'Identificador de sesión no es válido.');
+      return errorResponse(
+        request,
+        config,
+        'invalid_session_id',
+        400,
+        'Identificador de sesión no es válido.',
+      );
     }
 
     const deleted = await dbDeleteReadingSession(db, user.id, sessionId);

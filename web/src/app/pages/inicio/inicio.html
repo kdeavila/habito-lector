@@ -1,21 +1,146 @@
 @if (cargando()) {
-  <div role="status"><span class="sr-only">Cargando tu lectura…</span><div aria-hidden="true">
-    <div class="hero skeleton-hero"><div class="skeleton-copy"><span class="skeleton-shape skeleton-eyebrow"></span><span class="skeleton-shape skeleton-heading"></span><span class="skeleton-shape skeleton-heading short"></span><span class="skeleton-shape skeleton-line"></span><span class="skeleton-shape skeleton-line short"></span><span class="skeleton-shape skeleton-action"></span></div><div class="hero-book"><span class="skeleton-shape skeleton-book"></span></div></div>
-    <div class="reading-card skeleton-card"><div><span class="skeleton-shape skeleton-card-title"></span><div class="skeleton-calendar">@for (celda of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]; track celda) {<span class="skeleton-shape skeleton-day"></span>}</div></div><div class="skeleton-count"><span class="skeleton-shape skeleton-number"></span><span class="skeleton-shape skeleton-line"></span></div></div>
-  </div></div>
-}
-@else if (error()) { <div class="message" role="alert"><p>No se pudo cargar Inicio. Inténtalo de nuevo.</p><button type="button" class="secondary" (click)="cargar()">Reintentar</button></div> }
-@else {
-<section class="hero">
-  <div class="hero-copy"><p class="eyebrow">{{ fechaTexto() }}</p>
-    <h1>Hola, {{ nombre() }}.<br>{{ leidoHoy() ? 'Hoy ya dejaste tu sello.' : 'Tu libro te espera.' }}</h1>
-    <p class="support">{{ leidoHoy() ? 'Gracias por volver. Tus días acumulados siguen aquí.' : 'Una página basta. Léela cuando quieras y vuelve a contarlo aquí.' }}</p>
-    @if (libroActual()) {
-      @if (posicion() !== null) { <p class="position">Vas en la página {{ posicion() }}.</p> }
-      <div class="hero-actions"><button class="primary" type="button" (click)="registro.abrir({libroId: libroActual()?.id, origen: 'inicio'})">Registrar lectura</button><div class="book-picker" (keydown)="menuKey($event)"><button class="change-book" type="button" aria-haspopup="true" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())">Cambiar libro</button>@if (menu()) {<div class="picker-menu">@for (libro of leyendo(); track libro.id) {<button type="button" (click)="elegir(libro)">{{ libro.title }}</button>}</div>}</div></div>
-    } @else { <div class="hero-actions"><p>{{ libros().length ? 'Elige tu próxima lectura.' : 'Elige tu primer libro.' }}</p><a class="primary" routerLink="/biblioteca">Ir a Biblioteca</a></div> }
+  <div role="status">
+    <span class="sr-only">Cargando tu lectura…</span>
+    <div aria-hidden="true">
+      <div class="hero skeleton-hero">
+        <div class="skeleton-copy">
+          <span class="skeleton-shape skeleton-eyebrow"></span
+          ><span class="skeleton-shape skeleton-heading"></span
+          ><span class="skeleton-shape skeleton-heading short"></span
+          ><span class="skeleton-shape skeleton-line"></span
+          ><span class="skeleton-shape skeleton-line short"></span
+          ><span class="skeleton-shape skeleton-action"></span>
+        </div>
+        <div class="hero-book"><span class="skeleton-shape skeleton-book"></span></div>
+      </div>
+      <div class="reading-card skeleton-card">
+        <div>
+          <span class="skeleton-shape skeleton-card-title"></span>
+          <div class="skeleton-calendar">
+            @for (celda of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; track celda) {
+              <span class="skeleton-shape skeleton-day"></span>
+            }
+          </div>
+        </div>
+        <div class="skeleton-count">
+          <span class="skeleton-shape skeleton-number"></span
+          ><span class="skeleton-shape skeleton-line"></span>
+        </div>
+      </div>
+    </div>
   </div>
-  @if (libroActual(); as libro) { <div class="hero-book"><app-book-cover [titulo]="libro.title" [autor]="libro.author" [url]="libro.coverUrl" variante="hero" [marcapaginas]="true" /></div> }
-</section>
-<section class="reading-card" aria-labelledby="card-title"><div><div class="card-heading"><h2 id="card-title">Tu tarjeta de lectura</h2><span>{{ mes() }}</span></div><div class="calendar"><div class="weekdays">@for (dia of nombresDias; track $index) {<span>{{ dia }}</span>}</div><div class="days">@for (dia of dias(); track dia.fecha) {<app-stamp [dia]="dia.dia" [estado]="dia.estado" [rotacion]="dia.rotacion" [etiqueta]="dia.estado === 'hoy' ? 'Hoy, ' + dia.dia + ', sin registro todavía' : dia.fecha + (dia.estado === 'leido' ? ', lectura registrada' : dia.estado === 'futuro' ? ', día futuro' : ', sin registro')" />}</div></div><div class="legend"><span><i class="legend-read" aria-hidden="true"></i>Lectura registrada</span><span><i class="legend-today" aria-hidden="true"></i>Hoy</span><span><i class="legend-blank" aria-hidden="true">–</i>Sin marca = sin registro</span></div></div><div class="count"><strong>{{ diasLectores() }}</strong><p>días lectores. Tus días acumulados siguen aquí.</p></div></section>
+} @else if (error()) {
+  <div class="message" role="alert">
+    <p>No se pudo cargar Inicio. Inténtalo de nuevo.</p>
+    <button type="button" class="secondary" (click)="cargar()">Reintentar</button>
+  </div>
+} @else {
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">{{ fechaTexto() }}</p>
+      <h1>
+        Hola, {{ nombre() }}.<br />{{
+          leidoHoy() ? 'Hoy ya dejaste tu sello.' : 'Tu libro te espera.'
+        }}
+      </h1>
+      <p class="support">
+        {{
+          leidoHoy()
+            ? 'Gracias por volver. Tus días acumulados siguen aquí.'
+            : 'Una página basta. Léela cuando quieras y vuelve a contarlo aquí.'
+        }}
+      </p>
+      @if (libroActual()) {
+        @if (posicion() !== null) {
+          <p class="position">Vas en la página {{ posicion() }}.</p>
+        }
+        <div class="hero-actions">
+          <button
+            class="primary"
+            type="button"
+            (click)="registro.abrir({ libroId: libroActual()?.id, origen: 'inicio' })"
+          >
+            Registrar lectura
+          </button>
+          <div class="book-picker" (keydown)="menuKey($event)">
+            <button
+              class="change-book"
+              type="button"
+              aria-haspopup="true"
+              [attr.aria-expanded]="menu()"
+              (click)="menu.set(!menu())"
+            >
+              Cambiar libro
+            </button>
+            @if (menu()) {
+              <div class="picker-menu">
+                @for (libro of leyendo(); track libro.id) {
+                  <button type="button" (click)="elegir(libro)">{{ libro.title }}</button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="hero-actions">
+          <p>{{ libros().length ? 'Elige tu próxima lectura.' : 'Elige tu primer libro.' }}</p>
+          <a class="primary" routerLink="/biblioteca">Ir a Biblioteca</a>
+        </div>
+      }
+    </div>
+    @if (libroActual(); as libro) {
+      <div class="hero-book">
+        <app-book-cover
+          [titulo]="libro.title"
+          [autor]="libro.author"
+          [url]="libro.coverUrl"
+          variante="hero"
+          [marcapaginas]="true"
+        />
+      </div>
+    }
+  </section>
+  <section class="reading-card" aria-labelledby="card-title">
+    <div>
+      <div class="card-heading">
+        <h2 id="card-title">Tu tarjeta de lectura</h2>
+        <span>{{ mes() }}</span>
+      </div>
+      <div class="calendar">
+        <div class="weekdays">
+          @for (dia of nombresDias; track $index) {
+            <span>{{ dia }}</span>
+          }
+        </div>
+        <div class="days">
+          @for (dia of dias(); track dia.fecha) {
+            <app-stamp
+              [dia]="dia.dia"
+              [estado]="dia.estado"
+              [rotacion]="dia.rotacion"
+              [etiqueta]="
+                dia.estado === 'hoy'
+                  ? 'Hoy, ' + dia.dia + ', sin registro todavía'
+                  : dia.fecha +
+                    (dia.estado === 'leido'
+                      ? ', lectura registrada'
+                      : dia.estado === 'futuro'
+                        ? ', día futuro'
+                        : ', sin registro')
+              "
+            />
+          }
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="legend-read" aria-hidden="true"></i>Lectura registrada</span
+        ><span><i class="legend-today" aria-hidden="true"></i>Hoy</span
+        ><span><i class="legend-blank" aria-hidden="true">–</i>Sin marca = sin registro</span>
+      </div>
+    </div>
+    <div class="count">
+      <strong>{{ diasLectores() }}</strong>
+      <p>días lectores. Tus días acumulados siguen aquí.</p>
+    </div>
+  </section>
 }
