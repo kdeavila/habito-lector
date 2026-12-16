@@ -5,7 +5,8 @@ import { Acceso } from './pages/acceso/acceso';
 import { Biblioteca } from './pages/biblioteca/biblioteca';
 import { Inicio } from './pages/inicio/inicio';
 import { Actividad } from './pages/actividad/actividad';
-import { Configuracion, Duelos, EnPareja, Logros } from './pages/vacias/vacias';
+import { Logros } from './pages/logros/logros';
+import { Configuracion, Duelos, EnPareja } from './pages/vacias/vacias';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
