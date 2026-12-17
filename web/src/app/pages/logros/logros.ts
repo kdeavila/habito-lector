@@ -1,3 +1,4 @@
+import { PageHeader } from '../../ui/page-header/page-header';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { catchError, forkJoin, of, Subject, takeUntil } from 'rxjs';
@@ -6,7 +7,12 @@ import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { Book, BooksService } from '../biblioteca/books.service';
 import { crearCatalogo, SesionLogro } from './catalogo';
 
-@Component({ selector: 'app-logros', templateUrl: './logros.html', styleUrl: './logros.css' })
+@Component({
+  imports: [PageHeader],
+  selector: 'app-logros',
+  templateUrl: './logros.html',
+  styleUrl: './logros.css',
+})
 export class Logros implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly books = inject(BooksService);

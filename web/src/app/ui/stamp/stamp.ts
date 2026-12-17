@@ -20,7 +20,7 @@ import { EstadoSello } from '../../pages/inicio/fechas';
       place-items: center;
       border: 2px solid transparent;
       border-radius: 50%;
-      font-size: 15px;
+      font-size: var(--text-ui);
       font-weight: 600;
       color: var(--color-muted);
     }

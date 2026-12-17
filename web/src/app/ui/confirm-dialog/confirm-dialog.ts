@@ -1,8 +1,9 @@
 import { Component, input, output } from '@angular/core';
+import { FormError } from '../form-error/form-error';
 import { FocusTrap } from '../modal/focus-trap';
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [FocusTrap],
+  imports: [FocusTrap, FormError],
   template: `<div class="overlay">
     <div class="backdrop" aria-hidden="true" (click)="cancelar.emit()"></div>
     <section
@@ -16,14 +17,23 @@ import { FocusTrap } from '../modal/focus-trap';
       <h2 [id]="id()">{{ titulo() }}</h2>
       <p>{{ texto() }}</p>
       <div class="actions">
-        <button type="button" class="secondary" (click)="cancelar.emit()">
+        <button
+          type="button"
+          class="btn btn-secondary btn-transparent btn-dialog"
+          (click)="cancelar.emit()"
+        >
           {{ textoCancelar() }}</button
-        ><button type="button" class="primary" [disabled]="ocupado()" (click)="confirmar.emit()">
+        ><button
+          type="button"
+          class="btn btn-primary btn-dialog btn-static"
+          [disabled]="ocupado()"
+          (click)="confirmar.emit()"
+        >
           {{ textoConfirmar() }}
         </button>
       </div>
       @if (error()) {
-        <p role="alert" class="error">{{ error() }}</p>
+        <app-form-error [message]="error()" />
       }
     </section>
   </div>`,
@@ -50,7 +60,7 @@ import { FocusTrap } from '../modal/focus-trap';
       box-shadow: var(--shadow-card);
     }
     h2 {
-      font: 400 24px/1.2 var(--font-serif);
+      font: 400 var(--text-subheading)/1.2 var(--font-serif);
       letter-spacing: 0;
     }
     p {
@@ -63,24 +73,8 @@ import { FocusTrap } from '../modal/focus-trap';
       justify-content: flex-end;
       flex-wrap: wrap;
     }
-    button {
-      min-height: 44px;
-      padding: 10px 16px;
-      border-radius: var(--radius-control);
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .primary {
-      background: var(--color-primary);
-      color: var(--color-on-primary);
-      box-shadow: var(--shadow-button);
-    }
-    .secondary {
-      border: 1px solid var(--color-control-border);
-    }
-    .error {
-      color: var(--color-danger);
-      margin-bottom: 0;
+    app-form-error {
+      margin-top: 14px;
     }
   `,
 })

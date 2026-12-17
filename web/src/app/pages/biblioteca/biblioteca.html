@@ -1,10 +1,11 @@
-<header class="header">
-  <div>
-    <h1>Nuestra biblioteca</h1>
-    <p>Los libros son de los dos. Tu estado y tu progreso son solo tuyos.</p>
-  </div>
-  <button class="primary" type="button" (click)="mostrarFormulario()">Agregar libro</button>
-</header>
+<app-page-header
+  title="Nuestra biblioteca"
+  subtitle="Los libros son de los dos. Tu estado y tu progreso son solo tuyos."
+>
+  <button actions class="btn btn-primary btn-library" type="button" (click)="mostrarFormulario()">
+    Agregar libro
+  </button>
+</app-page-header>
 <div class="toolbar">
   <div class="filters" aria-label="Filtrar por mi estado">
     @for (item of filtros; track item.id) {
@@ -42,12 +43,14 @@
   {{ archivados() ? 'Ver libros activos' : 'Ver libros archivados' }}
 </button>
 @if (errorAccion() && !confirmarArchivo()) {
-  <p class="error" role="alert">{{ errorAccion() }}</p>
+  <app-form-error [message]="errorAccion()" />
 }
 @if (errorLista()) {
   <div class="empty" role="alert">
     <p>{{ errorLista() }}</p>
-    <button type="button" class="secondary" (click)="cargar()">Reintentar</button>
+    <button type="button" class="btn btn-secondary btn-transparent btn-small" (click)="cargar()">
+      Reintentar
+    </button>
   </div>
 } @else if (cargando() && !cargaCompletada()) {
   <div role="status">
@@ -66,7 +69,9 @@
   <div class="empty">
     @if (!archivados() && !busqueda() && filtro() === 'todos' && !libros().length) {
       <p>Aún no hay libros. Agrega el primero.</p>
-      <button class="primary" type="button" (click)="mostrarFormulario()">Agregar libro</button>
+      <button class="btn btn-primary btn-library" type="button" (click)="mostrarFormulario()">
+        Agregar libro
+      </button>
     } @else {
       <p>Ningún libro coincide.</p>
     }
@@ -152,8 +157,9 @@
       <p class="drawer-intro">Los dos lectores verán este libro. Tu estado será solo tuyo.</p>
       <form (ngSubmit)="guardar()" novalidate>
         <div class="field">
-          <label for="book-title">Título</label
+          <label class="field-label" for="book-title">Título</label
           ><input
+            class="field-input field-input-single"
             id="book-title"
             name="title"
             [(ngModel)]="titulo"
@@ -162,8 +168,9 @@
           />
         </div>
         <div class="field">
-          <label for="book-author">Autor</label
+          <label class="field-label" for="book-author">Autor</label
           ><input
+            class="field-input field-input-single"
             id="book-author"
             name="author"
             [(ngModel)]="autor"
@@ -183,8 +190,9 @@
           </button>
           @if (detalles()) {
             <div class="field">
-              <label for="book-url">Enlace de la portada</label
+              <label class="field-label" for="book-url">Enlace de la portada</label
               ><input
+                class="field-input field-input-single"
                 id="book-url"
                 name="url"
                 type="url"
@@ -193,8 +201,9 @@
               />
             </div>
             <div class="field">
-              <label for="book-pages">Total de páginas</label
+              <label class="field-label" for="book-pages">Total de páginas</label
               ><input
+                class="field-input field-input-single"
                 id="book-pages"
                 name="pages"
                 type="text"
@@ -211,9 +220,9 @@
         </div>
         <div class="form-bottom">
           @if (errorFormulario()) {
-            <p class="error" role="alert">{{ errorFormulario() }}</p>
+            <app-form-error [message]="errorFormulario()" />
           }
-          <button class="primary" type="submit" [disabled]="guardando()">
+          <button class="btn btn-primary btn-library" type="submit" [disabled]="guardando()">
             {{ guardando() ? 'Guardando…' : 'Guardar libro' }}</button
           ><button type="button" class="cancel" (click)="pedirCierre()">Cancelar</button>
         </div>

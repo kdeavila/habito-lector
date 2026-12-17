@@ -1,3 +1,4 @@
+import { FormError } from '../../ui/form-error/form-error';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,7 +8,7 @@ import { BookCover } from '../../ui/book-cover/book-cover';
 
 @Component({
   selector: 'app-acceso',
-  imports: [FormsModule, BookCover],
+  imports: [FormsModule, BookCover, FormError],
   templateUrl: './acceso.html',
   styleUrl: './acceso.css',
 })

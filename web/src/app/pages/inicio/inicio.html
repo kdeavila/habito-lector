@@ -32,7 +32,13 @@
 } @else if (error()) {
   <div class="message" role="alert">
     <p>No se pudo cargar Inicio. Inténtalo de nuevo.</p>
-    <button type="button" class="secondary" (click)="cargar()">Reintentar</button>
+    <button
+      type="button"
+      class="secondary btn btn-secondary btn-transparent btn-small"
+      (click)="cargar()"
+    >
+      Reintentar
+    </button>
   </div>
 } @else {
   <section class="hero">
@@ -56,7 +62,7 @@
         }
         <div class="hero-actions">
           <button
-            class="primary"
+            class="btn btn-primary btn-hero btn-static btn-unavailable"
             type="button"
             (click)="registro.abrir({ libroId: libroActual()?.id, origen: 'inicio' })"
           >
@@ -84,7 +90,9 @@
       } @else {
         <div class="hero-actions">
           <p>{{ libros().length ? 'Elige tu próxima lectura.' : 'Elige tu primer libro.' }}</p>
-          <a class="primary" routerLink="/biblioteca">Ir a Biblioteca</a>
+          <a class="btn btn-primary btn-hero btn-static btn-unavailable" routerLink="/biblioteca"
+            >Ir a Biblioteca</a
+          >
         </div>
       }
     </div>

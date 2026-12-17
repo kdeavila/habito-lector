@@ -11,7 +11,11 @@
         </h2>
         <p>{{ mensaje() }}</p>
       </div>
-      <button type="button" class="primary" (click)="registro.cerrar()">
+      <button
+        type="button"
+        class="btn btn-primary btn-panel btn-panel-block btn-static btn-wait"
+        (click)="registro.cerrar()"
+      >
         Volver a {{ registro.solicitud()?.origen === 'inicio' ? 'Inicio' : 'Biblioteca' }}
       </button>
     </div>
@@ -26,11 +30,11 @@
         <div class="pending" role="status">
           <p>La lectura quedó guardada.</p>
           @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
+            <app-form-error [message]="error()" />
           }
           <button
             type="button"
-            class="primary"
+            class="btn btn-primary btn-panel btn-panel-block btn-static btn-wait"
             [disabled]="enviando()"
             (click)="consultarResultado()"
           >
@@ -49,9 +53,15 @@
           </div>
         </div>
       } @else if (!libro()) {
-        <div role="alert">
-          <p class="error">{{ error() || 'No hay libros en estado Leyendo.' }}</p>
-          <button type="button" class="secondary" (click)="cargar()">Reintentar</button>
+        <div>
+          <app-form-error [message]="error() || 'No hay libros en estado Leyendo.'" />
+          <button
+            type="button"
+            class="btn btn-secondary btn-transparent btn-small"
+            (click)="cargar()"
+          >
+            Reintentar
+          </button>
         </div>
       } @else {
         <form (ngSubmit)="confirmar()" novalidate>
@@ -118,8 +128,9 @@
             </button>
             @if (detalles()) {
               <div class="field">
-                <label for="reading-pages">Páginas leídas</label
+                <label class="field-label" for="reading-pages">Páginas leídas</label
                 ><input
+                  class="field-input field-input-detail"
                   id="reading-pages"
                   type="text"
                   inputmode="numeric"
@@ -130,25 +141,13 @@
                   [attr.aria-describedby]="mensajeCampo('paginas') ? 'reading-pages-error' : null"
                 />
                 @if (mensajeCampo('paginas'); as mensaje) {
-                  <p class="error" id="reading-pages-error">
-                    <svg
-                      aria-hidden="true"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v6m0 3v1" /></svg
-                    >{{ mensaje }}
-                  </p>
+                  <app-form-error variant="field" id="reading-pages-error" [message]="mensaje" />
                 }
               </div>
               <div class="field">
-                <label for="reading-last">Última página alcanzada</label
+                <label class="field-label" for="reading-last">Última página alcanzada</label
                 ><input
+                  class="field-input field-input-detail"
                   id="reading-last"
                   type="text"
                   inputmode="numeric"
@@ -165,31 +164,19 @@
                   "
                 />
                 @if (libro()?.totalPages === null) {
-                  <small id="reading-last-help"
+                  <small class="field-help" id="reading-last-help"
                     >Si agregas el total de páginas del libro en Biblioteca, podremos validarlo
                     mejor.</small
                   >
                 }
                 @if (mensajeCampo('ultima'); as mensaje) {
-                  <p class="error" id="reading-last-error">
-                    <svg
-                      aria-hidden="true"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v6m0 3v1" /></svg
-                    >{{ mensaje }}
-                  </p>
+                  <app-form-error variant="field" id="reading-last-error" [message]="mensaje" />
                 }
               </div>
               <div class="field">
-                <label for="reading-minutes">Minutos</label
+                <label class="field-label" for="reading-minutes">Minutos</label
                 ><input
+                  class="field-input field-input-detail"
                   id="reading-minutes"
                   type="text"
                   inputmode="numeric"
@@ -200,25 +187,13 @@
                   [attr.aria-describedby]="mensajeCampo('minutos') ? 'reading-minutes-error' : null"
                 />
                 @if (mensajeCampo('minutos'); as mensaje) {
-                  <p class="error" id="reading-minutes-error">
-                    <svg
-                      aria-hidden="true"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v6m0 3v1" /></svg
-                    >{{ mensaje }}
-                  </p>
+                  <app-form-error variant="field" id="reading-minutes-error" [message]="mensaje" />
                 }
               </div>
               <div class="field">
-                <label for="reading-comment">Comentario</label
+                <label class="field-label" for="reading-comment">Comentario</label
                 ><textarea
+                  class="field-input field-input-detail"
                   id="reading-comment"
                   name="comment"
                   maxlength="1000"
@@ -231,22 +206,9 @@
                       : 'reading-comment-help'
                   "
                 ></textarea
-                ><small id="reading-comment-help">Solo tú puedes verlo.</small>
+                ><small class="field-help" id="reading-comment-help">Solo tú puedes verlo.</small>
                 @if (mensajeCampo('comentario'); as mensaje) {
-                  <p class="error" id="reading-comment-error">
-                    <svg
-                      aria-hidden="true"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v6m0 3v1" /></svg
-                    >{{ mensaje }}
-                  </p>
+                  <app-form-error variant="field" id="reading-comment-error" [message]="mensaje" />
                 }
               </div>
             }
@@ -254,22 +216,13 @@
           <div class="form-bottom">
             <p class="hint">Al confirmar, indicas que leíste al menos una página.</p>
             @if (error()) {
-              <p class="error" role="alert">
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v6m0 3v1" /></svg
-                >{{ error() }}
-              </p>
+              <app-form-error [message]="error()" />
             }
-            <button type="submit" class="primary" [disabled]="enviando()">
+            <button
+              type="submit"
+              class="btn btn-primary btn-panel btn-panel-block btn-static btn-wait"
+              [disabled]="enviando()"
+            >
               {{ enviando() ? 'Confirmando…' : 'Confirmar lectura' }}</button
             ><button type="button" class="cancel" (click)="pedirCierre()">Cancelar</button>
           </div>

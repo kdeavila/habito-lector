@@ -123,3 +123,10 @@ El propietario sustituirá más adelante algunos elementos por SVG propios. Haz 
 ## 10. Prohibido
 
 Degradados decorativos, sombras o brillos naranjas, tarjetas con borde lateral de color, mosaicos de KPIs, emojis, segundo color de acento, confeti, alertas de racha, texto blanco sobre naranja, tarjetas dentro de tarjetas, dependencias visuales nuevas. Las demás pantallas heredan tokens y barra lateral; no se rediseñan hasta que se acuerde su diseño.
+
+## Estilos en el código
+
+Los colores, radios, sombras y tamaños de letra salen de los tokens de `@theme`.
+Las piezas repetidas (botón, campo, error, encabezado, sello y portada) se definen una sola vez, con clases o componentes.
+La composición local, como espaciado y rejillas, puede usar utilidades de Tailwind o CSS del componente.
+Los valores propios de contenidos concretos, como portadas y sellos, pueden ser explícitos.

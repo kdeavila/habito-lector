@@ -1,3 +1,5 @@
+import { PageHeader } from '../../ui/page-header/page-header';
+import { FormError } from '../../ui/form-error/form-error';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -20,7 +22,7 @@ import { Book, BookInput, BookStatus, BooksService, ReadingAction } from './book
 type Filter = 'todos' | 'leyendo' | 'por_leer' | 'terminado' | 'otros';
 @Component({
   selector: 'app-biblioteca',
-  imports: [FormsModule, BookCover, Drawer, ConfirmDialog],
+  imports: [FormsModule, BookCover, Drawer, ConfirmDialog, FormError, PageHeader],
   templateUrl: './biblioteca.html',
   styleUrl: './biblioteca.css',
 })

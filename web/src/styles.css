@@ -24,6 +24,20 @@
   --color-danger: #a33333;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Lora', Georgia, serif;
+  --text-caption: 13px;
+  --text-small: 14px;
+  --text-ui: 15px;
+  --text-body: 16px;
+  --text-lead: 18px;
+  --text-subheading: 24px;
+  --text-heading: 28px;
+  --text-heading--line-height: 1.2;
+  --text-title: 38px;
+  --text-title--line-height: 1.15;
+  --text-display: 54px;
+  --text-display--line-height: 1.12;
+  --text-numeral: 60px;
+  --text-numeral--line-height: 1;
   --radius-control: 16px;
   --radius-panel: 20px;
   --radius-nav: 12px;
@@ -33,6 +47,110 @@
 }
 
 @source inline("bg-primary rounded-control shadow-card font-serif");
+
+@layer components {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .field-label {
+    color: var(--color-muted);
+    font-size: var(--text-small);
+    font-weight: 600;
+  }
+  .field-input {
+    width: 100%;
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-control);
+  }
+  .field-input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+  .field-input:disabled {
+    cursor: not-allowed;
+  }
+  .field-input-single {
+    height: 52px;
+    padding: 0 16px;
+  }
+  .field-input-detail {
+    min-height: 52px;
+    padding: 12px 16px;
+  }
+  .field-help {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+  }
+  .field-error {
+    color: var(--color-danger);
+    font-size: var(--text-small);
+  }
+  .btn {
+    border-radius: var(--radius-control);
+  }
+  .btn-primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    box-shadow: var(--shadow-button);
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+  .btn-primary.btn-static:hover:not(:disabled) {
+    background: var(--color-primary);
+  }
+  .btn-secondary {
+    background: var(--color-surface);
+    border: 1px solid var(--color-control-border);
+  }
+  .btn-transparent {
+    background: transparent;
+  }
+  .btn-small {
+    min-height: 44px;
+    padding: 8px 16px;
+  }
+  .btn-dialog {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-library {
+    min-height: 48px;
+    padding: 10px 24px;
+    white-space: nowrap;
+  }
+  .btn-hero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 10px 20px;
+  }
+  .btn-panel {
+    width: 100%;
+    min-height: 48px;
+  }
+  .btn-panel-block {
+    display: block;
+    cursor: pointer;
+  }
+  .btn-access {
+    height: 52px;
+    cursor: pointer;
+  }
+  .btn-wait:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  .btn-unavailable:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
 
 @layer base {
   body {

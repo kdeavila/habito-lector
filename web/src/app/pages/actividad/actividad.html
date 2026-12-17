@@ -41,22 +41,21 @@
 } @else if (error()) {
   <div class="message" role="alert">
     <p>{{ error() }}</p>
-    <button type="button" class="secondary" (click)="cargar()">Reintentar</button>
+    <button type="button" class="btn btn-secondary btn-transparent btn-small" (click)="cargar()">
+      Reintentar
+    </button>
   </div>
 } @else {
-  <header class="header">
-    <div>
-      <h1>Mi actividad</h1>
-      <p>
-        Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay
-        registro.
-      </p>
-    </div>
-    <div class="total">
+  <app-page-header
+    title="Mi actividad"
+    subtitle="Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay registro."
+    actionsAlign="start"
+  >
+    <div actions class="total">
       <strong>{{ total() }}</strong
       ><span>días lectores</span>
     </div>
-  </header>
+  </app-page-header>
   <div class="activity-layout">
     <section class="calendar-card" aria-label="Calendario de lectura">
       <div class="month-heading">
@@ -155,7 +154,11 @@
                   <p class="comment">Solo tú: {{ sesion.comment }}</p>
                 }
                 <div class="session-actions">
-                  <button type="button" class="secondary" (click)="abrirEdicion(sesion)">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-transparent btn-small"
+                    (click)="abrirEdicion(sesion)"
+                  >
                     Editar</button
                   ><button type="button" class="delete" (click)="pedirEliminar(sesion)">
                     Eliminar
@@ -232,8 +235,9 @@
           </button>
           @if (detalles()) {
             <div class="field">
-              <label for="edit-paginas">Páginas leídas</label
+              <label class="field-label" for="edit-paginas">Páginas leídas</label
               ><input
+                class="field-input field-input-detail"
                 id="edit-paginas"
                 name="pages"
                 type="text"
@@ -244,12 +248,13 @@
                 [attr.aria-describedby]="mensajeCampo('paginas') ? 'edit-paginas-error' : null"
               />
               @if (mensajeCampo('paginas'); as mensaje) {
-                <p class="error" id="edit-paginas-error">{{ mensaje }}</p>
+                <app-form-error variant="field" id="edit-paginas-error" [message]="mensaje" />
               }
             </div>
             <div class="field">
-              <label for="edit-ultima">Última página alcanzada</label
+              <label class="field-label" for="edit-ultima">Última página alcanzada</label
               ><input
+                class="field-input field-input-detail"
                 id="edit-ultima"
                 name="lastPage"
                 type="text"
@@ -260,12 +265,13 @@
                 [attr.aria-describedby]="mensajeCampo('ultima') ? 'edit-ultima-error' : null"
               />
               @if (mensajeCampo('ultima'); as mensaje) {
-                <p class="error" id="edit-ultima-error">{{ mensaje }}</p>
+                <app-form-error variant="field" id="edit-ultima-error" [message]="mensaje" />
               }
             </div>
             <div class="field">
-              <label for="edit-minutos">Minutos</label
+              <label class="field-label" for="edit-minutos">Minutos</label
               ><input
+                class="field-input field-input-detail"
                 id="edit-minutos"
                 name="minutes"
                 type="text"
@@ -276,12 +282,13 @@
                 [attr.aria-describedby]="mensajeCampo('minutos') ? 'edit-minutos-error' : null"
               />
               @if (mensajeCampo('minutos'); as mensaje) {
-                <p class="error" id="edit-minutos-error">{{ mensaje }}</p>
+                <app-form-error variant="field" id="edit-minutos-error" [message]="mensaje" />
               }
             </div>
             <div class="field">
-              <label for="edit-comentario">Comentario</label
+              <label class="field-label" for="edit-comentario">Comentario</label
               ><textarea
+                class="field-input field-input-detail"
                 id="edit-comentario"
                 name="comment"
                 maxlength="1000"
@@ -294,18 +301,22 @@
                     : 'edit-comment-help'
                 "
               ></textarea
-              ><small id="edit-comment-help">Solo tú puedes verlo.</small>
+              ><small class="field-help" id="edit-comment-help">Solo tú puedes verlo.</small>
               @if (mensajeCampo('comentario'); as mensaje) {
-                <p class="error" id="edit-comentario-error">{{ mensaje }}</p>
+                <app-form-error variant="field" id="edit-comentario-error" [message]="mensaje" />
               }
             </div>
           }
         </div>
         <div class="form-bottom">
           @if (errorEdicion()) {
-            <p class="error" role="alert">{{ errorEdicion() }}</p>
+            <app-form-error [message]="errorEdicion()" />
           }
-          <button type="submit" class="primary" [disabled]="enviando()">
+          <button
+            type="submit"
+            class="btn btn-primary btn-panel btn-static btn-wait"
+            [disabled]="enviando()"
+          >
             {{ enviando() ? 'Guardando…' : 'Guardar cambios' }}
           </button>
           <div class="bottom-actions">

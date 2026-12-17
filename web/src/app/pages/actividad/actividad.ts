@@ -1,3 +1,5 @@
+import { PageHeader } from '../../ui/page-header/page-header';
+import { FormError } from '../../ui/form-error/form-error';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -36,7 +38,7 @@ interface Stats {
 }
 @Component({
   selector: 'app-actividad',
-  imports: [FormsModule, BookCover, ConfirmDialog, Drawer, Stamp],
+  imports: [FormsModule, BookCover, ConfirmDialog, Drawer, Stamp, FormError, PageHeader],
   templateUrl: './actividad.html',
   styleUrl: './actividad.css',
 })

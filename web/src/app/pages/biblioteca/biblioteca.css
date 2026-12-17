@@ -1,40 +1,12 @@
 :host {
   display: block;
 }
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 24px;
-}
-h1 {
-  font: 400 38px/1.15 var(--font-serif);
-  letter-spacing: 0;
-}
-.header p {
-  margin: 10px 0 0;
-  color: var(--color-muted);
-  font-size: 16px;
-}
 button {
   cursor: pointer;
 }
 button:disabled {
   opacity: 0.65;
   cursor: wait;
-}
-.primary {
-  min-height: 48px;
-  padding: 10px 24px;
-  border-radius: var(--radius-control);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  box-shadow: var(--shadow-button);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
 }
 .toolbar {
   display: flex;
@@ -54,7 +26,7 @@ button:disabled {
   border: 1px solid var(--color-control-border);
   border-radius: 999px;
   background: var(--color-surface);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 500;
 }
 .filters button.selected {
@@ -79,7 +51,7 @@ button:disabled {
   min-width: 0;
   width: 100%;
   outline: none;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 .search:focus-within {
   outline: 2px solid var(--color-primary);
@@ -88,7 +60,7 @@ button:disabled {
 .archive-toggle {
   margin: 18px 0 24px;
   color: var(--color-primary-text);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -137,7 +109,7 @@ button:disabled {
   padding: 9px 12px;
   text-align: left;
   border-radius: var(--radius-nav);
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 .book-menu button:hover {
   background: var(--color-selected);
@@ -146,18 +118,18 @@ button:disabled {
   display: block;
   padding: 8px 12px 0;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .book-card h2 {
   margin: 14px 0 4px;
-  font: 400 18px/1.25 var(--font-serif);
+  font: 400 var(--text-lead)/1.25 var(--font-serif);
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 .author {
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 .meta {
@@ -174,7 +146,7 @@ button:disabled {
   padding: 2px 10px;
   border: 1px solid var(--color-control-border);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .status.reading {
@@ -183,7 +155,7 @@ button:disabled {
 }
 .page {
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
 }
 .empty,
 .loading {
@@ -192,16 +164,6 @@ button:disabled {
 }
 .empty button {
   margin-top: 16px;
-}
-.secondary {
-  min-height: 44px;
-  padding: 8px 16px;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-control);
-}
-.error {
-  color: var(--color-danger);
-  font-size: 14px;
 }
 .drawer-content {
   min-height: 100%;
@@ -216,7 +178,7 @@ button:disabled {
   gap: 16px;
 }
 .drawer-head h2 {
-  font: 400 28px/1.2 var(--font-serif);
+  font: 400 var(--text-heading)/1.2 var(--font-serif);
   letter-spacing: 0;
 }
 .close {
@@ -225,7 +187,7 @@ button:disabled {
   height: 44px;
   border: 1px solid var(--color-border);
   border-radius: 50%;
-  font-size: 24px;
+  font-size: var(--text-subheading);
   line-height: 1;
 }
 .drawer-intro {
@@ -238,24 +200,7 @@ form {
   flex-direction: column;
   gap: 22px;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.field label {
-  color: var(--color-muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-.field input {
-  width: 100%;
-  height: 52px;
-  padding: 0 16px;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-control);
-}
-.field input::placeholder {
+.field-input::placeholder {
   color: var(--color-faint);
 }
 .details {
@@ -270,13 +215,13 @@ form {
   width: 100%;
   min-height: 44px;
   text-align: left;
-  font-size: 15px;
+  font-size: var(--text-ui);
   font-weight: 600;
 }
 .details-toggle small {
   display: block;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 400;
 }
 .details .field {
@@ -285,7 +230,7 @@ form {
 .hint {
   margin-top: 14px;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 .form-bottom {
@@ -315,8 +260,8 @@ form {
   }
 }
 @media (max-width: 600px) {
-  .header {
-    flex-wrap: wrap;
+  app-page-header {
+    --page-header-wrap: wrap;
   }
   .search {
     width: 100%;
@@ -329,7 +274,7 @@ form {
 .register-reading {
   min-height: 44px;
   color: var(--color-primary-text);
-  font-size: 14px;
+  font-size: var(--text-small);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -358,7 +303,7 @@ form {
 }
 .book-menu .menu-label {
   padding: 6px 12px 4px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--color-muted);
 }

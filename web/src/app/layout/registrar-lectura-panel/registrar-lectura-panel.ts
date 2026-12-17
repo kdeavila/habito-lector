@@ -1,3 +1,4 @@
+import { FormError } from '../../ui/form-error/form-error';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -29,7 +30,7 @@ interface Estadisticas {
 }
 @Component({
   selector: 'app-registrar-lectura-panel',
-  imports: [FormsModule, BookCover, Drawer, ConfirmDialog],
+  imports: [FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
   templateUrl: './registrar-lectura-panel.html',
   styleUrl: './registrar-lectura-panel.css',
 })
