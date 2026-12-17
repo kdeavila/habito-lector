@@ -5,10 +5,8 @@ export interface AppConfig {
   readonly databaseUrl?: string;
   readonly neonAuthBaseUrl?: string;
   readonly cookieSecret?: string;
-  readonly allowedEmails: readonly string[];
   readonly authConfigured: boolean;
 }
-
 export class ConfigurationError extends Error {
   constructor(message: string) {
     super(message);
@@ -53,23 +51,6 @@ function parseOrigins(value: string | undefined): string[] {
   return [...new Set(origins)];
 }
 
-function parseAllowedEmails(value: string | undefined): string[] {
-  if (!value) return [];
-
-  const emails = value
-    .split(',')
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-
-  for (const email of emails) {
-    if (!email.includes('@')) {
-      throw new ConfigurationError(`ALLOWED_EMAILS contains an invalid email: ${email}`);
-    }
-  }
-
-  return [...new Set(emails)];
-}
-
 export function readConfig(env: Readonly<Record<string, unknown>>): AppConfig {
   const appOriginValue = readString(env, 'APP_ORIGIN') ?? readString(env, 'WEB_ORIGIN');
   const allowedOrigins = parseOrigins(appOriginValue);
@@ -91,10 +72,9 @@ export function readConfig(env: Readonly<Record<string, unknown>>): AppConfig {
     throw new ConfigurationError('NEON_AUTH_COOKIE_SECRET must be at least 32 characters');
   }
 
-  const allowedEmails = parseAllowedEmails(readString(env, 'ALLOWED_EMAILS'));
   const databaseUrl = readString(env, 'DATABASE_URL');
 
-  const authConfigured = Boolean(neonAuthBaseUrl && cookieSecret && allowedEmails.length > 0);
+  const authConfigured = Boolean(neonAuthBaseUrl && cookieSecret);
 
   return Object.freeze({
     port,
@@ -103,11 +83,6 @@ export function readConfig(env: Readonly<Record<string, unknown>>): AppConfig {
     databaseUrl,
     neonAuthBaseUrl,
     cookieSecret,
-    allowedEmails,
     authConfigured,
   });
-}
-
-export function isAllowedEmail(config: AppConfig, email: string): boolean {
-  return config.allowedEmails.includes(email.trim().toLowerCase());
 }

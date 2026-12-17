@@ -1,6 +1,6 @@
 # Hábito Lector
 
-Aplicación web privada para dos lectores. Este incremento deja el esqueleto del
+Aplicación web para lectores con bibliotecas personales. Este incremento deja el esqueleto del
 proyecto, la API protegida y la sesión de usuario con Neon Auth.
 
 ## Estructura
@@ -18,12 +18,11 @@ Copia `.env.example` a `.env` en la raíz y completa:
 | `DATABASE_URL` | Cadena de conexión de Neon PostgreSQL. |
 | `NEON_AUTH_BASE_URL` | URL de Managed Better Auth del proyecto Neon. |
 | `NEON_AUTH_COOKIE_SECRET` | Secreto de al menos 32 caracteres para firmar la sesión. |
-| `ALLOWED_EMAILS` | Las dos identidades autorizadas, separadas por coma. |
 | `APP_ORIGIN` | Origen de la web. Por defecto `http://localhost:4200`. |
 | `PORT` | Puerto de la API. Por defecto `3000`. |
 
-`.env` está ignorado por Git. Sin `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` y
-`ALLOWED_EMAILS`, la API arranca y `/health` responde, pero el acceso queda cerrado.
+`.env` está ignorado por Git. Sin `NEON_AUTH_BASE_URL` o `NEON_AUTH_COOKIE_SECRET`,
+la API arranca y `/health` responde, pero el acceso queda cerrado.
 
 ## API
 
@@ -36,8 +35,7 @@ bun run dev:web      # Angular en http://localhost:4200
 Endpoints:
 
 - `GET /health` — público.
-- `GET /me` — requiere sesión; responde `401` sin sesión y `403` si el correo no
-  está en `ALLOWED_EMAILS`.
+- `GET /me` — requiere sesión; responde `401` sin sesión.
 - `POST /api/auth/sign-in/email`, `POST /api/auth/sign-up/email`,
   `POST /api/auth/sign-out` — puente de autenticación de mismo origen.
 - `GET /api/auth/get-session` — sesión actual para el cliente de la web.

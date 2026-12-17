@@ -8,7 +8,7 @@ import {
   serializeSetCookie,
   type RequestContext,
 } from '@neon/auth/server';
-import { isAllowedEmail, type AppConfig } from './config';
+import type { AppConfig } from './config';
 import { errorResponse, isAllowedOrigin, jsonResponse } from './http';
 import { timeSession } from './timing';
 
@@ -18,7 +18,7 @@ export interface AuthUser {
   readonly name: string;
 }
 
-type SessionStatus = 'authenticated' | 'anonymous' | 'forbidden' | 'not_configured' | 'unavailable';
+type SessionStatus = 'authenticated' | 'anonymous' | 'not_configured' | 'unavailable';
 
 export interface SessionResult {
   readonly status: SessionStatus;
@@ -87,7 +87,8 @@ async function getSessionImpl(request: Request, config: AppConfig): Promise<Sess
     log: silentLog,
   });
 
-  const { data, error } = await auth.getSession();
+  // Exigir que Auth esté disponible también cuando existe una cookie local firmada.
+  const { data, error } = await auth.getSession({ query: { disableCookieCache: 'true' } });
 
   if (error) {
     if (error.status === 401 || error.status === 403) {
@@ -102,10 +103,6 @@ async function getSessionImpl(request: Request, config: AppConfig): Promise<Sess
   }
 
   const user = toUser(session.user);
-  if (!isAllowedEmail(config, user.email)) {
-    return { status: 'forbidden', user, setCookies };
-  }
-
   return { status: 'authenticated', user, setCookies };
 }
 
@@ -117,14 +114,6 @@ export function sessionFailureResponse(
   switch (session.status) {
     case 'authenticated':
       return jsonResponse(request, config, { user: session.user }, 200, session.setCookies);
-    case 'forbidden':
-      return jsonResponse(
-        request,
-        config,
-        { error: { code: 'forbidden' } },
-        403,
-        session.setCookies,
-      );
     case 'not_configured':
       return errorResponse(request, config, 'auth_not_configured', 503);
     case 'unavailable':
@@ -238,17 +227,6 @@ function readUser(payload: unknown): AuthUser | null {
   };
 }
 
-async function readEmail(request: Request): Promise<string | null> {
-  try {
-    const payload: unknown = await request.clone().json();
-    if (!payload || typeof payload !== 'object') return null;
-    const email = (payload as { email?: unknown }).email;
-    return typeof email === 'string' ? email : null;
-  } catch {
-    return null;
-  }
-}
-
 function mutationOriginAllowed(request: Request, config: AppConfig): boolean {
   return isAllowedOrigin(request, config);
 }
@@ -270,13 +248,6 @@ async function proxy(
     !mutationOriginAllowed(request, config)
   ) {
     return errorResponse(request, config, 'forbidden', 403);
-  }
-
-  if (scope === 'sign-in' || scope === 'sign-up') {
-    const email = await readEmail(request);
-    if (email !== null && !isAllowedEmail(config, email)) {
-      return errorResponse(request, config, 'forbidden', 403);
-    }
   }
 
   const response = await handleAuthProxyRequest({
@@ -301,10 +272,6 @@ async function proxy(
     .json()
     .catch(() => null);
   const user = readUser(payload);
-
-  if (user && !isAllowedEmail(config, user.email)) {
-    return errorResponse(request, config, 'forbidden', 403);
-  }
 
   const setCookies = response.headers.getSetCookie();
 

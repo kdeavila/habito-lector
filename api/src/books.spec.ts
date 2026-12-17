@@ -204,13 +204,6 @@ beforeAll(() => {
     pglite.exec(sql);
   }
 
-  // Generate allowed emails dynamically - each test gets a unique email
-  // We need to pre-populate allowedEmails before creating the app
-  const allowedEmails: string[] = ['allowed@example.com'];
-  for (let i = 0; i < 200; i++) {
-    allowedEmails.push(`user${i}@test.com`);
-  }
-
   // Create config with test database
   const config: AppConfig = {
     port: 3000,
@@ -219,7 +212,6 @@ beforeAll(() => {
     databaseUrl: null,
     neonAuthBaseUrl: `http://127.0.0.1:${(upstream as any).port}`,
     cookieSecret: '0123456789abcdef0123456789abcdef',
-    allowedEmails,
     authConfigured: true,
   };
 

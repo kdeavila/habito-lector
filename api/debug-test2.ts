@@ -79,11 +79,10 @@ upstream = Bun.serve({
   },
 });
 
-const allowedEmails = ['user0@test.com'];
 const config = {
   port: 3000, appOrigin: 'http://app.test', allowedOrigins: ['http://app.test'],
   databaseUrl: null, neonAuthBaseUrl: `http://127.0.0.1:${(upstream as any).port}`,
-  cookieSecret: '0123456789abcdef0123456789abcdef', allowedEmails, authConfigured: true,
+  cookieSecret: '0123456789abcdef0123456789abcdef', authConfigured: true,
 };
 
 app = createApp(config, undefined, { database: drizzle(pglite, { schema }) });

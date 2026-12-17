@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { createApp } from './app';
-import type { AppConfig } from './config';
+import { readConfig } from './config';
 
 interface MockUser {
   readonly id: string;
@@ -15,6 +15,7 @@ let nextUser = 1;
 let nextSession = 1;
 let upstream: ReturnType<typeof Bun.serve>;
 let app: ReturnType<typeof createApp>;
+let authUnavailable = false;
 
 function publicUser(user: MockUser) {
   return { id: user.id, email: user.email, name: user.name };
@@ -52,6 +53,7 @@ beforeAll(() => {
   upstream = Bun.serve({
     port: 0,
     async fetch(request) {
+      if (authUnavailable) return Response.json({ message: 'unavailable' }, { status: 503 });
       const url = new URL(request.url);
 
       if (url.pathname === '/sign-up/email' && request.method === 'POST') {
@@ -128,15 +130,9 @@ beforeAll(() => {
     },
   });
 
-  const config: AppConfig = {
-    port: 3000,
-    appOrigin: 'http://app.test',
-    allowedOrigins: ['http://app.test'],
-    neonAuthBaseUrl: `http://127.0.0.1:${upstream.port}`,
-    cookieSecret: '0123456789abcdef0123456789abcdef',
-    allowedEmails: ['allowed@example.com'],
-    authConfigured: true,
-  };
+  const config = readConfig({ APP_ORIGIN: 'http://app.test',
+    NEON_AUTH_BASE_URL: `http://127.0.0.1:${upstream.port}`,
+    NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' });
 
   app = createApp(config);
 });
@@ -187,6 +183,7 @@ async function signIn(email: string) {
   return {
     status: response.status,
     body: (await response.json()) as { error?: { code: string } },
+    cookie: response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; '),
   };
 }
 
@@ -206,7 +203,7 @@ async function me(cookie?: string) {
   };
 }
 
-describe('API protegida y lista de correos', () => {
+describe('API protegida y autenticación', () => {
   it('mantiene /health público', async () => {
     const response = await app.handle(new Request('http://app.test/health'));
     expect(response.status).toBe(200);
@@ -219,38 +216,56 @@ describe('API protegida y lista de correos', () => {
     expect(response.body.error?.code).toBe('unauthorized');
   });
 
-  it('crea sesión para un correo permitido y la reutiliza en /me', async () => {
-    const created = await signUp('allowed@example.com', 'Lectora Uno');
-
-    expect(created.status).toBe(200);
-    expect(created.body.user?.email).toBe('allowed@example.com');
-    expect(created.cookie).toContain('__Secure-neon-auth.session_token=');
-
-    const current = await me(created.cookie);
-    expect(current.status).toBe(200);
-    expect(current.body.user?.email).toBe('allowed@example.com');
+  it('registra e inicia sesión con dos correos sin preconfigurar', async () => {
+    for (const email of ['primera@example.com', 'segundo@otra.test']) {
+      const created = await signUp(email, 'Lector');
+      expect(created.status).toBe(200);
+      expect(created.body.user?.email).toBe(email);
+      expect(created.cookie).toContain('__Secure-neon-auth.session_token=');
+      expect((await me(created.cookie)).body.user?.email).toBe(email);
+      const signedIn = await signIn(email);
+      expect(signedIn.status).toBe(200);
+      const current = await me(signedIn.cookie);
+      expect(current.status).toBe(200);
+      expect(current.body.user?.email).toBe(email);
+    }
   });
 
-  it('bloquea el registro y el acceso de un correo fuera de ALLOWED_EMAILS', async () => {
-    const signUpBlocked = await signUp('blocked@example.com', 'Lector Bloqueado');
-    expect(signUpBlocked.status).toBe(403);
-    expect(signUpBlocked.body.error?.code).toBe('forbidden');
+  it('rechaza peticiones sin configuración de Auth y con Auth indisponible', async () => {
+    expect(readConfig({ NEON_AUTH_BASE_URL: 'http://auth.test' }).authConfigured).toBe(false);
+    expect(readConfig({ NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' }).authConfigured).toBe(false);
+    expect(readConfig({ NEON_AUTH_BASE_URL: 'http://auth.test', NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' }).authConfigured).toBe(true);
+    const unconfigured = createApp(readConfig({ APP_ORIGIN: 'http://app.test' }));
+    const cookie = '__Secure-neon-auth.session_token=token-invalido';
+    for (const path of ['/me', '/api/books', '/api/reading-sessions', '/api/reading-stats']) {
+      const response = await unconfigured.handle(new Request(`http://app.test${path}`, { headers: { Cookie: cookie } }));
+      expect(response.status).toBe(503);
+    }
+    const response = await unconfigured.handle(new Request('http://app.test/api/auth/sign-up/email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    }));
+    expect(response.status).toBe(503);
+    const activeSession = await signUp('antes-de-caida@example.com', 'Lector');
+    expect(activeSession.status).toBe(200);
+    expect(activeSession.cookie).toContain('__Secure-neon-auth.local.session_data=');
+    authUnavailable = true;
+    try {
+      for (const path of ['/me', '/api/books', '/api/reading-sessions', '/api/reading-stats']) {
+        const result = await app.handle(new Request(`http://app.test${path}`, { headers: { Cookie: cookie } }));
+        expect(result.status).toBe(503);
+      }
+      expect((await signIn('primera@example.com')).status).toBe(503);
+      expect((await signUp('nueva@example.com', 'Lector')).status).toBe(503);
+      expect((await me(activeSession.cookie)).status).toBe(503);
+    } finally { authUnavailable = false; }
+  });
 
-    const signInBlocked = await signIn('blocked@example.com');
-    expect(signInBlocked.status).toBe(403);
-    expect(signInBlocked.body.error?.code).toBe('forbidden');
-
-    const blockedToken = 'blocked-session-token';
-    sessions.set(blockedToken, {
-      id: 'blocked-user',
-      email: 'blocked@example.com',
-      name: 'Lector Bloqueado',
-      password: 'secreto123',
-    });
-
-    const current = await me(`__Secure-neon-auth.session_token=${blockedToken}`);
-    expect(current.status).toBe(403);
-    expect(current.body.error?.code).toBe('forbidden');
+  it('sigue rechazando el registro desde un origen no permitido', async () => {
+    const response = await app.handle(new Request('http://app.test/api/auth/sign-up/email', {
+      method: 'POST', headers: { Origin: 'http://otro.test', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'tercera@example.com', name: 'Lector', password: 'secreto123' }),
+    }));
+    expect(response.status).toBe(403);
   });
 
   it('responde al preflight CORS con credenciales', async () => {

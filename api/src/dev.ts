@@ -12,7 +12,7 @@ console.log(`API local en http://localhost:${config.port}`);
 
 if (!config.authConfigured) {
   console.warn(
-    'Auth sin configurar: completa NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET y ALLOWED_EMAILS en .env',
+    'Auth sin configurar: completa NEON_AUTH_BASE_URL y NEON_AUTH_COOKIE_SECRET en .env',
   );
 }
 
