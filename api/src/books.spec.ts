@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { and, eq } from 'drizzle-orm';
 import { createApp } from './app';
 import type { AppConfig } from './config';
 import * as schema from './db/schema';
@@ -64,6 +65,7 @@ const migrationFiles = [
   '0001_outstanding_mandarin.sql',
   '0002_lush_tinkerer.sql',
   '0003_premium_firebrand.sql',
+  '0004_rapid_mister_sinister.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -336,52 +338,51 @@ describe('Books API - Book Creation', () => {
 });
 
 describe('Books API - Reader State Isolation', () => {
-  it('isolates reading state between different readers', async () => {
-    const { cookie: cookie1 } = await signUp('Reader A');
-    const createResponse = await apiRequest('/api/books', 'POST', cookie1, {
-      title: 'Shared Book',
-      author: 'Both Readers',
-    });
-    const createdBook = (await createResponse.json()) as {
-      book: { id: string; reading: { status: string } };
-    };
-    const bookId = createdBook.book.id;
+  it('repara el estado personal ausente solo para el propietario', async () => {
+    const owner = await signUp('Propietario');
+    const outsider = await signUp('Otro lector');
+    const response = await apiRequest('/api/books', 'POST', owner.cookie, { title: 'Libro sin estado', author: 'Autor' });
+    expect(response.status).toBe(201);
+    const { book } = await response.json() as { book: { id: string } };
+    const db = drizzle(pglite, { schema });
+    const rows = () => db.select().from(schema.readerBooks).where(eq(schema.readerBooks.bookId, book.id));
+    await db.delete(schema.readerBooks).where(eq(schema.readerBooks.bookId, book.id));
 
-    await apiRequest(`/api/books/${bookId}/status`, 'PATCH', cookie1, { action: 'start' });
+    expect((await apiRequest(`/api/books/${book.id}/status`, 'PATCH', outsider.cookie, { action: 'start' })).status).toBe(404);
+    expect((await apiRequest(`/api/books/${book.id}/archive`, 'POST', outsider.cookie)).status).toBe(404);
+    expect(await rows()).toHaveLength(0);
 
-    const { cookie: cookie2 } = await signUp('Reader B');
-    const getViewResponse = await apiRequest(`/api/books/${bookId}`, 'GET', cookie2);
-    const getViewBody = (await getViewResponse.json()) as { book: { reading: { status: string } } };
-    expect(getViewBody.book.reading.status).toBe('por_leer');
+    const started = await apiRequest(`/api/books/${book.id}/status`, 'PATCH', owner.cookie, { action: 'start' });
+    expect(started.status).toBe(200);
+    expect((await started.json() as { book: { reading: { status: string } } }).book.reading.status).toBe('leyendo');
+    expect((await rows())[0]?.readerId).toBe(owner.userId!);
+    await db.delete(schema.readerBooks).where(and(eq(schema.readerBooks.bookId, book.id), eq(schema.readerBooks.readerId, owner.userId!)));
 
-    const getOwnResponse = await apiRequest(`/api/books/${bookId}`, 'GET', cookie1);
-    const getOwnBody = (await getOwnResponse.json()) as { book: { reading: { status: string } } };
-    expect(getOwnBody.book.reading.status).toBe('leyendo');
+    const archived = await apiRequest(`/api/books/${book.id}/archive`, 'POST', owner.cookie);
+    expect(archived.status).toBe(200);
+    expect((await archived.json() as { book: { archivedAt: string | null } }).book.archivedAt).not.toBeNull();
+    expect((await rows())[0]?.archivedAt).not.toBeNull();
+    expect((await apiRequest(`/api/books/${book.id}/restore`, 'POST', outsider.cookie)).status).toBe(404);
+    expect(await rows()).toHaveLength(1);
+    expect((await rows())[0]?.archivedAt).not.toBeNull();
+    const restored = await apiRequest(`/api/books/${book.id}/restore`, 'POST', owner.cookie);
+    expect(restored.status).toBe(200);
+    expect((await restored.json() as { book: { archivedAt: string | null } }).book.archivedAt).toBeNull();
+    expect((await rows())[0]?.archivedAt).toBeNull();
   });
 
-  it('each reader sees different status for the same book', async () => {
-    const { cookie: cookie1 } = await signUp('Reader C');
-    const { cookie: cookie2 } = await signUp('Reader D');
-
-    const createResponse = await apiRequest('/api/books', 'POST', cookie1, {
-      title: 'Status Test Book',
-      author: 'Test Author',
-    });
-    const createdBook = (await createResponse.json()) as { book: { id: string } };
-    const bookId = createdBook.book.id;
-
-    await apiRequest(`/api/books/${bookId}/status`, 'PATCH', cookie1, { action: 'start' });
-    await apiRequest(`/api/books/${bookId}/status`, 'PATCH', cookie1, { action: 'pause' });
-    await apiRequest(`/api/books/${bookId}/status`, 'PATCH', cookie2, { action: 'start' });
-    await apiRequest(`/api/books/${bookId}/status`, 'PATCH', cookie2, { action: 'finish' });
-
-    const reader1View = await apiRequest(`/api/books/${bookId}`, 'GET', cookie1);
-    const r1Body = (await reader1View.json()) as { book: { reading: { status: string } } };
-    expect(r1Body.book.reading.status).toBe('en_pausa');
-
-    const reader2View = await apiRequest(`/api/books/${bookId}`, 'GET', cookie2);
-    const r2Body = (await reader2View.json()) as { book: { reading: { status: string } } };
-    expect(r2Body.book.reading.status).toBe('terminado');
+  it('limits each reader to their own books and state', async () => {
+    const a = await signUp('Reader A');
+    const b = await signUp('Reader B');
+    const aResponse = await apiRequest('/api/books', 'POST', a.cookie, { title: 'Libro A', author: 'Autor A' });
+    const bResponse = await apiRequest('/api/books', 'POST', b.cookie, { title: 'Libro B', author: 'Autor B' });
+    const { book: bookA } = await aResponse.json() as { book: { id: string } };
+    const { book: bookB } = await bResponse.json() as { book: { id: string } };
+    expect((await apiRequest(`/api/books/${bookA.id}/status`, 'PATCH', a.cookie, { action: 'start' })).status).toBe(200);
+    expect((await apiRequest(`/api/books/${bookA.id}`, 'GET', b.cookie)).status).toBe(404);
+    expect((await apiRequest(`/api/books/${bookB.id}`, 'GET', a.cookie)).status).toBe(404);
+    const list = await (await apiRequest('/api/books', 'GET', b.cookie)).json() as { books: Array<{ id: string }> };
+    expect(list.books.map(book => book.id)).toEqual([bookB.id]);
   });
 });
 

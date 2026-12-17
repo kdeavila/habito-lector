@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { AuthUser } from '../auth';
 import { readerCache } from './reader-cache';
 import type { Database } from './client';
@@ -87,7 +87,7 @@ function toBookView(book: typeof books.$inferSelect, reading: ReaderBook | null)
     author: book.author,
     coverUrl: book.coverUrl,
     totalPages: book.totalPages,
-    archivedAt: book.archivedAt,
+    archivedAt: reading?.archivedAt ?? null,
     createdBy: book.createdBy,
     createdAt: book.createdAt,
     updatedAt: book.updatedAt,
@@ -127,10 +127,10 @@ export async function listBooks(
   readerId: string,
   filters: BookFilters,
 ): Promise<BookView[]> {
-  const conditions = [];
+  const conditions = [eq(books.ownerId, readerId)];
 
   if (!filters.includeArchived) {
-    conditions.push(isNull(books.archivedAt));
+    conditions.push(isNull(readerBooks.archivedAt));
   }
 
   if (filters.status) {
@@ -168,10 +168,25 @@ export async function getBook(
       readerBooks,
       and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
     )
-    .where(eq(books.id, bookId))
+    .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
     .limit(1);
 
   return row ? toBookView(row.book, row.reading) : null;
+}
+
+/** Repair a missing personal row only for a book currently owned by this reader. */
+async function ensureReaderBook(db: Database, readerId: string, bookId: string): Promise<void> {
+  await db.execute(sql`
+    insert into ${readerBooks} (reader_id, book_id, status)
+    select ${readerId}, ${books.id}, 'por_leer' from ${books}
+    where ${books.id} = ${bookId} and ${books.ownerId} = ${readerId}
+    on conflict (reader_id, book_id) do nothing
+  `);
+  const [row] = await db.select({ bookId: readerBooks.bookId }).from(readerBooks)
+    .innerJoin(books, and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId)))
+    .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
+    .limit(1);
+  if (!row) throw new Error('No se pudo preparar el estado personal del libro');
 }
 
 export async function createBook(
@@ -188,6 +203,7 @@ export async function createBook(
       coverUrl: input.coverUrl,
       totalPages: input.totalPages,
       createdBy: readerId,
+      ownerId: readerId,
       createdAt: now,
       updatedAt: now,
     })
@@ -197,16 +213,7 @@ export async function createBook(
     throw new Error('No se pudo crear el libro');
   }
 
-  await db
-    .insert(readerBooks)
-    .values({
-      readerId,
-      bookId: book.id,
-      status: 'por_leer',
-      createdAt: now,
-      updatedAt: now,
-    })
-    .onConflictDoNothing({ target: [readerBooks.readerId, readerBooks.bookId] });
+  await ensureReaderBook(db, readerId, book.id);
 
   const created = await getBook(db, readerId, book.id);
   if (!created) {
@@ -225,7 +232,7 @@ export async function updateBookMetadata(
   const [updated] = await db
     .update(books)
     .set({ ...update, updatedAt: new Date() })
-    .where(eq(books.id, bookId))
+    .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
     .returning({ id: books.id });
 
   if (!updated) return null;
@@ -239,26 +246,23 @@ export async function setBookArchived(
   bookId: string,
   archived: boolean,
 ): Promise<BookView | null> {
-  const [book] = await db
-    .select({ id: books.id, archivedAt: books.archivedAt })
-    .from(books)
-    .where(eq(books.id, bookId))
-    .limit(1);
-
+  const book = await getBook(db, readerId, bookId);
   if (!book) return null;
-
-  const alreadyArchived = book.archivedAt !== null;
-  if (alreadyArchived !== archived) {
-    await db
-      .update(books)
-      .set({
-        archivedAt: archived ? new Date() : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(books.id, bookId));
+  await ensureReaderBook(db, readerId, bookId);
+  if ((book.archivedAt !== null) !== archived) {
+    const [updated] = await db.update(readerBooks)
+      .set({ archivedAt: archived ? new Date() : null, updatedAt: new Date() })
+      .where(and(eq(readerBooks.bookId, bookId), eq(readerBooks.readerId, readerId),
+        exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
+      .returning({ bookId: readerBooks.bookId });
+    if (!updated) return null;
   }
 
-  return getBook(db, readerId, bookId);
+  const result = await getBook(db, readerId, bookId);
+  if (result && (result.archivedAt !== null) !== archived) {
+    throw new Error('No se pudo confirmar el estado de archivo del libro');
+  }
+  return result;
 }
 
 export async function setReadingStatus(
@@ -269,22 +273,22 @@ export async function setReadingStatus(
 ): Promise<SetReadingStatusResult> {
   const [booksFound, statesFound] = await Promise.all([
     db
-      .select({ id: books.id, archivedAt: books.archivedAt })
+      .select({ id: books.id })
       .from(books)
-      .where(eq(books.id, bookId))
+      .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
       .limit(1),
     db
       .select()
       .from(readerBooks)
-      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
+      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId),
+        exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
       .limit(1),
   ]);
   const [book] = booksFound;
 
   if (!book) return { status: 'not_found' };
-  if (book.archivedAt !== null) return { status: 'archived' };
-
   const [current] = statesFound;
+  if (current?.archivedAt) return { status: 'archived' };
 
   const currentStatus = current?.status ?? 'por_leer';
   const transition = TRANSITIONS[action];
@@ -293,36 +297,32 @@ export async function setReadingStatus(
     return { status: 'invalid_transition', currentStatus };
   }
 
+  if (!current) await ensureReaderBook(db, readerId, bookId);
+
   const now = new Date();
   const startedAt = current?.startedAt ?? (action === 'start' || action === 'resume' ? now : null);
 
-  await db
-    .insert(readerBooks)
-    .values({
-      readerId,
-      bookId,
+  const [saved] = await db
+    .update(readerBooks)
+    .set({
       status: transition.to,
       startedAt,
       pausedAt: action === 'pause' ? now : (current?.pausedAt ?? null),
       abandonedAt: action === 'abandon' ? now : (current?.abandonedAt ?? null),
       finishedAt: action === 'finish' ? now : (current?.finishedAt ?? null),
-      createdAt: current?.createdAt ?? now,
       updatedAt: now,
     })
-    .onConflictDoUpdate({
-      target: [readerBooks.readerId, readerBooks.bookId],
-      set: {
-        status: transition.to,
-        startedAt,
-        pausedAt: action === 'pause' ? now : (current?.pausedAt ?? null),
-        abandonedAt: action === 'abandon' ? now : (current?.abandonedAt ?? null),
-        finishedAt: action === 'finish' ? now : (current?.finishedAt ?? null),
-        updatedAt: now,
-      },
-    });
+    .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId),
+      exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
+    .returning({ bookId: readerBooks.bookId });
+
+  if (!saved) return { status: 'not_found' };
 
   const updated = await getBook(db, readerId, bookId);
   if (!updated) return { status: 'not_found' };
+  if (updated.reading.status !== transition.to) {
+    throw new Error('No se pudo confirmar el estado de lectura del libro');
+  }
 
   return { status: 'ok', book: updated };
 }

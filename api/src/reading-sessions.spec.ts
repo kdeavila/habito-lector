@@ -3,11 +3,11 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { createApp } from './app';
 import type { AppConfig } from './config';
 import * as schema from './db/schema';
-import { getTodayInBogota } from './db/reading-sessions';
+import { getTodayInBogota, updateReadingSession as updateSessionInDb } from './db/reading-sessions';
 import { errorResponse } from './http';
 
 // Test database and app instances
@@ -67,6 +67,7 @@ const migrationFiles = [
   '0001_outstanding_mandarin.sql',
   '0002_lush_tinkerer.sql',
   '0003_premium_firebrand.sql',
+  '0004_rapid_mister_sinister.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -814,5 +815,72 @@ describe('errores CORS', () => {
     expect(response.status).toBe(500);
     checkCors(response);
     expect(await response.json()).toEqual({ error: 'Error interno del servidor.' });
+  });
+});
+
+describe('aislamiento de biblioteca y sesiones por lector', () => {
+  it('aísla libros, archivo, sesiones y estadísticas entre tres identidades', async () => {
+    const a = await signUp('Propietario A');
+    const b = await signUp('Propietario B');
+    const c = await signUp('Tercero C');
+    const createBook = async (cookie: string, title: string, ownerId: string | null) => {
+      const response = await apiRequest('/api/books', 'POST', cookie, { title, author: 'Autor', ownerId, createdBy: ownerId });
+      expect(response.status).toBe(201);
+      return (await response.json() as { book: { id: string; createdBy: string; archivedAt: string | null } }).book;
+    };
+    const bookA = await createBook(a.cookie, 'Aislamiento Título Único A', b.userId);
+    const bookB = await createBook(b.cookie, 'Libro propio B', a.userId);
+    const db = drizzle(pglite, { schema });
+    // Simulate a future reader-book link: it must not grant ownership today.
+    await db.insert(schema.readerBooks).values({ readerId: b.userId!, bookId: bookA.id, status: 'leyendo' });
+    expect(bookA.createdBy).toBe(a.userId!);
+    expect(bookB.createdBy).toBe(b.userId!);
+    expect((await apiRequest(`/api/books/${bookA.id}/status`, 'PATCH', a.cookie, { action: 'start' })).status).toBe(200);
+    const date = getTodayInBogota();
+    const created = await apiRequest('/api/reading-sessions', 'POST', a.cookie, { bookId: bookA.id, sessionDate: date, lastPage: 42 });
+    expect(created.status).toBe(201);
+    const { session } = await created.json() as { session: { id: string } };
+    const direct = await updateSessionInDb(db as never, b.userId!, session.id, {
+      bookId: bookA.id, sessionDate: new Date(`${date}T00:00:00Z`), pages: 99,
+      minutes: null, lastPage: null, comment: null,
+    }, new Date(`${date}T00:00:00Z`));
+    expect(direct).toBeNull();
+    for (const outsider of [b, c]) {
+      for (const query of ['', '?includeArchived=true', '?status=leyendo', '?search=T%C3%ADtulo%20%C3%9Anico%20A']) {
+        const response = await apiRequest(`/api/books${query}`, 'GET', outsider.cookie);
+        const { books } = await response.json() as { books: Array<{ id: string }> };
+        expect(books.some(book => book.id === bookA.id)).toBe(false);
+      }
+      for (const [path, method, body] of [
+        [`/api/books/${bookA.id}`, 'GET', undefined],
+        [`/api/books/${bookA.id}`, 'PATCH', { title: 'Robado' }],
+        [`/api/books/${bookA.id}/archive`, 'POST', undefined],
+        [`/api/books/${bookA.id}/restore`, 'POST', undefined],
+        [`/api/books/${bookA.id}/status`, 'PATCH', { action: 'pause' }],
+        ['/api/reading-sessions', 'POST', { bookId: bookA.id, sessionDate: date }],
+        [`/api/reading-sessions/${session.id}`, 'PATCH', { pages: 4 }],
+        [`/api/reading-sessions/${session.id}`, 'DELETE', undefined],
+      ] as const) expect((await apiRequest(path, method, outsider.cookie, body)).status).toBe(404);
+      const listing = await (await apiRequest(`/api/reading-sessions?bookId=${bookA.id}`, 'GET', outsider.cookie)).json() as { sessions: unknown[] };
+      expect(listing.sessions).toHaveLength(0);
+      const stats = await (await apiRequest('/api/reading-stats', 'GET', outsider.cookie)).json() as { readingDays: number; currentPositionByBook: Record<string, number> };
+      expect(Number(stats.readingDays)).toBe(0);
+      expect(stats.currentPositionByBook[bookA.id]).toBeUndefined();
+    }
+    const archived = await apiRequest(`/api/books/${bookA.id}/archive`, 'POST', a.cookie);
+    expect(archived.status).toBe(200);
+    expect((await archived.json() as {book:{archivedAt:string|null}}).book.archivedAt).not.toBeNull();
+    const [otherLink] = await db.select().from(schema.readerBooks).where(and(eq(schema.readerBooks.readerId, b.userId!), eq(schema.readerBooks.bookId, bookA.id)));
+    expect(otherLink?.archivedAt).toBeNull();
+    expect((await apiRequest(`/api/books/${bookA.id}`, 'GET', b.cookie)).status).toBe(404);
+    expect((await apiRequest(`/api/books/${bookA.id}/restore`, 'POST', b.cookie)).status).toBe(404);
+    const archivedSearch = await (await apiRequest('/api/books?includeArchived=true&search=T%C3%ADtulo', 'GET', b.cookie)).json() as {books: unknown[]};
+    expect(archivedSearch.books).toHaveLength(0);
+    const history = await (await apiRequest('/api/reading-sessions', 'GET', a.cookie)).json() as { sessions: Array<{id:string;book:{archivedAt:string|null}}> };
+    expect(history.sessions.find(item => item.id === session.id)?.book.archivedAt).not.toBeNull();
+    expect((await apiRequest(`/api/books/${bookA.id}/restore`, 'POST', a.cookie)).status).toBe(200);
+    expect((await apiRequest(`/api/books/${bookA.id}`, 'GET', a.cookie)).status).toBe(200);
+    expect((await apiRequest('/api/books', 'GET')).status).toBe(401);
+    expect((await apiRequest('/api/reading-stats', 'GET')).status).toBe(401);
   });
 });

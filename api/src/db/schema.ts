@@ -41,8 +41,7 @@ export const BOOK_STATUSES = [
 export type BookStatus = (typeof BOOK_STATUSES)[number];
 
 /**
- * Catálogo común. El estado y el progreso no viven aquí: cada lector tiene su
- * propia fila en `reader_books`.
+ * Catálogo personal. El estado, progreso y archivo viven en `reader_books`.
  */
 export const books = pgTable(
   'books',
@@ -52,7 +51,7 @@ export const books = pgTable(
     author: text('author').notNull(),
     coverUrl: text('cover_url'),
     totalPages: integer('total_pages'),
-    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    ownerId: text('owner_id').notNull().references(() => readers.id, { onDelete: 'restrict' }),
     createdBy: text('created_by')
       .notNull()
       .references(() => readers.id, { onDelete: 'restrict' }),
@@ -66,7 +65,7 @@ export const books = pgTable(
       'books_total_pages_positive',
       sql`${table.totalPages} is null or ${table.totalPages} > 0`,
     ),
-    index('books_archived_at_idx').on(table.archivedAt),
+    index('books_owner_id_idx').on(table.ownerId),
   ],
 );
 
@@ -85,6 +84,7 @@ export const readerBooks = pgTable(
       .references(() => books.id, { onDelete: 'cascade' }),
     status: text('status').$type<BookStatus>().notNull().default('por_leer'),
     currentPage: integer('current_page'),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     startedAt: timestamp('started_at', { withTimezone: true }),
     pausedAt: timestamp('paused_at', { withTimezone: true }),
     abandonedAt: timestamp('abandoned_at', { withTimezone: true }),

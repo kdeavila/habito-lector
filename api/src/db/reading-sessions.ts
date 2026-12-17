@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client';
 import { countBatchQueries } from '../timing';
 import {
@@ -92,25 +92,26 @@ export async function validateBookForSession(
   db: Database,
   readerId: string,
   bookId: string,
-): Promise<{ valid: boolean; message?: string; totalPages?: number | null }> {
+): Promise<{ valid: boolean; message?: string; totalPages?: number | null; notFound?: boolean }> {
   const [booksFound, readerBooksFound] = await Promise.all([
     db
-      .select({ id: books.id, archivedAt: books.archivedAt, totalPages: books.totalPages })
+      .select({ id: books.id, totalPages: books.totalPages })
       .from(books)
-      .where(eq(books.id, bookId))
+      .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
       .limit(1),
     db
-      .select({ status: readerBooks.status })
+      .select({ status: readerBooks.status, archivedAt: readerBooks.archivedAt })
       .from(readerBooks)
-      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
+      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId),
+        exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
       .limit(1),
   ]);
   const [book] = booksFound;
 
-  if (!book) return { valid: false, message: 'Libro no existe' };
-  if (book.archivedAt) return { valid: false, message: 'El libro está archivado' };
+  if (!book) return { valid: false, notFound: true, message: 'El libro no existe.' };
 
   const [readerBook] = readerBooksFound;
+  if (readerBook?.archivedAt) return { valid: false, message: 'El libro está archivado' };
 
   // If no reader_book entry, default status is 'por_leer'
   const status = readerBook?.status ?? 'por_leer';
@@ -129,6 +130,7 @@ type BookRow = NonNullable<Book>;
 function toSessionWithBook(row: {
   session: ReadingSession;
   book: BookRow;
+  archivedAt: Date | null;
 }): ReadingSessionWithBook {
   return {
     id: row.session.id,
@@ -147,7 +149,7 @@ function toSessionWithBook(row: {
       author: row.book.author,
       coverUrl: row.book.coverUrl,
       totalPages: row.book.totalPages,
-      archivedAt: row.book.archivedAt,
+      archivedAt: row.archivedAt,
     },
   };
 }
@@ -164,13 +166,13 @@ export async function listReadingSessions(
   }
 
   const rows = await db
-    .select({ session: readingSessions, book: books })
+    .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .leftJoin(books, and(eq(readingSessions.bookId, books.id)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
     .where(and(...conditions));
 
   return rows
-    .filter((row): row is { session: ReadingSession; book: BookRow } => row.book !== null)
     .map(toSessionWithBook)
     .sort((a, b) => b.sessionDate.getTime() - a.sessionDate.getTime());
 }
@@ -184,27 +186,29 @@ export async function createReadingSession(
 
   const [created] = await db
     .insert(readingSessions)
-    .values({
-      readerId,
-      bookId: input.bookId,
-      sessionDate: input.sessionDate,
-      pages: input.pages,
-      minutes: input.minutes,
-      lastPage: input.lastPage,
-      comment: input.comment,
-      createdAt: now,
-      updatedAt: now,
-    })
+    .select(db.select({
+      id: sql<string>`gen_random_uuid()`.as('id'),
+      readerId: sql<string>`${readerId}`.as("readerId"),
+      bookId: books.id,
+      sessionDate: sql<Date>`${input.sessionDate.toISOString()}::timestamptz`.as("sessionDate"),
+      pages: sql<number | null>`${input.pages}`.as("pages"),
+      minutes: sql<number | null>`${input.minutes}`.as("minutes"),
+      lastPage: sql<number | null>`${input.lastPage}`.as("lastPage"),
+      comment: sql<string | null>`${input.comment}`.as("comment"),
+      createdAt: sql<Date>`${now.toISOString()}::timestamptz`.as("createdAt"),
+      updatedAt: sql<Date>`${now.toISOString()}::timestamptz`.as("updatedAt"),
+    }).from(books).where(and(eq(books.id, input.bookId), eq(books.ownerId, readerId))))
     .returning();
 
   if (!created) return null;
 
   // Fetch with book info using select syntax
   const [row] = await db
-    .select({ session: readingSessions, book: books })
+    .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .leftJoin(books, and(eq(readingSessions.id, created.id), eq(readingSessions.bookId, books.id)))
-    .where(eq(readingSessions.id, created.id))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
+    .where(and(eq(readingSessions.id, created.id), eq(readingSessions.readerId, readerId)))
     .limit(1);
 
   if (!row?.book) return null;
@@ -223,6 +227,7 @@ export async function createReadingSession(
       updatedAt: row.session.updatedAt,
     },
     book: row.book,
+    archivedAt: row.archivedAt,
   });
 }
 
@@ -245,62 +250,15 @@ export async function updateReadingSession(
       comment: update.comment,
       updatedAt: now,
     })
-    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)));
+    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId),
+      exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))))));
 
   // Fetch updated
   const [row] = await db
-    .select({ session: readingSessions, book: books })
+    .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .leftJoin(books, and(eq(readingSessions.id, sessionId), eq(readingSessions.bookId, books.id)))
-    .where(eq(readingSessions.id, sessionId))
-    .limit(1);
-
-  if (!row?.book) return null;
-
-  return toSessionWithBook({
-    session: {
-      id: row.session.id,
-      readerId: row.session.readerId,
-      bookId: row.session.bookId,
-      sessionDate: row.session.sessionDate,
-      pages: row.session.pages,
-      minutes: row.session.minutes,
-      lastPage: row.session.lastPage,
-      comment: row.session.comment,
-      createdAt: row.session.createdAt,
-      updatedAt: row.session.updatedAt,
-    },
-    book: row.book,
-  });
-}
-
-export async function deleteReadingSession(
-  db: Database,
-  readerId: string,
-  sessionId: string,
-): Promise<boolean> {
-  const result = await db
-    .delete(readingSessions)
-    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)));
-
-  // Drizzle with PGlite returns { rowCount: number, affectedRows: number } for DELETE
-  return (
-    typeof result === 'object' &&
-    result !== null &&
-    'rowCount' in result &&
-    (result as { rowCount: number }).rowCount > 0
-  );
-}
-
-export async function getReadingSessionById(
-  db: Database,
-  readerId: string,
-  sessionId: string,
-): Promise<ReadingSessionWithBook | null> {
-  const [row] = await db
-    .select({ session: readingSessions, book: books })
-    .from(readingSessions)
-    .leftJoin(books, and(eq(readingSessions.id, sessionId), eq(readingSessions.bookId, books.id)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
     .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)))
     .limit(1);
 
@@ -320,6 +278,59 @@ export async function getReadingSessionById(
       updatedAt: row.session.updatedAt,
     },
     book: row.book,
+    archivedAt: row.archivedAt,
+  });
+}
+
+export async function deleteReadingSession(
+  db: Database,
+  readerId: string,
+  sessionId: string,
+): Promise<boolean> {
+  const result = await db
+    .delete(readingSessions)
+    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId),
+      exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))))));
+
+  // Drizzle with PGlite returns { rowCount: number, affectedRows: number } for DELETE
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'rowCount' in result &&
+    (result as { rowCount: number }).rowCount > 0
+  );
+}
+
+export async function getReadingSessionById(
+  db: Database,
+  readerId: string,
+  sessionId: string,
+): Promise<ReadingSessionWithBook | null> {
+  const [row] = await db
+    .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
+    .from(readingSessions)
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
+    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)))
+    .limit(1);
+
+  if (!row?.book) return null;
+
+  return toSessionWithBook({
+    session: {
+      id: row.session.id,
+      readerId: row.session.readerId,
+      bookId: row.session.bookId,
+      sessionDate: row.session.sessionDate,
+      pages: row.session.pages,
+      minutes: row.session.minutes,
+      lastPage: row.session.lastPage,
+      comment: row.session.comment,
+      createdAt: row.session.createdAt,
+      updatedAt: row.session.updatedAt,
+    },
+    book: row.book,
+    archivedAt: row.archivedAt,
   });
 }
 
@@ -340,6 +351,7 @@ export async function getReaderStats(
       days: sql<number>`count(distinct ${readingSessions.sessionDate}::date)`,
     })
     .from(readingSessions)
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
     .where(eq(readingSessions.readerId, readerId));
 
   // Get current position by book (latest session date with lastPage)
@@ -350,6 +362,7 @@ export async function getReaderStats(
       sessionDate: readingSessions.sessionDate,
     })
     .from(readingSessions)
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
     .where(
       and(eq(readingSessions.readerId, readerId), sql`${readingSessions.lastPage} is not null`),
     )
