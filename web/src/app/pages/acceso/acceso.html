@@ -23,7 +23,7 @@
   <section class="form-panel">
     <div class="form-content">
       <h2>{{ creando() ? 'Crear cuenta' : 'Entrar' }}</h2>
-      <p class="support">Usa tu correo autorizado.</p>
+      <p class="support">Usa tu correo y contraseña.</p>
       <form (ngSubmit)="enviar()" novalidate>
         @if (creando()) {
           <div class="field">
