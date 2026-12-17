@@ -15,15 +15,15 @@
       ><span>Hábito Lector</span>
     </div>
     <div class="intro-content">
-      <app-book-cover titulo="Hábito Lector" autor="Dos lectores" />
-      <h1>Leer juntos,<br />un día a la vez.</h1>
-      <p>Una biblioteca privada para dos lectores.</p>
+      <app-book-cover titulo="Hábito Lector" autor="Tu historia" />
+      <h1>Leer a tu ritmo,<br />un día a la vez.</h1>
+      <p>Tu espacio de lectura. Más adelante podrás compartir la experiencia.</p>
     </div>
   </section>
   <section class="form-panel">
     <div class="form-content">
       <h2>{{ creando() ? 'Crear cuenta' : 'Entrar' }}</h2>
-      <p class="support">Usa el correo con el que te invitaron.</p>
+      <p class="support">Usa tu correo autorizado.</p>
       <form (ngSubmit)="enviar()" novalidate>
         @if (creando()) {
           <div class="field">

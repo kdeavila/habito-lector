@@ -1,7 +1,4 @@
-<app-page-header
-  title="Nuestra biblioteca"
-  subtitle="Los libros son de los dos. Tu estado y tu progreso son solo tuyos."
->
+<app-page-header title="Mi biblioteca" subtitle="Tus libros, tu estado y tu progreso de lectura.">
   <button actions class="btn btn-primary btn-library" type="button" (click)="mostrarFormulario()">
     Agregar libro
   </button>
@@ -154,7 +151,7 @@
         <h2 id="book-form-title">{{ editando() ? 'Editar libro' : 'Agregar libro' }}</h2>
         <button type="button" class="close" aria-label="Cerrar" (click)="pedirCierre()">×</button>
       </div>
-      <p class="drawer-intro">Los dos lectores verán este libro. Tu estado será solo tuyo.</p>
+      <p class="drawer-intro">Este libro formará parte de tu biblioteca personal.</p>
       <form (ngSubmit)="guardar()" novalidate>
         <div class="field">
           <label class="field-label" for="book-title">Título</label
@@ -245,7 +242,7 @@
   <app-confirm-dialog
     id="archive-title"
     titulo="¿Archivar este libro?"
-    texto="El libro dejará de aparecer en la biblioteca activa. Su historial se conserva."
+    texto="El libro dejará de aparecer en tu biblioteca activa. Tu historial de lectura se conserva."
     textoConfirmar="Archivar"
     textoCancelar="Cancelar"
     [ocupado]="accionPendiente()"
