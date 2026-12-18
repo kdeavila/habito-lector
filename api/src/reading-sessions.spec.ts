@@ -69,6 +69,8 @@ const migrationFiles = [
   '0003_premium_firebrand.sql',
   '0004_rapid_mister_sinister.sql',
   '0005_nasty_norrin_radd.sql',
+  '0006_loose_wasp.sql',
+  '0007_lame_shinobi_shaw.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -1065,5 +1067,208 @@ describe('invitaciones personales', () => {
       }),
     );
     expect(result.status).toBe(403);
+  });
+});
+
+describe('vinculación y biblioteca compartida', () => {
+  const preview = (cookie: string, code: string) =>
+    apiRequest('/api/invitations/preview', 'POST', cookie, { code });
+  const accept = (cookie: string, code: string) =>
+    apiRequest('/api/invitations/accept', 'POST', cookie, { code });
+  const generate = async (cookie: string) => {
+    const response = await apiRequest('/api/invitations', 'POST', cookie);
+    expect(response.status).toBe(201);
+    return ((await response.json()) as { invitation: { code: string } }).invitation.code;
+  };
+  const book = async (cookie: string, title: string) => {
+    const response = await apiRequest('/api/books', 'POST', cookie, { title, author: 'Autor' });
+    expect(response.status).toBe(201);
+    return ((await response.json()) as { book: { id: string } }).book.id;
+  };
+  it('consulta sin vincular; vincula dos lectores y mantiene privados estado, archivo y sesiones', async () => {
+    const a = await signUp('Ana');
+    const b = await signUp('Bruno');
+    const c = await signUp('Tercero');
+    const idA = await book(a.cookie, 'Libro de Ana');
+    const idB = await book(b.cookie, 'Libro de Bruno');
+    const code = await generate(a.cookie);
+    expect((await preview(a.cookie, code)).status).toBe(404);
+    const p = await preview(b.cookie, code.toLowerCase().replaceAll('-', ' '));
+    expect(p.status).toBe(200);
+    expect(await p.json()).toEqual({ inviter: { name: 'Ana' } });
+    expect((await apiRequest(`/api/books/${idA}`, 'GET', b.cookie)).status).toBe(404);
+    expect(
+      (
+        (await (await apiRequest('/api/links/current', 'GET', b.cookie)).json()) as {
+          link: unknown;
+        }
+      ).link,
+    ).toBeNull();
+    expect((await accept(b.cookie, code)).status).toBe(200);
+    expect((await accept(c.cookie, code)).status).toBe(404);
+    const linkedCode = await generate(a.cookie);
+    expect((await preview(c.cookie, linkedCode)).status).toBe(404);
+    const outsiderCode = await generate(c.cookie);
+    expect((await accept(b.cookie, outsiderCode)).status).toBe(404);
+    const status = (await (await apiRequest('/api/links/current', 'GET', a.cookie)).json()) as {
+      link: { partner: { name: string } };
+    };
+    expect(status.link.partner.name).toBe('Bruno');
+    for (const [reader, id] of [
+      [a, idB],
+      [b, idA],
+    ] as const) {
+      expect((await apiRequest(`/api/books/${id}`, 'GET', reader.cookie)).status).toBe(200);
+      expect(
+        (
+          await apiRequest(`/api/books/${id}`, 'PATCH', reader.cookie, {
+            title: 'Editado por pareja',
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (await apiRequest(`/api/books/${id}/status`, 'PATCH', reader.cookie, { action: 'start' }))
+          .status,
+      ).toBe(200);
+    }
+    expect((await apiRequest(`/api/books/${idA}`, 'GET', c.cookie)).status).toBe(404);
+    for (const [path, method, body] of [
+      [`/api/books/${idA}`, 'PATCH', { title: 'Ajeno' }],
+      [`/api/books/${idA}/archive`, 'POST', undefined],
+      [`/api/books/${idA}/status`, 'PATCH', { action: 'start' }],
+      ['/api/reading-sessions', 'POST', { bookId: idA, sessionDate: getTodayInBogota() }],
+    ] as const)
+      expect((await apiRequest(path, method, c.cookie, body)).status).toBe(404);
+    const sharedSearch = (await (
+      await apiRequest('/api/books?search=Editado', 'GET', b.cookie)
+    ).json()) as { books: unknown[] };
+    expect(sharedSearch.books).toHaveLength(2);
+    const aView = (await (await apiRequest(`/api/books/${idA}`, 'GET', a.cookie)).json()) as {
+      book: { reading: { status: string } };
+    };
+    expect(aView.book.reading.status).toBe('por_leer');
+    const created = await apiRequest('/api/reading-sessions', 'POST', b.cookie, {
+      bookId: idA,
+      sessionDate: getTodayInBogota(),
+      lastPage: 33,
+      comment: 'privado',
+    });
+    expect(created.status).toBe(201);
+    const session = ((await created.json()) as { session: { id: string } }).session;
+    expect(
+      (
+        await apiRequest(`/api/reading-sessions/${session.id}`, 'PATCH', a.cookie, {
+          comment: 'ajeno',
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (await apiRequest(`/api/reading-sessions/${session.id}`, 'DELETE', a.cookie)).status,
+    ).toBe(404);
+    const aSessions = (await (
+      await apiRequest('/api/reading-sessions', 'GET', a.cookie)
+    ).json()) as { sessions: unknown[] };
+    expect(aSessions.sessions).toHaveLength(0);
+    const aStats = (await (await apiRequest('/api/reading-stats', 'GET', a.cookie)).json()) as {
+      readingDays: number;
+      currentPositionByBook: Record<string, number>;
+    };
+    expect(Number(aStats.readingDays)).toBe(0);
+    expect(aStats.currentPositionByBook[idA]).toBeUndefined();
+    const bStats = (await (await apiRequest('/api/reading-stats', 'GET', b.cookie)).json()) as {
+      currentPositionByBook: Record<string, number>;
+    };
+    expect(bStats.currentPositionByBook[idA]).toBe(33);
+    expect((await apiRequest(`/api/books/${idA}/archive`, 'POST', b.cookie)).status).toBe(200);
+    const stillVisible = (await (
+      await apiRequest(`/api/books/${idA}`, 'GET', a.cookie)
+    ).json()) as { book: { archivedAt: string | null } };
+    expect(stillVisible.book.archivedAt).toBeNull();
+    const history = (await (await apiRequest('/api/reading-sessions', 'GET', b.cookie)).json()) as {
+      sessions: Array<{ comment: string; book: { archivedAt: string | null } }>;
+    };
+    expect(history.sessions[0]?.comment).toBe('privado');
+    expect(history.sessions[0]?.book.archivedAt).not.toBeNull();
+    expect((await apiRequest(`/api/books/${idA}/restore`, 'POST', b.cookie)).status).toBe(200);
+  });
+  it('rechaza códigos inválidos, caducados, cancelados y sustituidos; requiere sesión', async () => {
+    const a = await signUp('Invitante');
+    const b = await signUp('Aceptante');
+    expect(
+      (await apiRequest('/api/invitations/accept', 'POST', undefined, { code: 'no' })).status,
+    ).toBe(401);
+    expect((await preview(b.cookie, 'no')).status).toBe(404);
+    let code = await generate(a.cookie);
+    expect((await preview(b.cookie, code)).status).toBe(200);
+    await apiRequest('/api/invitations/current', 'DELETE', a.cookie);
+    expect((await accept(b.cookie, code)).status).toBe(404);
+    code = await generate(a.cookie);
+    expect((await preview(b.cookie, code)).status).toBe(200);
+    await generate(a.cookie);
+    expect((await accept(b.cookie, code)).status).toBe(404);
+    testClock = new Date('2026-01-01T00:00:00Z');
+    try {
+      code = await generate(a.cookie);
+      testClock = new Date('2026-01-03T00:00:00Z');
+      expect((await accept(b.cookie, code)).status).toBe(404);
+    } finally {
+      testClock = undefined;
+    }
+  });
+  it('impide aceptaciones simultáneas del mismo código y de invitaciones diferentes con lector común', async () => {
+    const a = await signUp('Invitante uno');
+    const b = await signUp('Invitante dos');
+    const c = await signUp('Aceptante');
+    const first = await generate(a.cookie);
+    const second = await generate(b.cookie);
+    const attempts = await Promise.all([
+      accept(c.cookie, first),
+      accept(c.cookie, second),
+      accept(c.cookie, first),
+    ]);
+    expect(attempts.filter((x) => x.status === 200)).toHaveLength(1);
+    expect(attempts.filter((x) => x.status === 404)).toHaveLength(2);
+    const db = drizzle(pglite, { schema });
+    const memberships = await db
+      .select()
+      .from(schema.linkMembers)
+      .where(eq(schema.linkMembers.readerId, c.userId!));
+    expect(memberships).toHaveLength(1);
+    const d = await signUp('Invitante tres');
+    const e = await signUp('Aceptante uno');
+    const f = await signUp('Aceptante dos');
+    const same = await generate(d.cookie);
+    const sameAttempts = await Promise.all([accept(e.cookie, same), accept(f.cookie, same)]);
+    expect(sameAttempts.filter((x) => x.status === 200)).toHaveLength(1);
+    expect(sameAttempts.filter((x) => x.status === 404)).toHaveLength(1);
+  });
+  it('revierte el consumo y el vínculo si falla la inserción de miembros', async () => {
+    const a = await signUp('Invitante fallo');
+    const b = await signUp('Aceptante fallo');
+    const code = await generate(a.cookie);
+    await pglite.exec(
+      "CREATE FUNCTION fail_link_member_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo simulado'; END $$; CREATE TRIGGER fail_link_member_test BEFORE INSERT ON link_members FOR EACH ROW EXECUTE FUNCTION fail_link_member_test();",
+    );
+    try {
+      expect((await accept(b.cookie, code)).status).toBe(500);
+    } finally {
+      await pglite.exec(
+        'DROP TRIGGER fail_link_member_test ON link_members; DROP FUNCTION fail_link_member_test();',
+      );
+    }
+    expect((await preview(b.cookie, code)).status).toBe(200);
+    expect(
+      (
+        (await (await apiRequest('/api/links/current', 'GET', a.cookie)).json()) as {
+          link: unknown;
+        }
+      ).link,
+    ).toBeNull();
+    await pglite.exec("CREATE FUNCTION skip_link_member_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.position = 2 THEN RETURN NULL; END IF; RETURN NEW; END $$; CREATE TRIGGER skip_link_member_test BEFORE INSERT ON link_members FOR EACH ROW EXECUTE FUNCTION skip_link_member_test();");
+    try { expect((await accept(b.cookie, code)).status).toBe(500); }
+    finally { await pglite.exec('DROP TRIGGER skip_link_member_test ON link_members; DROP FUNCTION skip_link_member_test();'); }
+    expect((await preview(b.cookie, code)).status).toBe(200);
+    expect((await (await apiRequest('/api/links/current', 'GET', a.cookie)).json() as {link:unknown}).link).toBeNull();
+    expect((await accept(b.cookie, code)).status).toBe(200);
   });
 });

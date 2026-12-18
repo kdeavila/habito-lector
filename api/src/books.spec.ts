@@ -67,6 +67,8 @@ const migrationFiles = [
   '0003_premium_firebrand.sql',
   '0004_rapid_mister_sinister.sql',
   '0005_nasty_norrin_radd.sql',
+  '0006_loose_wasp.sql',
+  '0007_lame_shinobi_shaw.sql',
 ];
 
 // Pre-load migrations synchronously

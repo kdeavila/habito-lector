@@ -16,6 +16,11 @@ export interface InvitationDependencies {
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const VALIDITY_MS = 48 * 60 * 60 * 1000;
 
+export async function hashInvitationCode(raw: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 async function newCode(): Promise<{ code: string; hash: string }> {
   let raw = '';
   const ceiling = 256 - (256 % ALPHABET.length);
@@ -26,14 +31,11 @@ async function newCode(): Promise<{ code: string; hash: string }> {
     }
   }
   const code = raw.match(/.{4}/g)!.join('-');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-  const hash = Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
+  const hash = await hashInvitationCode(raw);
   return { code, hash };
 }
 
-async function withInvitation(
+export async function withInvitation(
   request: Request,
   config: AppConfig,
   deps: InvitationDependencies,

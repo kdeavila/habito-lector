@@ -14,6 +14,7 @@ import type { AppConfig } from './config';
 import { finishTiming, startTiming } from './timing';
 import { errorResponse, jsonResponse, preflightResponse } from './http';
 import { cancelInvitation, createInvitation, getInvitation } from './invitations';
+import { acceptInvitation, linkStatus, previewInvitation } from './links';
 import {
   createReadingSession,
   deleteReadingSession,
@@ -75,6 +76,9 @@ export function createApp(
     .post('/api/invitations', ({ request }) => createInvitation(request, config, deps))
     .get('/api/invitations/current', ({ request }) => getInvitation(request, config, deps))
     .delete('/api/invitations/current', ({ request }) => cancelInvitation(request, config, deps))
+    .post('/api/invitations/preview', ({ request }) => previewInvitation(request, config, deps))
+    .post('/api/invitations/accept', ({ request }) => acceptInvitation(request, config, deps))
+    .get('/api/links/current', ({ request }) => linkStatus(request, config, deps))
     .get('/api/books', ({ request }) => listLibraryBooks(request, config, deps))
     .post('/api/books', ({ request }) => createLibraryBook(request, config, deps))
     .get('/api/books/:bookId', ({ request, params }) =>

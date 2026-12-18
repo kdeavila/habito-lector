@@ -1,3 +1,4 @@
+import { canAccessBook } from './access';
 import { and, asc, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client';
 import { countBatchQueries } from '../timing';
@@ -97,7 +98,7 @@ export async function validateBookForSession(
     db
       .select({ id: books.id, totalPages: books.totalPages })
       .from(books)
-      .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
+      .where(and(eq(books.id, bookId), canAccessBook(readerId)))
       .limit(1),
     db
       .select({ status: readerBooks.status, archivedAt: readerBooks.archivedAt })
@@ -110,7 +111,7 @@ export async function validateBookForSession(
             db
               .select({ id: books.id })
               .from(books)
-              .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+              .where(and(eq(books.id, readerBooks.bookId), canAccessBook(readerId))),
           ),
         ),
       )
@@ -178,7 +179,7 @@ export async function listReadingSessions(
   const rows = await db
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), canAccessBook(readerId)))
     .leftJoin(
       readerBooks,
       and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
@@ -214,7 +215,7 @@ export async function createReadingSession(
           updatedAt: sql<Date>`${now.toISOString()}::timestamptz`.as('updatedAt'),
         })
         .from(books)
-        .where(and(eq(books.id, input.bookId), eq(books.ownerId, readerId))),
+        .where(and(eq(books.id, input.bookId), canAccessBook(readerId))),
     )
     .returning();
 
@@ -224,7 +225,7 @@ export async function createReadingSession(
   const [row] = await db
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), canAccessBook(readerId)))
     .leftJoin(
       readerBooks,
       and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
@@ -279,7 +280,7 @@ export async function updateReadingSession(
           db
             .select({ id: books.id })
             .from(books)
-            .where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))),
+            .where(and(eq(books.id, readingSessions.bookId), canAccessBook(readerId))),
         ),
       ),
     );
@@ -288,7 +289,7 @@ export async function updateReadingSession(
   const [row] = await db
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), canAccessBook(readerId)))
     .leftJoin(
       readerBooks,
       and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
@@ -329,7 +330,7 @@ export async function deleteReadingSession(
         db
           .select({ id: books.id })
           .from(books)
-          .where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))),
+          .where(and(eq(books.id, readingSessions.bookId), canAccessBook(readerId))),
       ),
     ),
   );
@@ -351,7 +352,7 @@ export async function getReadingSessionById(
   const [row] = await db
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
-    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), canAccessBook(readerId)))
     .leftJoin(
       readerBooks,
       and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
@@ -396,7 +397,7 @@ export async function getReaderStats(
       days: sql<number>`count(distinct ${readingSessions.sessionDate}::date)`,
     })
     .from(readingSessions)
-    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), canAccessBook(readerId)))
     .where(eq(readingSessions.readerId, readerId));
 
   // Get current position by book (latest session date with lastPage)
@@ -407,7 +408,7 @@ export async function getReaderStats(
       sessionDate: readingSessions.sessionDate,
     })
     .from(readingSessions)
-    .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(readingSessions.bookId, books.id), canAccessBook(readerId)))
     .where(
       and(eq(readingSessions.readerId, readerId), sql`${readingSessions.lastPage} is not null`),
     )

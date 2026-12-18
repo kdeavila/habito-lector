@@ -50,6 +50,34 @@ export const invitations = pgTable(
   ],
 );
 
+export const links = pgTable('links', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  endedAt: timestamp('ended_at', { withTimezone: true }),
+});
+
+export const linkMembers = pgTable(
+  'link_members',
+  {
+    linkId: uuid('link_id')
+      .notNull()
+      .references(() => links.id, { onDelete: 'cascade' }),
+    readerId: text('reader_id')
+      .notNull()
+      .references(() => readers.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.linkId, table.readerId] }),
+    uniqueIndex('link_members_position_unique').on(table.linkId, table.position),
+    check('link_members_position_valid', sql`${table.position} in (1, 2)`),
+    uniqueIndex('link_members_active_reader_unique')
+      .on(table.readerId)
+      .where(sql`${table.endedAt} is null`),
+  ],
+);
+
 export const BOOK_STATUSES = [
   'por_leer',
   'leyendo',

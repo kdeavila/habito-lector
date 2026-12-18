@@ -1,3 +1,4 @@
+import { canAccessBook } from './access';
 import { and, asc, eq, exists, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { AuthUser } from '../auth';
 import { readerCache } from './reader-cache';
@@ -127,7 +128,7 @@ export async function listBooks(
   readerId: string,
   filters: BookFilters,
 ): Promise<BookView[]> {
-  const conditions = [eq(books.ownerId, readerId)];
+  const conditions = [canAccessBook(readerId)];
 
   if (!filters.includeArchived) {
     conditions.push(isNull(readerBooks.archivedAt));
@@ -168,7 +169,7 @@ export async function getBook(
       readerBooks,
       and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
     )
-    .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
+    .where(and(eq(books.id, bookId), canAccessBook(readerId)))
     .limit(1);
 
   return row ? toBookView(row.book, row.reading) : null;
@@ -179,13 +180,13 @@ async function ensureReaderBook(db: Database, readerId: string, bookId: string):
   await db.execute(sql`
     insert into ${readerBooks} (reader_id, book_id, status)
     select ${readerId}, ${books.id}, 'por_leer' from ${books}
-    where ${books.id} = ${bookId} and ${books.ownerId} = ${readerId}
+    where ${books.id} = ${bookId} and ${canAccessBook(readerId)}
     on conflict (reader_id, book_id) do nothing
   `);
   const [row] = await db
     .select({ bookId: readerBooks.bookId })
     .from(readerBooks)
-    .innerJoin(books, and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId)))
+    .innerJoin(books, and(eq(books.id, readerBooks.bookId), canAccessBook(readerId)))
     .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
     .limit(1);
   if (!row) throw new Error('No se pudo preparar el estado personal del libro');
@@ -234,7 +235,7 @@ export async function updateBookMetadata(
   const [updated] = await db
     .update(books)
     .set({ ...update, updatedAt: new Date() })
-    .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
+    .where(and(eq(books.id, bookId), canAccessBook(readerId)))
     .returning({ id: books.id });
 
   if (!updated) return null;
@@ -263,7 +264,7 @@ export async function setBookArchived(
             db
               .select({ id: books.id })
               .from(books)
-              .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+              .where(and(eq(books.id, readerBooks.bookId), canAccessBook(readerId))),
           ),
         ),
       )
@@ -288,7 +289,7 @@ export async function setReadingStatus(
     db
       .select({ id: books.id })
       .from(books)
-      .where(and(eq(books.id, bookId), eq(books.ownerId, readerId)))
+      .where(and(eq(books.id, bookId), canAccessBook(readerId)))
       .limit(1),
     db
       .select()
@@ -301,7 +302,7 @@ export async function setReadingStatus(
             db
               .select({ id: books.id })
               .from(books)
-              .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+              .where(and(eq(books.id, readerBooks.bookId), canAccessBook(readerId))),
           ),
         ),
       )
@@ -343,7 +344,7 @@ export async function setReadingStatus(
           db
             .select({ id: books.id })
             .from(books)
-            .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+            .where(and(eq(books.id, readerBooks.bookId), canAccessBook(readerId))),
         ),
       ),
     )
