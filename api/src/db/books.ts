@@ -182,7 +182,9 @@ async function ensureReaderBook(db: Database, readerId: string, bookId: string):
     where ${books.id} = ${bookId} and ${books.ownerId} = ${readerId}
     on conflict (reader_id, book_id) do nothing
   `);
-  const [row] = await db.select({ bookId: readerBooks.bookId }).from(readerBooks)
+  const [row] = await db
+    .select({ bookId: readerBooks.bookId })
+    .from(readerBooks)
     .innerJoin(books, and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId)))
     .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId)))
     .limit(1);
@@ -250,10 +252,21 @@ export async function setBookArchived(
   if (!book) return null;
   await ensureReaderBook(db, readerId, bookId);
   if ((book.archivedAt !== null) !== archived) {
-    const [updated] = await db.update(readerBooks)
+    const [updated] = await db
+      .update(readerBooks)
       .set({ archivedAt: archived ? new Date() : null, updatedAt: new Date() })
-      .where(and(eq(readerBooks.bookId, bookId), eq(readerBooks.readerId, readerId),
-        exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
+      .where(
+        and(
+          eq(readerBooks.bookId, bookId),
+          eq(readerBooks.readerId, readerId),
+          exists(
+            db
+              .select({ id: books.id })
+              .from(books)
+              .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+          ),
+        ),
+      )
       .returning({ bookId: readerBooks.bookId });
     if (!updated) return null;
   }
@@ -280,8 +293,18 @@ export async function setReadingStatus(
     db
       .select()
       .from(readerBooks)
-      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId),
-        exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
+      .where(
+        and(
+          eq(readerBooks.readerId, readerId),
+          eq(readerBooks.bookId, bookId),
+          exists(
+            db
+              .select({ id: books.id })
+              .from(books)
+              .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+          ),
+        ),
+      )
       .limit(1),
   ]);
   const [book] = booksFound;
@@ -312,8 +335,18 @@ export async function setReadingStatus(
       finishedAt: action === 'finish' ? now : (current?.finishedAt ?? null),
       updatedAt: now,
     })
-    .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId),
-      exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
+    .where(
+      and(
+        eq(readerBooks.readerId, readerId),
+        eq(readerBooks.bookId, bookId),
+        exists(
+          db
+            .select({ id: books.id })
+            .from(books)
+            .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+        ),
+      ),
+    )
     .returning({ bookId: readerBooks.bookId });
 
   if (!saved) return { status: 'not_found' };

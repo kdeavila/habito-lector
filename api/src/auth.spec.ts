@@ -130,9 +130,11 @@ beforeAll(() => {
     },
   });
 
-  const config = readConfig({ APP_ORIGIN: 'http://app.test',
+  const config = readConfig({
+    APP_ORIGIN: 'http://app.test',
     NEON_AUTH_BASE_URL: `http://127.0.0.1:${upstream.port}`,
-    NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' });
+    NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef',
+  });
 
   app = createApp(config);
 });
@@ -183,7 +185,10 @@ async function signIn(email: string) {
   return {
     status: response.status,
     body: (await response.json()) as { error?: { code: string } },
-    cookie: response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; '),
+    cookie: response.headers
+      .getSetCookie()
+      .map((value) => value.split(';')[0])
+      .join('; '),
   };
 }
 
@@ -233,17 +238,30 @@ describe('API protegida y autenticación', () => {
 
   it('rechaza peticiones sin configuración de Auth y con Auth indisponible', async () => {
     expect(readConfig({ NEON_AUTH_BASE_URL: 'http://auth.test' }).authConfigured).toBe(false);
-    expect(readConfig({ NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' }).authConfigured).toBe(false);
-    expect(readConfig({ NEON_AUTH_BASE_URL: 'http://auth.test', NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' }).authConfigured).toBe(true);
+    expect(
+      readConfig({ NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef' }).authConfigured,
+    ).toBe(false);
+    expect(
+      readConfig({
+        NEON_AUTH_BASE_URL: 'http://auth.test',
+        NEON_AUTH_COOKIE_SECRET: '0123456789abcdef0123456789abcdef',
+      }).authConfigured,
+    ).toBe(true);
     const unconfigured = createApp(readConfig({ APP_ORIGIN: 'http://app.test' }));
     const cookie = '__Secure-neon-auth.session_token=token-invalido';
     for (const path of ['/me', '/api/books', '/api/reading-sessions', '/api/reading-stats']) {
-      const response = await unconfigured.handle(new Request(`http://app.test${path}`, { headers: { Cookie: cookie } }));
+      const response = await unconfigured.handle(
+        new Request(`http://app.test${path}`, { headers: { Cookie: cookie } }),
+      );
       expect(response.status).toBe(503);
     }
-    const response = await unconfigured.handle(new Request('http://app.test/api/auth/sign-up/email', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
-    }));
+    const response = await unconfigured.handle(
+      new Request('http://app.test/api/auth/sign-up/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }),
+    );
     expect(response.status).toBe(503);
     const activeSession = await signUp('antes-de-caida@example.com', 'Lector');
     expect(activeSession.status).toBe(200);
@@ -251,20 +269,31 @@ describe('API protegida y autenticación', () => {
     authUnavailable = true;
     try {
       for (const path of ['/me', '/api/books', '/api/reading-sessions', '/api/reading-stats']) {
-        const result = await app.handle(new Request(`http://app.test${path}`, { headers: { Cookie: cookie } }));
+        const result = await app.handle(
+          new Request(`http://app.test${path}`, { headers: { Cookie: cookie } }),
+        );
         expect(result.status).toBe(503);
       }
       expect((await signIn('primera@example.com')).status).toBe(503);
       expect((await signUp('nueva@example.com', 'Lector')).status).toBe(503);
       expect((await me(activeSession.cookie)).status).toBe(503);
-    } finally { authUnavailable = false; }
+    } finally {
+      authUnavailable = false;
+    }
   });
 
   it('sigue rechazando el registro desde un origen no permitido', async () => {
-    const response = await app.handle(new Request('http://app.test/api/auth/sign-up/email', {
-      method: 'POST', headers: { Origin: 'http://otro.test', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'tercera@example.com', name: 'Lector', password: 'secreto123' }),
-    }));
+    const response = await app.handle(
+      new Request('http://app.test/api/auth/sign-up/email', {
+        method: 'POST',
+        headers: { Origin: 'http://otro.test', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'tercera@example.com',
+          name: 'Lector',
+          password: 'secreto123',
+        }),
+      }),
+    );
     expect(response.status).toBe(403);
   });
 

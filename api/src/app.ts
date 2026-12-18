@@ -13,6 +13,7 @@ import {
 import type { AppConfig } from './config';
 import { finishTiming, startTiming } from './timing';
 import { errorResponse, jsonResponse, preflightResponse } from './http';
+import { cancelInvitation, createInvitation, getInvitation } from './invitations';
 import {
   createReadingSession,
   deleteReadingSession,
@@ -71,6 +72,9 @@ export function createApp(
     .post('/api/auth/sign-in/email', ({ request }) => signIn(request, config))
     .post('/api/auth/sign-out', ({ request }) => signOut(request, config))
     .get('/api/auth/get-session', ({ request }) => authSession(request, config))
+    .post('/api/invitations', ({ request }) => createInvitation(request, config, deps))
+    .get('/api/invitations/current', ({ request }) => getInvitation(request, config, deps))
+    .delete('/api/invitations/current', ({ request }) => cancelInvitation(request, config, deps))
     .get('/api/books', ({ request }) => listLibraryBooks(request, config, deps))
     .post('/api/books', ({ request }) => createLibraryBook(request, config, deps))
     .get('/api/books/:bookId', ({ request, params }) =>

@@ -121,7 +121,8 @@ export async function createReadingSession(
     // Validate book is available for session creation (not archived, status = leyendo)
     const bookValidation = await validateBookForSession(db, user.id, bookId);
     if (!bookValidation.valid) {
-      if (bookValidation.notFound) return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
+      if (bookValidation.notFound)
+        return errorResponse(request, config, 'book_not_found', 404, 'El libro no existe.');
       return errorResponse(request, config, 'book_not_available', 409, bookValidation.message);
     }
 

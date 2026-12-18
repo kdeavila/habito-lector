@@ -102,8 +102,18 @@ export async function validateBookForSession(
     db
       .select({ status: readerBooks.status, archivedAt: readerBooks.archivedAt })
       .from(readerBooks)
-      .where(and(eq(readerBooks.readerId, readerId), eq(readerBooks.bookId, bookId),
-        exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))))))
+      .where(
+        and(
+          eq(readerBooks.readerId, readerId),
+          eq(readerBooks.bookId, bookId),
+          exists(
+            db
+              .select({ id: books.id })
+              .from(books)
+              .where(and(eq(books.id, readerBooks.bookId), eq(books.ownerId, readerId))),
+          ),
+        ),
+      )
       .limit(1),
   ]);
   const [book] = booksFound;
@@ -169,7 +179,10 @@ export async function listReadingSessions(
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
     .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
-    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
+    .leftJoin(
+      readerBooks,
+      and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
+    )
     .where(and(...conditions));
 
   return rows
@@ -186,18 +199,23 @@ export async function createReadingSession(
 
   const [created] = await db
     .insert(readingSessions)
-    .select(db.select({
-      id: sql<string>`gen_random_uuid()`.as('id'),
-      readerId: sql<string>`${readerId}`.as("readerId"),
-      bookId: books.id,
-      sessionDate: sql<Date>`${input.sessionDate.toISOString()}::timestamptz`.as("sessionDate"),
-      pages: sql<number | null>`${input.pages}`.as("pages"),
-      minutes: sql<number | null>`${input.minutes}`.as("minutes"),
-      lastPage: sql<number | null>`${input.lastPage}`.as("lastPage"),
-      comment: sql<string | null>`${input.comment}`.as("comment"),
-      createdAt: sql<Date>`${now.toISOString()}::timestamptz`.as("createdAt"),
-      updatedAt: sql<Date>`${now.toISOString()}::timestamptz`.as("updatedAt"),
-    }).from(books).where(and(eq(books.id, input.bookId), eq(books.ownerId, readerId))))
+    .select(
+      db
+        .select({
+          id: sql<string>`gen_random_uuid()`.as('id'),
+          readerId: sql<string>`${readerId}`.as('readerId'),
+          bookId: books.id,
+          sessionDate: sql<Date>`${input.sessionDate.toISOString()}::timestamptz`.as('sessionDate'),
+          pages: sql<number | null>`${input.pages}`.as('pages'),
+          minutes: sql<number | null>`${input.minutes}`.as('minutes'),
+          lastPage: sql<number | null>`${input.lastPage}`.as('lastPage'),
+          comment: sql<string | null>`${input.comment}`.as('comment'),
+          createdAt: sql<Date>`${now.toISOString()}::timestamptz`.as('createdAt'),
+          updatedAt: sql<Date>`${now.toISOString()}::timestamptz`.as('updatedAt'),
+        })
+        .from(books)
+        .where(and(eq(books.id, input.bookId), eq(books.ownerId, readerId))),
+    )
     .returning();
 
   if (!created) return null;
@@ -207,7 +225,10 @@ export async function createReadingSession(
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
     .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
-    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
+    .leftJoin(
+      readerBooks,
+      and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
+    )
     .where(and(eq(readingSessions.id, created.id), eq(readingSessions.readerId, readerId)))
     .limit(1);
 
@@ -250,15 +271,28 @@ export async function updateReadingSession(
       comment: update.comment,
       updatedAt: now,
     })
-    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId),
-      exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))))));
+    .where(
+      and(
+        eq(readingSessions.id, sessionId),
+        eq(readingSessions.readerId, readerId),
+        exists(
+          db
+            .select({ id: books.id })
+            .from(books)
+            .where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))),
+        ),
+      ),
+    );
 
   // Fetch updated
   const [row] = await db
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
     .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
-    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
+    .leftJoin(
+      readerBooks,
+      and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
+    )
     .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)))
     .limit(1);
 
@@ -287,10 +321,18 @@ export async function deleteReadingSession(
   readerId: string,
   sessionId: string,
 ): Promise<boolean> {
-  const result = await db
-    .delete(readingSessions)
-    .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId),
-      exists(db.select({ id: books.id }).from(books).where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))))));
+  const result = await db.delete(readingSessions).where(
+    and(
+      eq(readingSessions.id, sessionId),
+      eq(readingSessions.readerId, readerId),
+      exists(
+        db
+          .select({ id: books.id })
+          .from(books)
+          .where(and(eq(books.id, readingSessions.bookId), eq(books.ownerId, readerId))),
+      ),
+    ),
+  );
 
   // Drizzle with PGlite returns { rowCount: number, affectedRows: number } for DELETE
   return (
@@ -310,7 +352,10 @@ export async function getReadingSessionById(
     .select({ session: readingSessions, book: books, archivedAt: readerBooks.archivedAt })
     .from(readingSessions)
     .innerJoin(books, and(eq(readingSessions.bookId, books.id), eq(books.ownerId, readerId)))
-    .leftJoin(readerBooks, and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)))
+    .leftJoin(
+      readerBooks,
+      and(eq(readerBooks.bookId, books.id), eq(readerBooks.readerId, readerId)),
+    )
     .where(and(eq(readingSessions.id, sessionId), eq(readingSessions.readerId, readerId)))
     .limit(1);
 

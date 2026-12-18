@@ -68,6 +68,7 @@ const migrationFiles = [
   '0002_lush_tinkerer.sql',
   '0003_premium_firebrand.sql',
   '0004_rapid_mister_sinister.sql',
+  '0005_nasty_norrin_radd.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -815,32 +816,65 @@ describe('aislamiento de biblioteca y sesiones por lector', () => {
     const b = await signUp('Propietario B');
     const c = await signUp('Tercero C');
     const createBook = async (cookie: string, title: string, ownerId: string | null) => {
-      const response = await apiRequest('/api/books', 'POST', cookie, { title, author: 'Autor', ownerId, createdBy: ownerId });
+      const response = await apiRequest('/api/books', 'POST', cookie, {
+        title,
+        author: 'Autor',
+        ownerId,
+        createdBy: ownerId,
+      });
       expect(response.status).toBe(201);
-      return (await response.json() as { book: { id: string; createdBy: string; archivedAt: string | null } }).book;
+      return (
+        (await response.json()) as {
+          book: { id: string; createdBy: string; archivedAt: string | null };
+        }
+      ).book;
     };
     const bookA = await createBook(a.cookie, 'Aislamiento Título Único A', b.userId);
     const bookB = await createBook(b.cookie, 'Libro propio B', a.userId);
     const db = drizzle(pglite, { schema });
     // Simulate a future reader-book link: it must not grant ownership today.
-    await db.insert(schema.readerBooks).values({ readerId: b.userId!, bookId: bookA.id, status: 'leyendo' });
+    await db
+      .insert(schema.readerBooks)
+      .values({ readerId: b.userId!, bookId: bookA.id, status: 'leyendo' });
     expect(bookA.createdBy).toBe(a.userId!);
     expect(bookB.createdBy).toBe(b.userId!);
-    expect((await apiRequest(`/api/books/${bookA.id}/status`, 'PATCH', a.cookie, { action: 'start' })).status).toBe(200);
+    expect(
+      (await apiRequest(`/api/books/${bookA.id}/status`, 'PATCH', a.cookie, { action: 'start' }))
+        .status,
+    ).toBe(200);
     const date = getTodayInBogota();
-    const created = await apiRequest('/api/reading-sessions', 'POST', a.cookie, { bookId: bookA.id, sessionDate: date, lastPage: 42 });
+    const created = await apiRequest('/api/reading-sessions', 'POST', a.cookie, {
+      bookId: bookA.id,
+      sessionDate: date,
+      lastPage: 42,
+    });
     expect(created.status).toBe(201);
-    const { session } = await created.json() as { session: { id: string } };
-    const direct = await updateSessionInDb(db as never, b.userId!, session.id, {
-      bookId: bookA.id, sessionDate: new Date(`${date}T00:00:00Z`), pages: 99,
-      minutes: null, lastPage: null, comment: null,
-    }, new Date(`${date}T00:00:00Z`));
+    const { session } = (await created.json()) as { session: { id: string } };
+    const direct = await updateSessionInDb(
+      db as never,
+      b.userId!,
+      session.id,
+      {
+        bookId: bookA.id,
+        sessionDate: new Date(`${date}T00:00:00Z`),
+        pages: 99,
+        minutes: null,
+        lastPage: null,
+        comment: null,
+      },
+      new Date(`${date}T00:00:00Z`),
+    );
     expect(direct).toBeNull();
     for (const outsider of [b, c]) {
-      for (const query of ['', '?includeArchived=true', '?status=leyendo', '?search=T%C3%ADtulo%20%C3%9Anico%20A']) {
+      for (const query of [
+        '',
+        '?includeArchived=true',
+        '?status=leyendo',
+        '?search=T%C3%ADtulo%20%C3%9Anico%20A',
+      ]) {
         const response = await apiRequest(`/api/books${query}`, 'GET', outsider.cookie);
-        const { books } = await response.json() as { books: Array<{ id: string }> };
-        expect(books.some(book => book.id === bookA.id)).toBe(false);
+        const { books } = (await response.json()) as { books: Array<{ id: string }> };
+        expect(books.some((book) => book.id === bookA.id)).toBe(false);
       }
       for (const [path, method, body] of [
         [`/api/books/${bookA.id}`, 'GET', undefined],
@@ -851,27 +885,185 @@ describe('aislamiento de biblioteca y sesiones por lector', () => {
         ['/api/reading-sessions', 'POST', { bookId: bookA.id, sessionDate: date }],
         [`/api/reading-sessions/${session.id}`, 'PATCH', { pages: 4 }],
         [`/api/reading-sessions/${session.id}`, 'DELETE', undefined],
-      ] as const) expect((await apiRequest(path, method, outsider.cookie, body)).status).toBe(404);
-      const listing = await (await apiRequest(`/api/reading-sessions?bookId=${bookA.id}`, 'GET', outsider.cookie)).json() as { sessions: unknown[] };
+      ] as const)
+        expect((await apiRequest(path, method, outsider.cookie, body)).status).toBe(404);
+      const listing = (await (
+        await apiRequest(`/api/reading-sessions?bookId=${bookA.id}`, 'GET', outsider.cookie)
+      ).json()) as { sessions: unknown[] };
       expect(listing.sessions).toHaveLength(0);
-      const stats = await (await apiRequest('/api/reading-stats', 'GET', outsider.cookie)).json() as { readingDays: number; currentPositionByBook: Record<string, number> };
+      const stats = (await (
+        await apiRequest('/api/reading-stats', 'GET', outsider.cookie)
+      ).json()) as { readingDays: number; currentPositionByBook: Record<string, number> };
       expect(Number(stats.readingDays)).toBe(0);
       expect(stats.currentPositionByBook[bookA.id]).toBeUndefined();
     }
     const archived = await apiRequest(`/api/books/${bookA.id}/archive`, 'POST', a.cookie);
     expect(archived.status).toBe(200);
-    expect((await archived.json() as {book:{archivedAt:string|null}}).book.archivedAt).not.toBeNull();
-    const [otherLink] = await db.select().from(schema.readerBooks).where(and(eq(schema.readerBooks.readerId, b.userId!), eq(schema.readerBooks.bookId, bookA.id)));
+    expect(
+      ((await archived.json()) as { book: { archivedAt: string | null } }).book.archivedAt,
+    ).not.toBeNull();
+    const [otherLink] = await db
+      .select()
+      .from(schema.readerBooks)
+      .where(
+        and(eq(schema.readerBooks.readerId, b.userId!), eq(schema.readerBooks.bookId, bookA.id)),
+      );
     expect(otherLink?.archivedAt).toBeNull();
     expect((await apiRequest(`/api/books/${bookA.id}`, 'GET', b.cookie)).status).toBe(404);
     expect((await apiRequest(`/api/books/${bookA.id}/restore`, 'POST', b.cookie)).status).toBe(404);
-    const archivedSearch = await (await apiRequest('/api/books?includeArchived=true&search=T%C3%ADtulo', 'GET', b.cookie)).json() as {books: unknown[]};
+    const archivedSearch = (await (
+      await apiRequest('/api/books?includeArchived=true&search=T%C3%ADtulo', 'GET', b.cookie)
+    ).json()) as { books: unknown[] };
     expect(archivedSearch.books).toHaveLength(0);
-    const history = await (await apiRequest('/api/reading-sessions', 'GET', a.cookie)).json() as { sessions: Array<{id:string;book:{archivedAt:string|null}}> };
-    expect(history.sessions.find(item => item.id === session.id)?.book.archivedAt).not.toBeNull();
+    const history = (await (await apiRequest('/api/reading-sessions', 'GET', a.cookie)).json()) as {
+      sessions: Array<{ id: string; book: { archivedAt: string | null } }>;
+    };
+    expect(history.sessions.find((item) => item.id === session.id)?.book.archivedAt).not.toBeNull();
     expect((await apiRequest(`/api/books/${bookA.id}/restore`, 'POST', a.cookie)).status).toBe(200);
     expect((await apiRequest(`/api/books/${bookA.id}`, 'GET', a.cookie)).status).toBe(200);
     expect((await apiRequest('/api/books', 'GET')).status).toBe(401);
     expect((await apiRequest('/api/reading-stats', 'GET')).status).toBe(401);
+  });
+});
+
+describe('invitaciones personales', () => {
+  type Created = {
+    invitation: { id: string; code: string; createdAt: string; expiresAt: string };
+    message: string;
+  };
+  async function digest(code: string): Promise<string> {
+    const bytes = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(code.replaceAll('-', '')),
+    );
+    return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  it('genera, consulta, cancela y oculta el código y su hash', async () => {
+    const a = await signUp('Invitante');
+    const b = await signUp('Otro lector');
+    const createdResponse = await apiRequest('/api/invitations', 'POST', a.cookie);
+    expect(createdResponse.status).toBe(201);
+    const created = (await createdResponse.json()) as Created;
+    expect(/^[2-9A-HJKMNP-Z]{4}(?:-[2-9A-HJKMNP-Z]{4}){3}$/.test(created.invitation.code)).toBe(
+      true,
+    );
+    expect(
+      Date.parse(created.invitation.expiresAt) - Date.parse(created.invitation.createdAt),
+    ).toBe(48 * 3600000);
+    expect(created.message.includes('anterior')).toBe(true);
+    const db = drizzle(pglite, { schema });
+    const stored = await db
+      .select()
+      .from(schema.invitations)
+      .where(eq(schema.invitations.inviterId, a.userId!));
+    expect(stored).toHaveLength(1);
+    expect(stored[0]?.codeHash === (await digest(created.invitation.code))).toBe(true);
+    expect(JSON.stringify(stored).includes(created.invitation.code)).toBe(false);
+    expect(JSON.stringify(stored).includes(created.invitation.code.replaceAll('-', ''))).toBe(
+      false,
+    );
+    const currentResponse = await apiRequest('/api/invitations/current', 'GET', a.cookie);
+    const currentText = await currentResponse.text();
+    expect(currentResponse.status).toBe(200);
+    expect(currentText.includes(created.invitation.code)).toBe(false);
+    expect(currentText.includes(stored[0]!.codeHash)).toBe(false);
+    expect(JSON.parse(currentText).invitation.id).toBe(created.invitation.id);
+    expect((await apiRequest('/api/invitations/current', 'DELETE', b.cookie)).status).toBe(404);
+    expect((await apiRequest('/api/invitations/current', 'GET', b.cookie)).status).toBe(200);
+    expect(
+      (
+        (await (await apiRequest('/api/invitations/current', 'GET', a.cookie)).json()) as {
+          invitation: unknown;
+        }
+      ).invitation,
+    ).not.toBeNull();
+    expect((await apiRequest('/api/invitations/current', 'DELETE', a.cookie)).status).toBe(200);
+    expect(
+      (
+        (await (await apiRequest('/api/invitations/current', 'GET', a.cookie)).json()) as {
+          invitation: unknown;
+        }
+      ).invitation,
+    ).toBeNull();
+    expect((await apiRequest('/api/invitations/current', 'DELETE', a.cookie)).status).toBe(404);
+    expect((await apiRequest('/api/invitations', 'POST', a.cookie)).status).toBe(201);
+    await db
+      .update(schema.invitations)
+      .set({ usedAt: new Date() })
+      .where(eq(schema.invitations.inviterId, a.userId!));
+    expect(
+      (
+        (await (await apiRequest('/api/invitations/current', 'GET', a.cookie)).json()) as {
+          invitation: unknown;
+        }
+      ).invitation,
+    ).toBeNull();
+  });
+
+  it('caduca a las 48 horas y reemplaza el código de forma atómica incluso en concurrencia', async () => {
+    const a = await signUp('Invitante concurrente');
+    testClock = new Date('2026-12-01T12:00:00.000Z');
+    try {
+      const firstResponse = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const first = (await firstResponse.json()) as Created;
+      const secondResponse = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const second = (await secondResponse.json()) as Created;
+      expect(firstResponse.status).toBe(201);
+      expect(secondResponse.status).toBe(201);
+      expect(first.invitation.id === second.invitation.id).toBe(false);
+      const db = drizzle(pglite, { schema });
+      let stored = await db
+        .select()
+        .from(schema.invitations)
+        .where(eq(schema.invitations.inviterId, a.userId!));
+      expect(stored).toHaveLength(1);
+      expect(stored[0]?.codeHash === (await digest(first.invitation.code))).toBe(false);
+      expect(stored[0]?.codeHash === (await digest(second.invitation.code))).toBe(true);
+      const responses = await Promise.all(
+        Array.from({ length: 6 }, () => apiRequest('/api/invitations', 'POST', a.cookie)),
+      );
+      expect(responses.every((r) => r.status === 201)).toBe(true);
+      const generated = await Promise.all(responses.map((r) => r.json() as Promise<Created>));
+      stored = await db
+        .select()
+        .from(schema.invitations)
+        .where(eq(schema.invitations.inviterId, a.userId!));
+      expect(stored).toHaveLength(1);
+      const hashes = await Promise.all(generated.map((value) => digest(value.invitation.code)));
+      expect(hashes.filter((hash) => hash === stored[0]?.codeHash)).toHaveLength(1);
+      const current = (await (
+        await apiRequest('/api/invitations/current', 'GET', a.cookie)
+      ).json()) as { invitation: { id: string } };
+      expect(current.invitation.id).toBe(stored[0]?.id);
+      testClock = new Date('2026-12-03T12:00:00.000Z');
+      expect(
+        (
+          (await (await apiRequest('/api/invitations/current', 'GET', a.cookie)).json()) as {
+            invitation: unknown;
+          }
+        ).invitation,
+      ).toBeNull();
+      expect((await apiRequest('/api/invitations/current', 'DELETE', a.cookie)).status).toBe(404);
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('requiere sesión y rechaza mutaciones desde otro origen', async () => {
+    for (const [path, method] of [
+      ['/api/invitations', 'POST'],
+      ['/api/invitations/current', 'GET'],
+      ['/api/invitations/current', 'DELETE'],
+    ]) {
+      expect((await apiRequest(path!, method!)).status).toBe(401);
+    }
+    const a = await signUp('Invitante origen');
+    const result = await app.handle(
+      new Request('http://app.test/api/invitations', {
+        method: 'POST',
+        headers: { Origin: 'http://otro.test', Cookie: a.cookie },
+      }),
+    );
+    expect(result.status).toBe(403);
   });
 });

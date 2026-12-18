@@ -66,6 +66,7 @@ const migrationFiles = [
   '0002_lush_tinkerer.sql',
   '0003_premium_firebrand.sql',
   '0004_rapid_mister_sinister.sql',
+  '0005_nasty_norrin_radd.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -333,48 +334,85 @@ describe('Books API - Reader State Isolation', () => {
   it('repara el estado personal ausente solo para el propietario', async () => {
     const owner = await signUp('Propietario');
     const outsider = await signUp('Otro lector');
-    const response = await apiRequest('/api/books', 'POST', owner.cookie, { title: 'Libro sin estado', author: 'Autor' });
+    const response = await apiRequest('/api/books', 'POST', owner.cookie, {
+      title: 'Libro sin estado',
+      author: 'Autor',
+    });
     expect(response.status).toBe(201);
-    const { book } = await response.json() as { book: { id: string } };
+    const { book } = (await response.json()) as { book: { id: string } };
     const db = drizzle(pglite, { schema });
-    const rows = () => db.select().from(schema.readerBooks).where(eq(schema.readerBooks.bookId, book.id));
+    const rows = () =>
+      db.select().from(schema.readerBooks).where(eq(schema.readerBooks.bookId, book.id));
     await db.delete(schema.readerBooks).where(eq(schema.readerBooks.bookId, book.id));
 
-    expect((await apiRequest(`/api/books/${book.id}/status`, 'PATCH', outsider.cookie, { action: 'start' })).status).toBe(404);
-    expect((await apiRequest(`/api/books/${book.id}/archive`, 'POST', outsider.cookie)).status).toBe(404);
+    expect(
+      (
+        await apiRequest(`/api/books/${book.id}/status`, 'PATCH', outsider.cookie, {
+          action: 'start',
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (await apiRequest(`/api/books/${book.id}/archive`, 'POST', outsider.cookie)).status,
+    ).toBe(404);
     expect(await rows()).toHaveLength(0);
 
-    const started = await apiRequest(`/api/books/${book.id}/status`, 'PATCH', owner.cookie, { action: 'start' });
+    const started = await apiRequest(`/api/books/${book.id}/status`, 'PATCH', owner.cookie, {
+      action: 'start',
+    });
     expect(started.status).toBe(200);
-    expect((await started.json() as { book: { reading: { status: string } } }).book.reading.status).toBe('leyendo');
+    expect(
+      ((await started.json()) as { book: { reading: { status: string } } }).book.reading.status,
+    ).toBe('leyendo');
     expect((await rows())[0]?.readerId).toBe(owner.userId!);
-    await db.delete(schema.readerBooks).where(and(eq(schema.readerBooks.bookId, book.id), eq(schema.readerBooks.readerId, owner.userId!)));
+    await db
+      .delete(schema.readerBooks)
+      .where(
+        and(eq(schema.readerBooks.bookId, book.id), eq(schema.readerBooks.readerId, owner.userId!)),
+      );
 
     const archived = await apiRequest(`/api/books/${book.id}/archive`, 'POST', owner.cookie);
     expect(archived.status).toBe(200);
-    expect((await archived.json() as { book: { archivedAt: string | null } }).book.archivedAt).not.toBeNull();
+    expect(
+      ((await archived.json()) as { book: { archivedAt: string | null } }).book.archivedAt,
+    ).not.toBeNull();
     expect((await rows())[0]?.archivedAt).not.toBeNull();
-    expect((await apiRequest(`/api/books/${book.id}/restore`, 'POST', outsider.cookie)).status).toBe(404);
+    expect(
+      (await apiRequest(`/api/books/${book.id}/restore`, 'POST', outsider.cookie)).status,
+    ).toBe(404);
     expect(await rows()).toHaveLength(1);
     expect((await rows())[0]?.archivedAt).not.toBeNull();
     const restored = await apiRequest(`/api/books/${book.id}/restore`, 'POST', owner.cookie);
     expect(restored.status).toBe(200);
-    expect((await restored.json() as { book: { archivedAt: string | null } }).book.archivedAt).toBeNull();
+    expect(
+      ((await restored.json()) as { book: { archivedAt: string | null } }).book.archivedAt,
+    ).toBeNull();
     expect((await rows())[0]?.archivedAt).toBeNull();
   });
 
   it('limits each reader to their own books and state', async () => {
     const a = await signUp('Reader A');
     const b = await signUp('Reader B');
-    const aResponse = await apiRequest('/api/books', 'POST', a.cookie, { title: 'Libro A', author: 'Autor A' });
-    const bResponse = await apiRequest('/api/books', 'POST', b.cookie, { title: 'Libro B', author: 'Autor B' });
-    const { book: bookA } = await aResponse.json() as { book: { id: string } };
-    const { book: bookB } = await bResponse.json() as { book: { id: string } };
-    expect((await apiRequest(`/api/books/${bookA.id}/status`, 'PATCH', a.cookie, { action: 'start' })).status).toBe(200);
+    const aResponse = await apiRequest('/api/books', 'POST', a.cookie, {
+      title: 'Libro A',
+      author: 'Autor A',
+    });
+    const bResponse = await apiRequest('/api/books', 'POST', b.cookie, {
+      title: 'Libro B',
+      author: 'Autor B',
+    });
+    const { book: bookA } = (await aResponse.json()) as { book: { id: string } };
+    const { book: bookB } = (await bResponse.json()) as { book: { id: string } };
+    expect(
+      (await apiRequest(`/api/books/${bookA.id}/status`, 'PATCH', a.cookie, { action: 'start' }))
+        .status,
+    ).toBe(200);
     expect((await apiRequest(`/api/books/${bookA.id}`, 'GET', b.cookie)).status).toBe(404);
     expect((await apiRequest(`/api/books/${bookB.id}`, 'GET', a.cookie)).status).toBe(404);
-    const list = await (await apiRequest('/api/books', 'GET', b.cookie)).json() as { books: Array<{ id: string }> };
-    expect(list.books.map(book => book.id)).toEqual([bookB.id]);
+    const list = (await (await apiRequest('/api/books', 'GET', b.cookie)).json()) as {
+      books: Array<{ id: string }>;
+    };
+    expect(list.books.map((book) => book.id)).toEqual([bookB.id]);
   });
 });
 

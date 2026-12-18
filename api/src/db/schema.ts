@@ -30,6 +30,26 @@ export const readers = pgTable(
   (table) => [uniqueIndex('readers_email_unique').on(table.email)],
 );
 
+/** Una sola ranura de invitación por lector; las sustituciones son atómicas. */
+export const invitations = pgTable(
+  'invitations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    inviterId: text('inviter_id')
+      .notNull()
+      .references(() => readers.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('invitations_inviter_id_unique').on(table.inviterId),
+    uniqueIndex('invitations_code_hash_unique').on(table.codeHash),
+  ],
+);
+
 export const BOOK_STATUSES = [
   'por_leer',
   'leyendo',
@@ -51,7 +71,9 @@ export const books = pgTable(
     author: text('author').notNull(),
     coverUrl: text('cover_url'),
     totalPages: integer('total_pages'),
-    ownerId: text('owner_id').notNull().references(() => readers.id, { onDelete: 'restrict' }),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => readers.id, { onDelete: 'restrict' }),
     createdBy: text('created_by')
       .notNull()
       .references(() => readers.id, { onDelete: 'restrict' }),
