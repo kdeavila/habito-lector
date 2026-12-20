@@ -1,0 +1,200 @@
+<app-page-header
+  title="En pareja"
+  subtitle="Puedes leer a solas o compartir tu biblioteca con otra persona."
+/>
+@if (cargando()) {
+  <div role="status">
+    <span class="sr-only">Consultando el vínculo…</span>
+    <div class="grid" aria-hidden="true">
+      @for (bloque of [1, 2]; track bloque) {
+        <div class="card skeleton-card">
+          <span class="skeleton-shape skeleton-heading"></span>
+          <span class="skeleton-shape skeleton-line"></span>
+          <span class="skeleton-shape skeleton-line short"></span>
+          <span class="skeleton-shape skeleton-bottom"></span>
+        </div>
+      }
+    </div>
+  </div>
+}
+@if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+  <button
+    class="btn btn-secondary btn-small"
+    type="button"
+    [disabled]="ocupado()"
+    (click)="cargar()"
+  >
+    Consultar de nuevo
+  </button>
+}
+@if (!cargando() && pareja.vinculo() !== undefined) {
+  @if (pareja.vinculo(); as vinculo) {
+    <section class="card">
+      <h2>Tu pareja lectora</h2>
+      <p>
+        Vinculado con {{ vinculo.partner.name || 'otra persona' }} desde
+        {{ fecha(vinculo.startedAt) }}.
+      </p>
+    </section>
+    <div class="grid">
+      <section class="card">
+        <h2>Días compartidos</h2>
+        <p>Próximamente.</p>
+      </section>
+      <section class="card">
+        <h2>Celebraciones</h2>
+        <p>Próximamente.</p>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Celebraciones disfrutadas</h2>
+      <p>
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40">
+          <path
+            fill="var(--color-primary)"
+            d="M20 2c2 0 3 2 5 2s4-1 6 0 2 4 3 5 4 2 4 5-1 4 0 6 1 4 0 6-4 2-5 4-1 4-4 5-4-1-6 0-4 2-6 1-3-2-5-2-4 0-5-2-1-4-2-6-3-3-3-5 2-4 2-6 0-4 2-5 4-2 5-4 2-4 4-4 4 1 5 1z"
+          />
+          <path
+            d="m13 20 5 5 9-10"
+            fill="none"
+            stroke="var(--color-ink)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Próximamente.
+      </p>
+    </section>
+  } @else {
+    <div class="grid">
+      <section class="card">
+        <h2>Invita a tu pareja lectora</h2>
+        <p>Genera un código y compártelo con la persona que quieres vincular.</p>
+        <p>
+          Al aceptar la invitación, ambos podrán ver y editar los libros. Los estados, el archivo,
+          las sesiones y las notas son privados. Todavía no es posible desvincularse.
+        </p>
+        @if (invitacion()) {
+          <p>
+            Hay una invitación pendiente hasta {{ fecha(invitacion()!.expiresAt) }}. Generar otra
+            invalida el código anterior.
+          </p>
+        }
+        <button
+          type="button"
+          class="btn btn-primary btn-library"
+          [disabled]="ocupado()"
+          (click)="generar()"
+        >
+          {{ invitacion() ? 'Generar código nuevo' : 'Generar código de invitación' }}
+        </button>
+        @if (invitacion()) {
+          <button
+            type="button"
+            class="btn btn-secondary btn-small"
+            [disabled]="ocupado()"
+            (click)="confirmarCancelacion.set(true)"
+          >
+            Cancelar invitación
+          </button>
+        }
+      </section>
+      <section class="card">
+        <h2>¿Te invitaron?</h2>
+        <p>Escribe el código que te enviaron.</p>
+        <form (ngSubmit)="previsualizar()">
+          <label class="field-label" for="codigo">Código de invitación</label
+          ><input
+            id="codigo"
+            name="codigo"
+            class="field-input field-input-single"
+            [(ngModel)]="codigo"
+            (ngModelChange)="errorCodigo.set('')"
+            [attr.aria-invalid]="errorCodigo() ? 'true' : null"
+            [attr.aria-describedby]="errorCodigo() ? 'codigo-error' : null"
+            autocomplete="off"
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+          />
+          @if (errorCodigo()) {
+            <app-form-error id="codigo-error" variant="field" [message]="errorCodigo()" />
+          }
+          @if (errorFormulario()) {
+            <app-form-error [message]="errorFormulario()" />
+          }
+          <button
+            id="continuar"
+            type="submit"
+            class="btn btn-secondary btn-small"
+            [disabled]="ocupado() || incierto()"
+          >
+            Continuar
+          </button>
+        </form>
+      </section>
+    </div>
+    @if (codigoGenerado()) {
+      <section class="card">
+        <h2>Tu código de invitación</h2>
+        <p class="code">{{ codigoGenerado() }}</p>
+        <p>
+          El código permanece en esta pestaña. Otra pestaña o dispositivo no puede recuperarlo.
+          Caduca el {{ fecha(invitacion()!.expiresAt) }}.
+        </p>
+        @if (avisoStorage()) {
+          <p role="status">No se pudo guardar en esta pestaña; copia el código antes de salir.</p>
+        }
+        <button
+          type="button"
+          class="btn btn-secondary btn-small"
+          [disabled]="ocupado()"
+          (click)="copiar()"
+        >
+          Copiar código
+        </button>
+        @if (copiado()) {
+          <span role="status"> Código copiado.</span>
+        }
+      </section>
+    }
+    @if (invitante()) {
+      <section class="card">
+        <h2>Vincular con {{ invitante() }}</h2>
+        <p>
+          Ambos podrán ver y editar los libros. Los estados, el archivo, las sesiones y las notas
+          son privados. Todavía no es posible desvincularse.
+        </p>
+        <button
+          type="button"
+          class="btn btn-primary btn-library"
+          [disabled]="ocupado() || incierto()"
+          id="confirmar-vinculo"
+          (click)="aceptar()"
+        >
+          Confirmar vínculo</button
+        ><button
+          type="button"
+          class="btn btn-secondary btn-small"
+          [disabled]="ocupado()"
+          (click)="cancelarConfirmacion()"
+        >
+          Cancelar
+        </button>
+      </section>
+    }
+  }
+}
+@if (confirmarCancelacion()) {
+  <app-confirm-dialog
+    id="cancelar-invitacion"
+    titulo="¿Cancelar invitación?"
+    texto="El código dejará de funcionar."
+    textoConfirmar="Cancelar invitación"
+    textoCancelar="Volver"
+    [ocupado]="ocupado()"
+    [error]="errorCancelacion()"
+    (confirmar)="cancelar()"
+    (cancelar)="confirmarCancelacion.set(false)"
+  />
+}

@@ -14,6 +14,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { finalize, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
+import { ParejaService } from '../../core/pareja.service';
 import { BookCover } from '../../ui/book-cover/book-cover';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
@@ -27,6 +28,7 @@ type Filter = 'todos' | 'leyendo' | 'por_leer' | 'terminado' | 'otros';
   styleUrl: './biblioteca.css',
 })
 export class Biblioteca implements OnDestroy {
+  readonly pareja = inject(ParejaService);
   readonly registro = inject(RegistroLecturaService);
   private version = 0;
   private readonly api = inject(BooksService);
@@ -82,6 +84,10 @@ export class Biblioteca implements OnDestroy {
       ),
   );
   constructor() {
+    this.pareja
+      .consultar()
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({ error: () => undefined });
     effect(() => {
       const version = this.registro.ultimoRegistro();
       if (version !== this.version) {

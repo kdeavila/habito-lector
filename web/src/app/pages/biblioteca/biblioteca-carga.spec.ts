@@ -13,7 +13,32 @@ describe('Carga y menú de Biblioteca', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(`${API_URL}/api/links/current`).forEach((request) => {
+      if (!request.cancelled) request.flush({ link: null });
+    });
+    http.verify();
+  });
+  it('describe la visibilidad del libro según el vínculo conocido', () => {
+    const fixture = TestBed.createComponent(Biblioteca);
+    fixture.componentInstance.drawer.set(true);
+    fixture.detectChanges();
+    const texto = () => fixture.nativeElement.querySelector('.drawer-intro').textContent;
+    expect(texto()).toContain('parte de la biblioteca.');
+    fixture.componentInstance.pareja.vinculo.set(null);
+    fixture.detectChanges();
+    expect(texto()).toContain('biblioteca personal');
+    fixture.componentInstance.pareja.vinculo.set({
+      id: '1',
+      startedAt: '2026-01-01',
+      partner: { name: 'Ana' },
+    });
+    fixture.detectChanges();
+    expect(texto()).toContain('biblioteca compartida');
+    http.expectOne(`${API_URL}/api/books`).flush({ books: [] });
+    http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
+    fixture.destroy();
+  });
   it('muestra skeleton solo al inicio y conserva el estado vacío durante una recarga', () => {
     const fixture = TestBed.createComponent(Biblioteca);
     fixture.detectChanges();

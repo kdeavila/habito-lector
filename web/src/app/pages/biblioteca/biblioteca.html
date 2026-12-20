@@ -1,4 +1,19 @@
-<app-page-header title="Mi biblioteca" subtitle="Tus libros, tu estado y tu progreso de lectura.">
+<app-page-header
+  [title]="
+    pareja.vinculo() === undefined
+      ? 'Biblioteca'
+      : pareja.vinculo()
+        ? 'Nuestra biblioteca'
+        : 'Mi biblioteca'
+  "
+  [subtitle]="
+    pareja.vinculo() === undefined
+      ? 'Libros y lecturas.'
+      : pareja.vinculo()
+        ? 'Los libros son compartidos. Tu estado y tu progreso son privados.'
+        : 'Tus libros, tu estado y tu progreso de lectura.'
+  "
+>
   <button actions class="btn btn-primary btn-library" type="button" (click)="mostrarFormulario()">
     Agregar libro
   </button>
@@ -151,7 +166,15 @@
         <h2 id="book-form-title">{{ editando() ? 'Editar libro' : 'Agregar libro' }}</h2>
         <button type="button" class="close" aria-label="Cerrar" (click)="pedirCierre()">×</button>
       </div>
-      <p class="drawer-intro">Este libro formará parte de tu biblioteca personal.</p>
+      <p class="drawer-intro">
+        {{
+          pareja.vinculo() === undefined
+            ? 'Este libro formará parte de la biblioteca.'
+            : pareja.vinculo()
+              ? 'Este libro formará parte de la biblioteca compartida.'
+              : 'Este libro formará parte de tu biblioteca personal.'
+        }}
+      </p>
       <form (ngSubmit)="guardar()" novalidate>
         <div class="field">
           <label class="field-label" for="book-title">Título</label
