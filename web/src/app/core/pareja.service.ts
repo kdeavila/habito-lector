@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { API_URL } from './config';
 import { SessionService } from './session.service';
@@ -15,11 +15,40 @@ export interface Invitacion {
   expiresAt: string;
 }
 
+export function textosBiblioteca(vinculo: Vinculo | null | undefined) {
+  if (vinculo === undefined) {
+    return {
+      titulo: 'Biblioteca',
+      subtitulo: 'Libros y lecturas.',
+      estanteria: 'Estantería',
+      unidad: 'libros',
+      unidadSingular: 'libro',
+    };
+  }
+  return vinculo
+    ? {
+        titulo: 'Nuestra biblioteca',
+        subtitulo: 'Los libros de los dos, en un solo estante.',
+        estanteria: 'Nuestra estantería',
+        unidad: 'libros compartidos',
+        unidadSingular: 'libro compartido',
+      }
+    : {
+        titulo: 'Mi biblioteca',
+        subtitulo: 'Tus libros, en un solo estante.',
+        estanteria: 'Tu estantería',
+        unidad: 'libros',
+        unidadSingular: 'libro',
+      };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ParejaService {
   private readonly http = inject(HttpClient);
   private readonly sesion = inject(SessionService);
   readonly vinculo = signal<Vinculo | null | undefined>(undefined);
+  readonly textos = computed(() => textosBiblioteca(this.vinculo()));
+  readonly nombrePareja = computed(() => this.vinculo()?.partner.name?.trim() || 'Tu pareja');
   private usuarioId: string | undefined;
   constructor() {
     effect(() => {

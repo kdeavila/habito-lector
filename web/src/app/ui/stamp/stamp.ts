@@ -28,7 +28,7 @@ import { EstadoSello } from '../../pages/inicio/fechas';
       border-color: var(--color-primary);
       box-shadow:
         inset 0 0 0 4px #fff,
-        inset 0 0 0 5px #fa5d00;
+        inset 0 0 0 5px var(--color-primary);
       color: var(--color-ink);
     }
     .hoy {
@@ -36,7 +36,7 @@ import { EstadoSello } from '../../pages/inicio/fechas';
       color: var(--color-primary-text);
     }
     .futuro {
-      color: var(--color-faint);
+      color: var(--color-muted);
     }
   `,
 })

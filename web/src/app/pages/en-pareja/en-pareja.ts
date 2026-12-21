@@ -283,7 +283,10 @@ export class EnPareja implements OnDestroy {
                 x: rect ? (rect.left + rect.width / 2) / innerWidth : 0.5,
                 y: rect ? rect.top / innerHeight : 0.5,
               },
-              colors: ['#fa5d00', '#fee3b5', '#b84400'],
+              // Excepción visual aprobada para la invitación válida.
+              colors: ['--color-primary', '--color-mint', '--color-forest-deep'].map((token) =>
+                getComputedStyle(document.documentElement).getPropertyValue(token).trim(),
+              ),
               disableForReducedMotion: true,
             });
           }

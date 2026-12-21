@@ -49,3 +49,16 @@ export function rotuloMes(dias: DiaCalendario[]): string {
     return `${mes(primero)} ${primero.getUTCFullYear()}–${mes(ultimo)} ${ultimo.getUTCFullYear()}`;
   return `${mes(primero)}${primero.getUTCMonth() === ultimo.getUTCMonth() ? '' : '–' + mes(ultimo)} ${ultimo.getUTCFullYear()}`;
 }
+
+export function saludoBogota(ahora: Date): string {
+  const hora = Number(
+    new Intl.DateTimeFormat('es-CO', {
+      hour: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'America/Bogota',
+    }).format(ahora),
+  );
+  if (hora < 12) return 'Buenos días';
+  if (hora < 19) return 'Buenas tardes';
+  return 'Buenas noches';
+}

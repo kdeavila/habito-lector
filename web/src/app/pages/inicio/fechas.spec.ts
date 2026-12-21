@@ -1,4 +1,4 @@
-import { dosSemanas, hoyBogota, rotacionSello, rotuloMes } from './fechas';
+import { saludoBogota, dosSemanas, hoyBogota, rotacionSello, rotuloMes } from './fechas';
 
 describe('calendario de lectura', () => {
   it('comienza el lunes anterior y termina el domingo actual, incluso entre meses', () => {
@@ -28,4 +28,15 @@ describe('calendario de lectura', () => {
       expect(rotacionSello(dia)).toBeLessThanOrEqual(5);
     }
   });
+});
+
+it('cambia el saludo a mediodía y a las 19 en Bogotá', () => {
+  for (const [hora, texto] of [
+    ['16:59', 'Buenos días'],
+    ['17:00', 'Buenas tardes'],
+    ['23:59', 'Buenas tardes'],
+    ['00:00', 'Buenas noches'],
+  ]) {
+    expect(saludoBogota(new Date('2026-12-20T' + hora + ':00Z'))).toBe(texto);
+  }
 });

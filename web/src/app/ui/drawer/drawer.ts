@@ -1,6 +1,7 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FocusTrap } from '../modal/focus-trap';
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-drawer',
   imports: [FocusTrap],
   template: `<div class="overlay">
@@ -26,7 +27,7 @@ import { FocusTrap } from '../modal/focus-trap';
       position: absolute;
       inset: 0;
       z-index: 0;
-      background: rgb(29 30 28 / 0.32);
+      background: var(--color-scrim);
       animation: fade 150ms ease-out;
     }
     .drawer {
@@ -37,8 +38,9 @@ import { FocusTrap } from '../modal/focus-trap';
       bottom: 0;
       width: min(480px, 100%);
       overflow-y: auto;
-      background: var(--color-surface, #fff);
-      border-left: 1px solid var(--color-hairline);
+      background: var(--color-surface);
+      border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+      box-shadow: var(--shadow-drawer);
       animation: slide 200ms ease-out;
     }
     @keyframes fade {

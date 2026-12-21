@@ -23,7 +23,7 @@ h2 {
   height: 44px;
   border: 1px solid var(--color-border);
   border-radius: 50%;
-  font-size: var(--text-subheading);
+  font-size: var(--text-section);
   line-height: 1;
   cursor: pointer;
 }
@@ -100,7 +100,7 @@ h3 {
   cursor: pointer;
 }
 .book-list button:hover {
-  background: var(--color-selected);
+  background: var(--color-mint);
 }
 .book-list span {
   display: block;
@@ -115,34 +115,6 @@ fieldset {
 }
 legend {
   margin-bottom: 8px;
-}
-.date-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.date-options button {
-  min-height: 60px;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-control);
-  padding: 8px 4px;
-  cursor: pointer;
-}
-.date-options button.selected {
-  border: 2px solid var(--color-primary);
-  background: var(--color-selected);
-}
-.date-options strong,
-.date-options span {
-  display: block;
-}
-.date-options strong {
-  font-size: var(--text-ui);
-  font-weight: 600;
-}
-.date-options span {
-  color: var(--color-muted);
-  font-size: var(--text-caption);
 }
 .details {
   border: 1px solid var(--color-control-border);

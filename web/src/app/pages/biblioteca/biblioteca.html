@@ -1,36 +1,19 @@
-<app-page-header
-  [title]="
-    pareja.vinculo() === undefined
-      ? 'Biblioteca'
-      : pareja.vinculo()
-        ? 'Nuestra biblioteca'
-        : 'Mi biblioteca'
-  "
-  [subtitle]="
-    pareja.vinculo() === undefined
-      ? 'Libros y lecturas.'
-      : pareja.vinculo()
-        ? 'Los libros son compartidos. Tu estado y tu progreso son privados.'
-        : 'Tus libros, tu estado y tu progreso de lectura.'
-  "
->
-  <button actions class="btn btn-primary btn-library" type="button" (click)="mostrarFormulario()">
-    Agregar libro
-  </button>
-</app-page-header>
+@if (archivados()) {
+  <button type="button" class="btn-link back-link" (click)="cambiarVista()">
+    ← Volver a la biblioteca</button
+  ><app-page-header
+    title="Libros archivados"
+    subtitle="No aparecen en tu biblioteca, pero conservan todo su historial. Restáuralos cuando quieras."
+  />
+} @else {
+  <app-page-header [title]="pareja.textos().titulo" [subtitle]="pareja.textos().subtitulo"
+    ><button actions type="button" class="btn btn-primary" (click)="mostrarFormulario()">
+      Agregar libro
+    </button></app-page-header
+  >
+}
 <div class="toolbar">
-  <div class="filters" aria-label="Filtrar por mi estado">
-    @for (item of filtros; track item.id) {
-      <button
-        type="button"
-        [class.selected]="filtro() === item.id"
-        [attr.aria-pressed]="filtro() === item.id"
-        (click)="filtro.set(item.id)"
-      >
-        {{ item.label }}
-      </button>
-    }
-  </div>
+  <app-filter-pills [options]="filtros" [value]="filtro()" (choose)="filtro.set($event)" />
   <label class="search"
     ><svg
       aria-hidden="true"
@@ -51,9 +34,7 @@
       (ngModelChange)="buscar($event)"
   /></label>
 </div>
-<button class="archive-toggle" type="button" (click)="cambiarVista()">
-  {{ archivados() ? 'Ver libros activos' : 'Ver libros archivados' }}
-</button>
+
 @if (errorAccion() && !confirmarArchivo()) {
   <app-form-error [message]="errorAccion()" />
 }
@@ -81,7 +62,7 @@
   <div class="empty">
     @if (!archivados() && !busqueda() && filtro() === 'todos' && !libros().length) {
       <p>Aún no hay libros. Agrega el primero.</p>
-      <button class="btn btn-primary btn-library" type="button" (click)="mostrarFormulario()">
+      <button class="btn btn-secondary" type="button" (click)="mostrarFormulario()">
         Agregar libro
       </button>
     } @else {
@@ -91,31 +72,23 @@
 } @else {
   <div class="grid" [attr.aria-busy]="cargando()">
     @for (book of visibles(); track book.id) {
-      <article class="book-card">
-        <div class="cover">
-          <app-book-cover
-            [titulo]="book.title"
-            [autor]="book.author"
-            [url]="book.coverUrl"
-            [catalogo]="true"
-          />
-          <div class="book-actions" tabindex="-1" (keydown)="menuKey($event)">
-            <button
-              type="button"
-              class="dots"
-              [attr.data-book-menu]="book.id"
-              [attr.aria-label]="'Más acciones para ' + book.title"
-              aria-haspopup="true"
-              [attr.aria-expanded]="menu() === book.id"
-              (click)="abrirMenu(book)"
-            >
-              ⋯
-            </button>
-            @if (menu() === book.id) {
-              <div class="book-menu">
-                @if (archivados()) {
-                  <button type="button" (click)="restaurar(book)">Restaurar</button>
-                } @else {
+      <app-book-card [book]="book" [archivado]="archivados()" [label]="labels[book.reading.status]">
+        <div menu>
+          @if (!archivados()) {
+            <div class="book-actions" tabindex="-1" (keydown)="menuKey($event)">
+              <button
+                type="button"
+                class="dots"
+                [attr.data-book-menu]="book.id"
+                [attr.aria-label]="'Más acciones para ' + book.title"
+                aria-haspopup="true"
+                [attr.aria-expanded]="menu() === book.id"
+                (click)="abrirMenu(book)"
+              >
+                ⋯
+              </button>
+              @if (menu() === book.id) {
+                <div class="book-menu">
                   <button type="button" (click)="mostrarFormulario(book)">Editar libro</button>
                   @if (acciones(book.reading.status).length) {
                     <span class="menu-divider" aria-hidden="true"></span
@@ -128,24 +101,16 @@
                   }
                   <span class="menu-divider" aria-hidden="true"></span
                   ><button type="button" (click)="pedirArchivo(book)">Archivar</button>
-                }
-              </div>
-            }
-          </div>
-        </div>
-        <h2>{{ book.title }}</h2>
-        <p class="author">{{ book.author }}</p>
-        <div class="meta">
-          <span class="status" [class.reading]="book.reading.status === 'leyendo'">
-            @if (book.reading.status === 'terminado') {
-              <span aria-hidden="true">✓ </span>
-            }
-            {{ labels[book.reading.status] }}</span
-          >
-          @if (book.reading.currentPage !== null) {
-            <span class="page">Página {{ book.reading.currentPage }}</span>
+                </div>
+              }
+            </div>
           }
         </div>
+        @if (archivados()) {
+          <button class="btn btn-secondary btn-sm" type="button" (click)="restaurar(book)">
+            Restaurar
+          </button>
+        }
         @if (!archivados() && book.reading.status === 'leyendo') {
           <button
             type="button"
@@ -155,9 +120,19 @@
             Registrar lectura
           </button>
         }
-      </article>
+      </app-book-card>
+    }
+    @if (!archivados()) {
+      <button class="add-tile" type="button" (click)="mostrarFormulario()">
+        <span aria-hidden="true">＋</span>Agregar un libro
+      </button>
     }
   </div>
+}
+@if (!archivados()) {
+  <button type="button" class="btn-link archive-toggle" (click)="cambiarVista()">
+    Ver libros archivados
+  </button>
 }
 @if (drawer()) {
   <app-drawer tituloId="book-form-title" (cerrar)="pedirCierre()"

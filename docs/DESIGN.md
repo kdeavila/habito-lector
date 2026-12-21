@@ -1,132 +1,211 @@
-# Hábito Lector — Diseño (dirección aprobada)
+# Hábito Lector — Diseño (renovación «Claro y bosque»)
 
-Estado: dirección visual aprobada por el propietario sobre una maqueta (canvas) de Inicio, Registrar lectura y Lectura registrada. Sustituye al `DESIGN.md` anterior. Referencia de origen: Getharvest (Refero), adaptada. Si algo de aquí contradice a `REGLAS.md`, manda `REGLAS.md`. Esta dirección reemplaza lo que `CONTEXT.md` decía sobre "verde bosque" y barra lateral en tonos verdes: ahora es crema + naranja, con barra lateral.
+Estado: dirección aprobada por el propietario sobre bocetos de alta fidelidad. Sustituye por completo al `DESIGN.md` anterior (crema y naranja). Si algo choca con `REGLAS.md`, manda `REGLAS.md`.
 
-## 1. Idea de diseño
+**Jerarquía de fuentes.** Este documento manda sobre las imágenes de `imagenes/` en tokens, contraste, estados, textos y comportamiento. Las imágenes mandan en composición, proporciones y jerarquía visual. Los bocetos usan datos de ejemplo (nombres, cifras, libros): no se copian. Hay desviaciones deliberadas respecto de las imágenes, marcadas en §11.
 
-La lectura ocurre fuera de la pantalla; la app es el momento breve de contarla. Cada día lector es un **sello** en una **tarjeta de lectura**, como las fechas selladas de una tarjeta de préstamo de biblioteca. Esa es la firma visual: el libro y los sellos son los protagonistas; lo demás es discreto.
+## 1. Idea
 
-Tono: cálido, tranquilo, sin urgencia ni culpa. Un solo botón primario por pantalla.
+Un espacio de calma para leer: mucho blanco, un verde bosque como protagonista y una gama alegre de colores que **solo viven en los libros, las etiquetas y los paneles tintados**. La biblioteca se siente como un estante vivo, no como un panel de control. Sin urgencia, sin culpa, sin KPIs. El movimiento es suave y siempre opcional.
 
-## 2. Tokens (Tailwind v4, `@theme`; conserva los nombres existentes)
+## 2. Modelo de producto que afecta a la interfaz
+
+Decisiones del propietario. Esta tarea es de diseño, pero los textos dependen de ellas.
+
+- Cada persona tiene su espacio **privado**: libros, estado, progreso, sesiones y notas.
+- Al **vincularse** dos personas, sus bibliotecas se **unen**; los libros repetidos se superponen en uno. Si se desvinculan, cada una conserva su biblioteca con su progreso.
+- **Archivar es individual**: quien archiva deja de ver el libro; la otra persona lo sigue viendo igual.
+- La metadata de un libro (título, autor, portada, total de páginas) **la ve la otra persona** cuando está vinculada, incluso si la editó quien no lo añadió.
+- La interfaz necesita saber dos cosas: `vinculado` (booleano) y `nombrePareja`. Hasta que el vínculo exista en la API, `vinculado` vale siempre `false` y los textos de pareja no se muestran. Centraliza esa decisión en un único lugar.
+
+Textos que cambian según el estado:
+
+| Lugar | Sin vínculo | Con vínculo |
+|---|---|---|
+| Título de Biblioteca | «Mi biblioteca» | «Nuestra biblioteca» |
+| Subtítulo de Biblioteca | «Tus libros, en un solo estante.» | «Los libros de los dos, en un solo estante.» |
+| Sección de Inicio | «Tu estantería» · «N libros» | «Nuestra estantería» · «N libros compartidos» |
+| Panel Agregar libro, subtítulo | «Se añadirá a tu biblioteca.» | «{Nombre} también lo verá.» |
+| Panel Editar libro, aviso | (sin aviso) | «{Nombre} verá los cambios de título, autor y portada.» |
+| Diálogo Archivar, texto | ««{título}» dejará de aparecer en tu biblioteca. No se pierde nada: conserva tu historial y puedes restaurarlo cuando quieras.» | lo mismo, más «{Nombre} lo seguirá viendo igual.» |
+
+Siempre, sin importar el vínculo, en Agregar y Editar libro: «Tu estado, tu progreso y tus notas sobre este libro son solo tuyos.»
+
+## 3. Tokens (Tailwind v4, `@theme`)
+
+Mantén los **nombres** de los tokens existentes cuando el significado sea el mismo, para no reescribir clases; cambia los valores. Añade los nuevos.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `canvas` | #FFF8F1 | Fondo de página |
-| `surface` | #FFFFFF | Tarjetas, panel |
-| `ink` | #1D1E1C | Texto principal |
-| `muted` | #615F5C | Texto secundario |
-| `faint` | #777571 | Días futuros y metadatos (≥4,5:1 sobre blanco) |
-| `primary` | #FA5D00 | Botón primario, sellos, marcapáginas |
-| `primary-hover` | #E05400 | Hover del primario |
-| `on-primary` | #1D1E1C | Texto sobre `primary` (el blanco da ~3,2:1 y NO se usa) |
-| `primary-text` | #B84400 | Naranja oscuro para texto pequeño, enlaces y eyebrows (~5:1 sobre crema) |
-| `glow` | #FEE3B5 | Píldora del ítem de navegación activo |
-| `selected` | #FFF3E3 | Fondo de opción seleccionada (junto a borde `primary` 2 px) |
-| `hairline` | #EADFD2 | Bordes de barra lateral y panel |
-| `card-border` | #EFE4D6 | Borde de tarjetas |
-| `border` | #D9D9D9 | Divisores y contornos suaves |
-| `control-border` | #8E8B87 | Contorno de inputs y botones secundarios |
-| `danger` | #A33333 | Solo errores y acciones destructivas |
+| `canvas` | #FFFFFF | Fondo de página (el blanco es el protagonista) |
+| `surface` | #FFFFFF | Paneles, diálogos, campos |
+| `sage` | #F5F8F3 | Barra lateral y cajas suaves (detalles plegables) |
+| `ink` | #1B2420 | Texto principal |
+| `ink-soft` | #33423A | Texto de apoyo fuerte, etiquetas de campo |
+| `muted` | #5C6B63 | Texto secundario. Es el gris más claro permitido para texto |
+| `primary` | #1E5B43 | Botón primario, enlaces, foco, estados activos |
+| `primary-hover` | #174A36 | Hover del primario |
+| `on-primary` | #FFFFFF | Texto sobre `primary` |
+| `primary-text` | #1E5B43 | Enlaces y eyebrows (mismo valor que `primary`; conserva el nombre) |
+| `forest-deep` | #14402F | Texto sobre menta, cifras grandes |
+| `mint` | #E6F2EA | Ítem de navegación activo, opción seleccionada, panel tintado |
+| `butter` / `butter-ink` | #FFF3CF / #6B4E00 | Panel y chip mantequilla |
+| `sky` / `sky-ink` | #E1EEFA / #1F4E7A | Panel y chip cielo |
+| `lilac` / `lilac-ink` | #ECE8FA / #44347F | Chip lila |
+| `blush` / `blush-ink` | #FDE4EA / #8A2A47 | Avatar, icono de diálogo rosa |
+| `hairline` | #E6ECE6 | Divisores suaves y bordes de barra lateral |
+| `border` | #D3DDD6 | Bordes decorativos (botones circulares, píldoras de filtro) |
+| `control-border` | #7F9087 | **Contorno de inputs y opciones seleccionables** (3,3:1; ver §11) |
+| `danger` | #B3392F | Error y acción destructiva |
 
-Portada placeholder (contenido, no paleta de interfaz): fondo #2F4A3A, lomo #243B2E, filete #E8B06A, texto #FFF8F1 / #F4E9D6.
+Migración de nombres antiguos: `canvas` #FFF8F1→#FFFFFF · `primary` #FA5D00→#1E5B43 · `on-primary` #1D1E1C→#FFFFFF · `primary-text` #B84400→#1E5B43 · `glow` y `selected`→`mint` · `hairline` #EADFD2→#E6ECE6 · `card-border`→se elimina (las tarjetas planas no llevan borde) · `border` #D9D9D9→#D3DDD6 · `control-border` #8E8B87→#7F9087 · `ink` #1D1E1C→#1B2420 · `muted` #615F5C→#5C6B63 · `danger` #A33333→#B3392F · `shadow-card` y `shadow-button`→se eliminan.
 
 ```css
 @import "tailwindcss";
 @theme {
-  --color-canvas:#fff8f1; --color-surface:#fff; --color-ink:#1d1e1c;
-  --color-muted:#615f5c; --color-faint:#777571;
-  --color-primary:#fa5d00; --color-primary-hover:#e05400;
-  --color-on-primary:#1d1e1c; --color-primary-text:#b84400;
-  --color-glow:#fee3b5; --color-selected:#fff3e3;
-  --color-hairline:#eadfd2; --color-card-border:#efe4d6;
-  --color-border:#d9d9d9; --color-control-border:#8e8b87; --color-danger:#a33333;
-  --font-sans:"Inter",ui-sans-serif,system-ui,sans-serif;
-  --font-serif:"Lora",Georgia,serif;
-  --radius-control:16px; --radius-panel:20px; --radius-nav:12px;
-  --shadow-card:0 2px 12px rgb(88 65 42 / .08);
-  --shadow-book:0 14px 28px -10px rgb(40 28 16 / .45), 0 2px 4px rgb(0 0 0 / .2);
-  --shadow-button:0 1px 4px rgb(0 0 0 / .2);
+  --color-canvas:#fff; --color-surface:#fff; --color-sage:#f5f8f3;
+  --color-ink:#1b2420; --color-ink-soft:#33423a; --color-muted:#5c6b63;
+  --color-primary:#1e5b43; --color-primary-hover:#174a36; --color-on-primary:#fff;
+  --color-primary-text:#1e5b43; --color-forest-deep:#14402f; --color-mint:#e6f2ea;
+  --color-butter:#fff3cf; --color-butter-ink:#6b4e00;
+  --color-sky:#e1eefa; --color-sky-ink:#1f4e7a;
+  --color-lilac:#ece8fa; --color-lilac-ink:#44347f;
+  --color-blush:#fde4ea; --color-blush-ink:#8a2a47;
+  --color-hairline:#e6ece6; --color-border:#d3ddd6; --color-control-border:#7f9087;
+  --color-danger:#b3392f;
+  --font-sans:"Figtree",ui-sans-serif,system-ui,sans-serif;
+  --font-serif:"Fraunces",Georgia,serif;
+  --radius-control:16px; --radius-card:20px; --radius-panel:28px; --radius-pill:999px;
+  --shadow-cover:0 14px 26px -12px rgb(20 40 30 / .45), 0 2px 4px rgb(20 40 30 / .15);
+  --shadow-drawer:-16px 0 48px -12px rgb(20 40 30 / .28);
+  --shadow-dialog:0 24px 60px -16px rgb(20 40 30 / .4);
 }
 ```
 
-**Sombras: neutras y cálidas (marrón). Nunca naranja ni doradas.** Fuentes alojadas localmente con `@fontsource` (Inter 400/500/600, Lora 400/500), sin peticiones externas.
+Velo (scrim) de paneles y diálogos: `rgb(20 36 28 / .42)`.
 
-## 3. Tipografía
+## 4. Tipografía
 
-- Inter para interfaz y cuerpo, `letter-spacing: .015em`.
-- Lora (`letter-spacing: 0`) solo para momentos editoriales: saludo, títulos de panel y tarjeta, números grandes, título en la portada.
-- Escala: saludo 54 px/1,12 · panel 28 · tarjeta 24 · números grandes 60 · texto de apoyo 18/1,5 · interfaz 15–16 · auxiliar 13–14. Nada de texto funcional bajo 13 px.
-- Eyebrow: 13 px, mayúsculas, 600, `primary-text`. Etiqueta de grupo en navegación: 13 px, mayúsculas, 600, `muted`, tracking .08em.
+**Fraunces** (variable, pesos 400 y 600, con eje `opsz`) para títulos y cifras. **Figtree** (400, 500, 600) para interfaz y cuerpo. Ambas de licencia abierta; alójalas **localmente** con `@fontsource` o `@fontsource-variable` (verifica los nombres de paquete disponibles), sin peticiones externas ni CDN. `letter-spacing: -.01em` en Fraunces.
 
-## 4. Forma
+Escala de tamaños, como tokens `--text-*` en `@theme` (ningún `font-size` en px suelto en los CSS de componentes):
 
-Radios: botones, inputs y opciones 16 · tarjetas y paneles 20 · ítems de navegación 12 · sellos y avatares circulares. Foco visible en todo: contorno 2 px `primary`, offset 4 px. Objetivos táctiles ≥44 px.
+| Token | px / interlineado | Uso |
+|---|---|---|
+| `display` | 58 / 1.06 | Saludo de Inicio |
+| `title` | 52 / 1.08 | Título de pantalla (H1) |
+| `title-sm` | 48 / 1.08 | Título largo (p. ej. «Keyner y Camila») |
+| `heading` | 34 / 1.1 | Título del libro actual, paneles tintados, sello |
+| `panel` | 32 / 1.1 | Título de panel lateral |
+| `section` | 26 / 1.15 | Título de sección y de diálogo |
+| `card` | 18 / 1.2 | Título de libro y de sesión en listas |
+| `numeral` / `numeral-xl` | 64 / 104 | Cifras grandes (días lectores / compartidos) |
+| `lead` | 18–19 / 1.5 | Texto bajo el título |
+| `body` | 16 / 1.5 | Cuerpo |
+| `ui` | 15 | Controles, botones, ítems |
+| `small` | 14 | Ayudas, metadatos |
+| `caption` | 13 | Eyebrow, etiquetas, chips |
 
-## 5. Estructura (PC)
+**Eyebrow:** 13 px, mayúsculas, 600, `tracking .12em`, color `primary-text`. El mínimo absoluto de cualquier texto es 12 px («+N» de los puntitos). Serif solo en: H1, saludo, títulos de paneles, diálogos y tarjetas, y cifras. Nada de serif en botones, etiquetas o campos.
 
-- **Barra lateral fija, 248 px**, fondo `canvas`, borde derecho `hairline`. Arriba: icono de libro (`primary-text`) + "Hábito Lector" en Lora 21. Grupos: **Mi espacio** (Inicio, Biblioteca, Mi actividad, Logros) y **Nuestro espacio** (En pareja, Duelos). "Club de lectura" se añade a este grupo cuando exista. Abajo, tras un divisor: Configuración y un botón con avatar de iniciales + nombre que abre un menú con "Cerrar sesión".
-- Ítem de navegación: icono de línea 20 px (trazo 1,8, SVG inline) + texto 15/500; activo = fondo `glow`, sin barras laterales de color; hover = ink al 5 %.
-- **Contenido:** centrado, `max-width` 1000 px, padding 56 px (32 px bajo 1100 px de ancho), separación vertical 48 px. Sin scroll horizontal hasta 800 px.
+## 5. Forma, sombra y espacio
 
-## 6. Inicio
+- **Radios:** botones primarios y secundarios, chips y filtros en píldora (`pill`); campos y opciones 16–18; tarjetas 20; paneles tintados, drawer y diálogos 28 (el drawer solo en sus esquinas izquierdas); portadas 3 12 12 3; avatares y sellos circulares.
+- **Sombras:** solo tres (`cover`, `drawer`, `dialog`). Todo lo demás es plano, sin bordes ni sombras. Sin degradados decorativos.
+- **Espacio:** base 4 px. Valores habituales: 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 56, 72. Padding de página 56×72; separación entre bloques 40; rejillas 24–56.
+- **Foco visible:** contorno 2 px `primary`, offset 4 px, en todo lo interactivo. En campos, además, borde `primary` y halo `mint` de 4 px.
 
-Dos bloques, en este orden. Sin tarjetas de KPIs.
+## 6. Layout (PC)
 
-1. **Hero** (rejilla 1,2fr / 1fr, gap 48):
-   - Izquierda: eyebrow con la fecha ("Viernes 11 de diciembre", `America/Bogota`), saludo en Lora ("Hola, {nombre}." + "Tu libro te espera."), una línea de apoyo, botón primario **Registrar lectura** y enlace "Cambiar libro" (`primary-text`, subrayado).
-   - Derecha: el **libro** (250×356, rotado −3°, radio 6 14 14 6, `shadow-book`) con marcapáginas naranja (22×74, muesca en V) asomando por abajo.
-   - Portada real si hay URL: misma caja, `object-fit: cover`. Sin URL: portada tipográfica (autor en mayúsculas pequeñas, título en Lora 32, filete dorado). No inventar edición ni datos.
-   - Si se conoce la posición: línea muted "Vas en la página N". Si no, omitirla. Nunca porcentaje sin total de páginas.
-2. **Tarjeta de lectura** (`surface`, borde `card-border`, radio 20, `shadow-card`, padding 32; rejilla 1,5fr / 1fr, gap 48):
-   - Izquierda: título "Tu tarjeta de lectura" (Lora 24) y mes; rejilla de 7 columnas (L M X J V S D, lunes primero) con las **dos semanas más recientes** (la actual y la anterior), `America/Bogota`. Leyenda debajo.
-   - Derecha: número grande de **días lectores** (Lora 60) con "días lectores. Tus días acumulados siguen aquí." y, solo si hay pareja vinculada, **días compartidos** con el mismo formato. Todos los números vienen de la API, nunca fijos.
+- **Barra lateral** de 232 px, fondo `sage`, sin borde. Arriba: icono de libro + «Hábito Lector» (Fraunces 22/600, `forest-deep`). Grupos «Mi espacio» (Inicio, Biblioteca, Mi actividad, Logros) y «Nuestro espacio» (En pareja, Duelos). Abajo: Configuración y el usuario (avatar de iniciales + nombre). Ítem: icono 20 px + texto 15/500, padding 11×16, radio 14; hover `rgb(27 36 32 / .06)`; **activo = fondo `mint` + texto `forest-deep` 600**, sin barras laterales.
+- **Contenido:** `max-width` 1160 px centrado, padding 56×72 (32 px bajo 1100 px).
+- **Rejilla de libros:** `repeat(N, minmax(0, 1fr))`, gap 44×28; N = 5 desde 1280 px, 4 desde 1024, 3 desde 800, 2 por debajo. Las portadas son **fluidas** (`aspect-ratio: 2/3`, ancho 100 %); nunca ancho fijo.
+- Inicio: el hero (libro + panel de semana) pasa a una columna bajo 1000 px. Sin scroll horizontal hasta 800 px.
 
-Textos de apoyo (propuestos, reversibles): sin registro hoy → "Tu libro te espera."; ya registrado hoy → "Hoy ya dejaste tu sello."; sin libro en "Leyendo" → "Elige tu primer libro." con botón a Biblioteca. Nunca: "Fallaste", "Tu pareja rompió la racha", "Debes recuperar páginas".
+## 7. Movimiento
 
-### Sellos (estado de cada día)
+Sutil y siempre opcional. Define en estilos globales: `rise` (entrada: opacidad 0→1 y subida 14 px, .7 s `cubic-bezier(.2,.7,.2,1)`, escalonada con `--i` × 80 ms), `pop` (escala .6→1.08→1, .5 s, retraso `--i` × 60 ms + 300 ms) y `lift` (al pasar el cursor, `translateY(-6px) rotate(-1deg)`, .3 s). Se aplican solo a los bloques de primer nivel de una vista **al entrar en ella**, no cada vez que cambian los datos. Todo se anula con `@media (prefers-reduced-motion: reduce)`. Ningún elemento debe empezar oculto en su propio estilo: el estado inicial vive solo en los `@keyframes`. Sin confeti, sonidos ni cuentas atrás.
 
-Celda circular de 48 px, texto 15/600.
+## 8. Catálogo de componentes
 
-| Estado | Aspecto |
+Medición sobre las 11 pantallas renovadas (usos en N de 11 pantallas). Prioridad = construir primero lo que más se repite. Política: **piezas con estructura o comportamiento → componente Angular standalone; piezas de solo estilo (botón, campo) → clases compartidas en `@layer components`**; los elementos nativos (`<button>`, `<input>`) no se envuelven.
+
+| # | Pieza | Forma | Variantes y entradas | Medido |
+|---|---|---|---|---|
+| 1 | Título serif y **eyebrow** | `PageHeader` + clase `.eyebrow` | `title`, `subtitle`, ranura `actions` con `actionsAlign: 'start'\|'end'`; tamaños `title`/`title-sm` | 11 de 11 |
+| 2 | **Botón primario** | clase `.btn .btn-primary` | tamaño `md` (15 px/padding 15×28) y `sm` (14/8×18); `.btn-block`; hover: `primary-hover` + `translateY(-1px)`; `disabled` | 9 de 11 |
+| 3 | **Enlace-botón** | clase `.btn-link` | color `primary-text`, subrayado offset 4; variante neutra y variante `danger` | 7 de 11 |
+| 4 | **Botón secundario** | clase `.btn-secondary` | pastilla blanca, borde 1.5 `primary`, texto `forest-deep` | 6 de 11 |
+| 5 | **Panel tintado** | `TintPanel` | `tone`: mint, butter, sky; radio 28, padding 30–32 | 6 de 11 |
+| 6 | **Chip** | `Chip` | `tone`: mint, sky, butter, lilac, blush, neutral, white; ranura de icono (check, punto) | 5 de 11 |
+| 7 | **Portada** | `BookCover` (existe; rehacer) | fluida o `widthPx`; `variant`: full, mini (sin texto); paleta por hash; URL real; hueco para SVG | 5 de 11 |
+| 8 | **Navegación** y **avatar** | `NavItem`, `Avatar` | avatar: iniciales (primer nombre + último apellido, ignorando «de/del/la»), `tone` pastel, apilado de dos | 5 de 11 |
+| 9 | **Botón circular 44 px** | clase `.btn-icon` | cerrar, mes anterior/siguiente; `aria-label` obligatorio | 5 de 11 |
+| 10 | **Marca de día** (sello) | `DayMark` (reemplaza `ui/stamp`) | `variant`: `week` (44), `calendar` (48 + puntitos), `big` (sello 196), `progress` (30); `state`: read, none, today, future | 4 de 11, 60 usos |
+| 11 | **Opciones tipo tarjeta** | `OptionCards` | Hoy/Ayer/Anteayer, `aria-pressed`, alto ≥64, seleccionada = borde `primary` 2 + fondo `mint` | 2 de 11 |
+| 12 | **Fila con divisor** | `ListRow` | título, meta, ranura derecha (chip y acciones) | 2 de 11 |
+| 13 | **Campo** | clases `.field .field-label .field-input .field-help .field-error` + `FormError` | etiqueta 14/600 `ink-soft`; input 52 px radio 16 borde `control-border`; `aria-invalid` con borde `danger` | 3 pantallas |
+| 14 | **Panel lateral y diálogo** | `Drawer`, `ConfirmDialog` (existen; restilar) | diálogo `tone`: neutral (lila), caution (mantequilla), destructive (rosa + botón `danger`); ranura de icono | 3 de 11 |
+| 15 | **Cifra** | `StatBlock` | número (Fraunces `numeral`) + etiqueta; `tone` para paneles tintados | Inicio, Actividad, Pareja |
+| 16 | **Píldoras de filtro** | `FilterPills` | seleccionada = relleno `primary` y texto blanco; resto blanco con punto de color | Biblioteca |
+| 17 | **Tarjeta de libro** | `BookCard` | portada + título + autor + chip de estado + posición + acción; modo «archivado» (portada desaturada .55, botón Restaurar) | Biblioteca, Archivados |
+| 18 | **Estantería** | `Shelf` + `BookSpine` | solo en Inicio: no se comparte | Inicio |
+
+## 9. Pantallas
+
+**Inicio.** Encabezado: eyebrow con la fecha (`America/Bogota`, primera letra mayúscula), saludo «Buenas tardes, {primer nombre}.» (según la hora de Bogotá: «Buenos días» hasta las 11:59, «Buenas tardes» hasta las 18:59, «Buenas noches» después), línea de apoyo «Una página basta. El resto lo cuentas aquí.» Hero en dos columnas (1.15fr/1fr): izquierda, portada de 196 px que sube al pasar el cursor, «Lectura actual», título en Fraunces 34, autor, «Vas en la página N.» solo si la API da la posición, botón **Registrar lectura** y enlace «Cambiar libro»; derecha, `TintPanel mint` «Tu semana»: siete marcas `week` (L M X J V S D, lunes primero), cifra de **días lectores** («Tus días acumulados siguen aquí.») y, si hay vínculo, un chip butter «N días compartidos». Debajo, **estantería**: `Shelf` con hasta 9 lomos de **altura uniforme** (200 px) y grosor variable (36–52); el libro actual sale 16 px; repisa de 10 px #E8E1D4; enlace «Ver biblioteca».
+- Marca `week`: leído = círculo `primary` con número blanco; hoy sin registro = borde discontinuo 2 px `primary`; sin registro = fondo blanco, número `muted`; futuro = solo número `muted`.
+- Estados: ya registraste hoy → segunda línea «Hoy ya dejaste tu sello.»; sin libro en «Leyendo» → «Elige tu próxima lectura.» + botón a Biblioteca; sin libros → «Elige tu primer libro.»; carga discreta; error con «Reintentar».
+
+**Biblioteca.** H1 (§2), botón **Agregar libro**. Filtros por mi estado: Todos (seleccionado), Leyendo (punto `primary`), Por leer (punto #5B9BD5), Terminados (#E3B23C), En pausa (#9B8AD6); buscador en píldora «Buscar título o autor». Rejilla de `BookCard` (más una casilla punteada «Agregar un libro» al final). Chips de estado: Leyendo→mint, Por leer→sky, Terminado→butter con check, En pausa→lilac. En «Leyendo» aparece «Página N» y el enlace «Registrar lectura». Enlace final «Ver libros archivados». Menú «⋯» de cada libro (Editar libro, Cambiar mi estado con solo las transiciones válidas, Archivar), accesible por teclado.
+
+**Libros archivados.** Vista aparte que **reemplaza** la rejilla (no se añade debajo): enlace «← Volver a la biblioteca», H1 «Libros archivados», texto «No aparecen en tu biblioteca, pero conservan todo su historial. Restáuralos cuando quieras.», tarjetas con chip «Archivado» y botón secundario **Restaurar**.
+
+**Mi actividad.** H1 + texto «Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay registro.»; a la derecha la cifra de días lectores (`actionsAlign: 'start'`). Dos columnas (1.25fr/1fr, gap 56): calendario mensual sobre blanco (navegación con `.btn-icon`, mes en Fraunces 28, marcas `calendar` de 48 px) y a la derecha un `TintPanel mint` con el día seleccionado: sesiones con portada mini, libro, detalles, «Solo tú:» + comentario, **Editar** y «Eliminar». Cada día leído es **siempre un círculo `primary`**; debajo lleva **puntitos de color** (6 px), uno por libro, **máximo tres y un «+N»**; el color es decorativo y nunca el único indicador. Los colores de los puntitos son los del fondo de la portada de cada libro. Día seleccionado: anillo `primary` de 2 px con separación de 3. Leyenda en una sola frase.
+
+**En pareja** (por ahora solo restilar el marcador de posición; el diseño de las imágenes se construye cuando exista el vínculo en la API): H1 «Keyner y Camila» con avatares apilados; panel mantequilla de **días compartidos** (`numeral-xl`) y suma de ambos; panel cielo de la **celebración en curso** con 15 marcas `progress`; listas de propuestas y celebraciones disfrutadas con `ListRow`. Nunca se muestra qué lee la otra persona ahora: el estado de lectura es privado.
+
+**Panel Registrar lectura** (drawer de 480 px, esquinas izquierdas de 28, `shadow-drawer`, velo detrás; modal con foco atrapado, Esc y clic en el velo cierran, el foco vuelve al origen). Título «Registrar lectura» (`panel`), apoyo «Cuéntalo en unos segundos y vuelve a tu libro.»; fila del libro con portada mini y «Cambiar»; «¿Cuándo leíste?» con `OptionCards` (fechas en Bogotá, ventana hoy/ayer/anteayer); caja `sage` plegable «Añadir detalles» (páginas, última página, minutos, comentario con «Solo tú puedes verlo.»); al pie «Al confirmar, indicas que leíste al menos una página.», botón **Confirmar lectura** a todo el ancho y «Cancelar». Errores y validación como hasta ahora: sobre el botón, sin perder datos.
+
+**Lectura registrada** (sustituye el contenido del drawer tras guardar): sello `big` de 196 px (círculo `primary` de 168, aro exterior de 2 px #BFDCCB, número en Fraunces 68, mes abreviado en mayúsculas 13 px #BFE3CE, rotado −6°) con seis puntos decorativos de colores alrededor (que hacen `pop`); título «Lectura registrada para {hoy|ayer|anteayer}»; «Tu tarjeta suma un día más. Ya llevas {N} días lectores.», o «Esa sesión quedó guardada. Tu día ya estaba sellado.» si el día ya contaba; botón «Volver a Inicio» o «Volver a Biblioteca» según el origen.
+
+**Agregar libro / Editar libro** (drawer): subtítulo y avisos según §2; caja `mint` con ojo y «Tu estado, tu progreso y tus notas sobre este libro son solo tuyos.»; campos Título y Autor; caja `sage` «Más detalles» con chip «Opcionales», Enlace de la portada y Total de páginas, y «Sin portada usamos una de colores. Sin total de páginas no mostramos porcentaje.»; **Guardar libro** y «Cancelar».
+
+**Diálogos** (centrados, 470 px, radio 28, `shadow-dialog`, velo; icono de 52 px en círculo tintado): **¿Archivar este libro?** (lila, icono de archivo; botones Cancelar / **Archivar**), **¿Eliminar esta sesión?** (rosa, icono de papelera; Cancelar / **Eliminar sesión** en `danger`; si es la única sesión del día, el texto pasa a «Ese día dejará de contar como día lector.», si no, «Ese día seguirá sellado porque tienes otra sesión.»), **¿Descartar lo que escribiste?** (mantequilla, icono de lápiz; botones **Seguir editando** como primario y «Descartar» como secundario).
+
+## 10. Portadas y lomos
+
+Sin imagen, la portada es tipográfica y se **elige por hash estable del título** entre seis combinaciones (fondo / motivo / acento): teal #1F6F6B sol #F2C14E · frambuesa #B93A5F arco #FDE4EA · índigo #35407A luna #C9C2F0 · azul #3A76AB estrella #FFE08A · bosque #2C6B4F anillos #8FCFA8 · violeta #7A5CB5 barras #E3D9FA. Motivos con formas CSS planas (círculos, arco, barras), escaladas con `cqw`/%, sin imágenes. Texto: autor en mayúsculas 5 cqw (mínimo 9 px) y título en Fraunces 11.5 cqw, blancos. Lomo vertical, texto legible de abajo hacia arriba. Paleta de lomos: #1F6F6B, #B93A5F, #35407A, #E3B23C (texto #3D2E00), #2C6B4F, #7A5CB5, #3A76AB, #C23D65, #1F7F79. Deja el motivo y el lomo como hueco sustituible por SVG propio.
+
+## 11. Accesibilidad y desviaciones deliberadas de las imágenes
+
+Contrastes calculados (mínimo 4,5:1 en texto, 3:1 en contornos de controles): blanco sobre `primary` ≈7,9 · `muted` sobre blanco ≈6 y sobre `mint` ≈4,9 · textos `-ink` sobre sus pasteles >7 · blanco sobre `danger` ≈6,3.
+
+Desviaciones respecto de los bocetos (este documento manda):
+1. **Contornos de campos y opciones sin seleccionar:** los bocetos usan #C9D5CD (≈1,5:1); en la app usa `control-border` #7F9087. Los bordes decorativos (botones circulares, píldoras de filtro) pueden seguir en `border`.
+2. **Días futuros y fines de semana de la tira:** los bocetos usan grises claros (#7C8B83, #9AA8A0); usa `muted`.
+3. **Lomos y portada azul:** los bocetos usan azul #5B9BD5, rosa #D9577B y aqua #2F9C95 con texto blanco; usa los tonos más oscuros de §10.
+4. **Eyebrows:** unifica a 13 px (los bocetos mezclan 12 y 13).
+5. **Botones:** sin sombra; el hover eleva 1 px.
+
+Además: botones y enlaces siempre `<button>`/`<a>` reales; iconos solo decorativos con `aria-hidden`, o con `aria-label`; los puntitos de color de Mi actividad llevan `aria-hidden` y el día expone un `aria-label` con los libros («10 de diciembre, 2 libros: …»); `aria-pressed` en filtros y opciones; foco atrapado en drawer y diálogo.
+
+## 12. Prohibido
+
+Naranja en cualquier parte; degradados decorativos; sombras fuera de `cover`, `drawer` y `dialog`; tarjetas con borde de color a un lado; tarjetas dentro de tarjetas; más de un botón primario por pantalla; emojis; colores o tamaños de letra sueltos fuera de los tokens (salvo las paletas de portadas y lomos, que son contenido); confeti; alertas de racha; textos de culpa («Fallaste», «Debes recuperar páginas»); dependencias visuales nuevas aparte de las dos fuentes.
+
+## 13. Mapa de imágenes (`imagenes/` en la raíz del repo)
+
+| Archivo | Pantalla o componente |
 |---|---|
-| Leído | Anillo `primary` 2 px + anillo interior fino (`box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px #FA5D00`), número en `ink`, rotación estable entre −5° y +5° (derivada del número del día, no aleatoria entre cargas) |
-| Sin registro (pasado) | Solo el número en `muted`, sin marca. No es "fallo" |
-| Hoy sin registro | Anillo discontinuo `primary-text` 2 px, número en `primary-text`. `aria-label` "Hoy, {día}, sin registro todavía" |
-| Futuro | Número en `faint` |
-
-La leyenda no depende del color: forma (sello / discontinuo / sin marca) + texto ("Lectura registrada", "Hoy", "Sin marca = sin registro").
-
-## 7. Panel "Registrar lectura"
-
-Panel lateral derecho de 480 px, `surface`, borde izquierdo `hairline`, a toda la altura. Es modal, con velo claro y foco atrapado. Se abre desde Inicio y Biblioteca. Al abrir: foco al primer control; Esc cierra sin enviar; al cerrar, el foco vuelve al botón que lo abrió.
-
-De arriba abajo:
-1. Título "Registrar lectura" (Lora 28) + botón cerrar (44 px, circular, `aria-label="Cerrar"`). Apoyo: "Cuéntalo en unos segundos y vuelve a tu libro."
-2. **Libro:** fila con miniatura (48×68), título (Lora 18), autor, enlace "Cambiar". Preselecciona el libro actual; "Cambiar" lista solo libros del lector en estado "Leyendo". Sin selector nativo.
-3. **¿Cuándo leíste?** tres opciones (Hoy / Ayer / Anteayer) con fecha ("Vie 11 dic"), alto ≥60 px, radio 16. Seleccionada: borde `primary` 2 px + fondo `selected`, `aria-pressed`. Contorno normal `control-border`. Ventana: hoy, ayer y anteayer en `America/Bogota`; las anteriores a la creación de la cuenta, deshabilitadas. Si cambia el día con el panel abierto, revalidar.
-4. **Añadir detalles** (plegable, cerrado por defecto): páginas leídas (≥1 si se indican), última página alcanzada, minutos, comentario con la nota "Solo tú puedes verlo".
-5. Al pie: línea "Al confirmar, indicas que leíste al menos una página." (RN-LEC-01), botón primario **Confirmar lectura** a todo el ancho y "Cancelar" como enlace.
-
-Errores: mensaje en `danger` con icono, sobre el botón; se conservan todos los datos y se puede reintentar. El éxito se muestra solo tras guardar.
-
-## 8. Estado "Lectura registrada" (el sello)
-
-Reemplaza el contenido del panel tras guardar: sello grande (168 px, rotado −6°) con el número del día en Lora 60 y el mes abreviado en mayúsculas ("DIC", 13 px, tracking .2em, `primary-text`); título "Lectura registrada para {hoy | ayer | anteayer | fecha}" (Lora 30); "Tu tarjeta suma un día más. Ya llevas {N} días lectores."; botón **Volver a Inicio** (retorna al origen, actualiza la tarjeta y el contador).
-
-Movimiento: el sello "se estampa" (escala 1,15→1 y asentamiento, máx. ~300 ms). Con `prefers-reduced-motion`, aparece sin animación. Sin confeti, sonidos ni contadores de urgencia.
-
-## 9. Ilustración (previsto)
-
-El propietario sustituirá más adelante algunos elementos por SVG propios. Haz **componentes con huecos claros** para ello: portada (hoy tipográfica), sello (hoy CSS) y estados vacíos. No generes ilustraciones ahora; deja la caja, el tamaño y el `aria-label` listos para recibirlas.
-
-## 10. Prohibido
-
-Degradados decorativos, sombras o brillos naranjas, tarjetas con borde lateral de color, mosaicos de KPIs, emojis, segundo color de acento, confeti, alertas de racha, texto blanco sobre naranja, tarjetas dentro de tarjetas, dependencias visuales nuevas. Las demás pantallas heredan tokens y barra lateral; no se rediseñan hasta que se acuerde su diseño.
-
-## Estilos en el código
-
-Los colores, radios, sombras y tamaños de letra salen de los tokens de `@theme`.
-Las piezas repetidas (botón, campo, error, encabezado, sello y portada) se definen una sola vez, con clases o componentes.
-La composición local, como espaciado y rejillas, puede usar utilidades de Tailwind o CSS del componente.
-Los valores propios de contenidos concretos, como portadas y sellos, pueden ser explícitos.
+| `inicio.png` | Inicio (hero, semana y estantería) |
+| `biblioteca.png` | Biblioteca |
+| `biblioteca-archivados.png` | Vista de libros archivados |
+| `mi-actividad.png` | Mi actividad |
+| `en-pareja.png` | En pareja, con vínculo (referencia para más adelante) |
+| `registrar-lectura.png` | Panel Registrar lectura |
+| `lectura-registrada.png` | Estado del sello |
+| `agregar-libro.png` | Panel Agregar libro (sirve también para Editar) |
+| `dialogo-archivar.png` | Diálogo Archivar libro |
+| `dialogo-eliminar-sesion.png` | Diálogo Eliminar sesión |
+| `dialogo-descartar.png` | Diálogo Descartar cambios |

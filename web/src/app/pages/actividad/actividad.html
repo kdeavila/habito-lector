@@ -92,17 +92,17 @@
               [attr.aria-pressed]="seleccionado() === celda.fecha"
               [attr.aria-label]="
                 formatearFecha(celda.fecha) +
-                (celda.estado === 'leido'
+                (celda.estado === 'read'
                   ? ', lectura registrada'
-                  : celda.estado === 'hoy'
+                  : celda.estado === 'today'
                     ? ', hoy sin registro'
-                    : celda.estado === 'futuro'
+                    : celda.estado === 'future'
                       ? ', día futuro'
                       : ', sin registro')
               "
               (click)="seleccionado.set(celda.fecha)"
             >
-              <app-stamp [dia]="celda.dia" [estado]="celda.estado" [rotacion]="celda.rotacion" />
+              <app-day-mark variant="calendar" [dia]="celda.dia" [state]="celda.estado" />
             </button>
           } @else {
             <span aria-hidden="true"></span>
@@ -125,11 +125,10 @@
             <article class="session">
               <div class="cover">
                 <app-book-cover
+                  variante="mini"
                   [titulo]="sesion.book.title"
                   [autor]="sesion.book.author"
                   [url]="sesion.book.coverUrl"
-                  [catalogo]="true"
-                  [marcapaginas]="false"
                 />
               </div>
               <div class="session-info">
@@ -187,11 +186,10 @@
           <div class="book-row">
             <div class="cover">
               <app-book-cover
+                variante="mini"
                 [titulo]="sesion.book.title"
                 [autor]="sesion.book.author"
                 [url]="sesion.book.coverUrl"
-                [catalogo]="true"
-                [marcapaginas]="false"
               />
             </div>
             <div>
@@ -203,19 +201,12 @@
         <fieldset>
           <legend>Fecha</legend>
           @if (fechaEditable()) {
-            <div class="date-options">
-              @for (opcion of opciones(); track opcion.fecha) {
-                <button
-                  type="button"
-                  [class.selected]="fechaEdicion() === opcion.fecha"
-                  [attr.aria-pressed]="fechaEdicion() === opcion.fecha"
-                  (click)="fechaEdicion.set(opcion.fecha)"
-                >
-                  <strong>{{ opcion.etiqueta }}</strong
-                  ><span>{{ opcion.detalle }}</span>
-                </button>
-              }
-            </div>
+            <app-option-cards
+              label="Fecha"
+              [options]="opciones()"
+              [value]="fechaEdicion()"
+              (choose)="fechaEdicion.set($event)"
+            />
           } @else {
             <p class="fixed-date">{{ formatearFecha(sesion.sessionDate.slice(0, 10)) }}</p>
             <p class="hint">

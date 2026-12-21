@@ -17,8 +17,12 @@ import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { SessionService } from '../../core/session.service';
 import { Book, BooksService } from '../biblioteca/books.service';
 import { BookCover } from '../../ui/book-cover/book-cover';
-import { Stamp } from '../../ui/stamp/stamp';
-import { dosSemanas, hoyBogota, rotuloMes } from './fechas';
+import { DayMark, dayState } from '../../ui/day-mark/day-mark';
+import { StatBlock } from '../../ui/stat-block/stat-block';
+import { TintPanel } from '../../ui/tint-panel/tint-panel';
+import { Shelf } from './shelf';
+import { ParejaService } from '../../core/pareja.service';
+import { dosSemanas, hoyBogota, saludoBogota } from './fechas';
 
 interface Lectura {
   bookId: string;
@@ -37,7 +41,7 @@ export class SeleccionLibro {
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, BookCover, Stamp],
+  imports: [RouterLink, BookCover, DayMark, StatBlock, TintPanel, Shelf],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })
@@ -50,7 +54,11 @@ export class Inicio implements OnDestroy {
   private readonly seleccion = inject(SeleccionLibro);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly destroyed = new Subject<void>();
-  private readonly reloj = setInterval(() => this.hoy.set(hoyBogota()), 60000);
+  private readonly reloj = setInterval(() => {
+    const ahora = new Date();
+    this.hoy.set(hoyBogota(ahora));
+    this.saludo.set(saludoBogota(ahora));
+  }, 60000);
   readonly cargando = signal(true);
   readonly error = signal(false);
   readonly libros = signal<Book[]>([]);
@@ -67,7 +75,9 @@ export class Inicio implements OnDestroy {
   readonly dias = computed(() =>
     dosSemanas(this.hoy(), new Set(this.lecturas().map((l) => l.sessionDate.slice(0, 10)))),
   );
-  readonly mes = computed(() => rotuloMes(this.dias()));
+  readonly pareja = inject(ParejaService);
+  readonly saludo = signal(saludoBogota(new Date()));
+  readonly dayState = dayState;
   readonly leidoHoy = computed(() =>
     this.lecturas().some((l) => l.sessionDate.slice(0, 10) === this.hoy()),
   );
@@ -90,6 +100,11 @@ export class Inicio implements OnDestroy {
   readonly diasLectores = computed(() => Number(this.estadisticas()?.readingDays ?? 0));
   readonly nombresDias = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
   constructor() {
+    if (this.sesion.usuario())
+      this.pareja
+        .consultar()
+        .pipe(takeUntil(this.destroyed))
+        .subscribe({ error: () => undefined });
     this.cargar();
     effect(() => {
       const version = this.registro.ultimoRegistro();

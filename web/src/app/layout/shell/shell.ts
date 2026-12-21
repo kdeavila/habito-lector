@@ -1,21 +1,15 @@
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SessionService } from '../../core/session.service';
+import { Avatar } from '../../ui/avatar/avatar';
+import { NavItem } from '../../ui/nav-item/nav-item';
 import { Icon } from '../../ui/icon/icon';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { RegistrarLecturaPanel } from '../registrar-lectura-panel/registrar-lectura-panel';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, RegistrarLecturaPanel],
+  imports: [RouterLink, RouterOutlet, Icon, Avatar, NavItem, RegistrarLecturaPanel],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
@@ -29,21 +23,6 @@ export class Shell {
   readonly menuAbierto = signal(false);
   readonly error = signal('');
   readonly cerrando = signal(false);
-  readonly iniciales = computed(() =>
-    (() => {
-      const partes = (this.usuario()?.name ?? '')
-        .trim()
-        .split(/\s+/)
-        .filter(
-          (parte) =>
-            parte && !['de', 'del', 'la', 'las', 'los', 'y'].includes(parte.toLocaleLowerCase()),
-        );
-      return [partes[0], partes.length > 1 ? partes[partes.length - 1] : '']
-        .filter(Boolean)
-        .map((parte) => Array.from(parte)[0].toLocaleUpperCase())
-        .join('');
-    })(),
-  );
 
   cerrarMenu(): void {
     if (!this.menuAbierto()) return;

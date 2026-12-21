@@ -1,3 +1,4 @@
+import { OptionCards } from '../../ui/option-cards/option-cards';
 import { FormError } from '../../ui/form-error/form-error';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import {
@@ -30,7 +31,7 @@ interface Estadisticas {
 }
 @Component({
   selector: 'app-registrar-lectura-panel',
-  imports: [FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
+  imports: [OptionCards, FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
   templateUrl: './registrar-lectura-panel.html',
   styleUrl: './registrar-lectura-panel.css',
 })

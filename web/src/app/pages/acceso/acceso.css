@@ -69,7 +69,7 @@ form {
   gap: 20px;
 }
 .field-input::placeholder {
-  color: var(--color-faint);
+  color: var(--color-muted);
 }
 .password-field {
   position: relative;
@@ -133,4 +133,8 @@ form {
 
 app-form-error {
   --form-error-line-height: 1.4;
+}
+
+.intro-content app-book-cover {
+  width: min(230px, 100%);
 }

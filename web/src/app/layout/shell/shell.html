@@ -5,61 +5,19 @@
   <nav aria-label="Principal" class="navigation">
     <div class="group">
       <p class="group-label">Mi espacio</p>
-      <a
-        class="nav-item"
-        routerLink="/inicio"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><app-icon nombre="inicio" />Inicio</a
-      >
-      <a
-        class="nav-item"
-        routerLink="/biblioteca"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><app-icon nombre="biblioteca" />Biblioteca</a
-      >
-      <a
-        class="nav-item"
-        routerLink="/mi-actividad"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><app-icon nombre="actividad" />Mi actividad</a
-      >
-      <a
-        class="nav-item"
-        routerLink="/logros"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><app-icon nombre="logros" />Logros</a
-      >
+      <app-nav-item ruta="/inicio" icono="inicio">Inicio</app-nav-item>
+      <app-nav-item ruta="/biblioteca" icono="biblioteca">Biblioteca</app-nav-item>
+      <app-nav-item ruta="/mi-actividad" icono="actividad">Mi actividad</app-nav-item>
+      <app-nav-item ruta="/logros" icono="logros">Logros</app-nav-item>
     </div>
     <div class="group">
       <p class="group-label">Nuestro espacio</p>
-      <a
-        class="nav-item"
-        routerLink="/en-pareja"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><app-icon nombre="pareja" />En pareja</a
-      >
-      <a
-        class="nav-item"
-        routerLink="/duelos"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        ><app-icon nombre="duelos" />Duelos</a
-      >
+      <app-nav-item ruta="/en-pareja" icono="pareja">En pareja</app-nav-item>
+      <app-nav-item ruta="/duelos" icono="duelos">Duelos</app-nav-item>
     </div>
   </nav>
   <div class="sidebar-bottom">
-    <a
-      class="nav-item"
-      routerLink="/configuracion"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      ><app-icon nombre="configuracion" />Configuración</a
-    >
+    <app-nav-item ruta="/configuracion" icono="configuracion">Configuración</app-nav-item>
     <div class="account-area">
       @if (menuAbierto()) {
         <div class="account-menu" id="account-menu">
@@ -78,8 +36,9 @@
         [attr.aria-expanded]="menuAbierto()"
         (click)="menuAbierto.set(!menuAbierto())"
       >
-        <span class="avatar">{{ iniciales() }}</span
-        ><span class="account-name">{{ usuario()?.name }}</span>
+        <app-avatar [name]="usuario()?.name || ''" /><span class="account-name">{{
+          usuario()?.name
+        }}</span>
       </button>
     </div>
   </div>

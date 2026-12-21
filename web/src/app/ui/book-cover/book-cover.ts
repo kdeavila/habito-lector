@@ -1,149 +1,154 @@
-import { Component, computed, input, signal } from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+const PALETAS = [
+  ['#1F6F6B', '#F2C14E', 'sol'],
+  ['#B93A5F', '#FDE4EA', 'arco'],
+  ['#35407A', '#C9C2F0', 'luna'],
+  ['#3A76AB', '#FFE08A', 'estrella'],
+  ['#2C6B4F', '#8FCFA8', 'anillos'],
+  ['#7A5CB5', '#E3D9FA', 'barras'],
+] as const;
+export function paletaPortada(titulo: string) {
+  let hash = 0;
+  for (const letra of titulo) hash = (Math.imul(hash, 31) + letra.codePointAt(0)!) >>> 0;
+  return PALETAS[hash % PALETAS.length];
+}
 @Component({
   selector: 'app-book-cover',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style.width.px]': 'widthPx()' },
   template: `<div
     class="book"
-    [class.catalog]="catalogo()"
-    [class.hero]="variante() === 'hero'"
-    [style.--cover]="colores()[0]"
-    [style.--spine]="colores()[1]"
     aria-hidden="true"
+    [style.background]="colores()[0]"
+    [style.--accent]="colores()[1]"
   >
-    <ng-content select="[book-art]" />
-    @if ((catalogo() || variante() === 'hero') && url() && fallo() !== url()) {
+    @if (url() && fallo() !== url()) {
       <img [src]="url()" alt="" (error)="fallo.set(url())" />
     } @else {
-      <div class="spine"></div>
-      <span class="author">{{ autor() }}</span
-      ><span class="title">{{ titulo() }}</span
-      ><span class="rule"></span>
-    }
-    @if (!catalogo() && marcapaginas()) {
-      <span class="bookmark"></span>
+      <div class="motif">
+        <ng-content select="[book-art]"><i [class]="colores()[2]"></i></ng-content>
+      </div>
+      @if (variante() !== 'mini') {
+        <span>{{ autor() }}</span
+        ><strong>{{ titulo() }}</strong>
+      }
     }
   </div>`,
   styles: `
     :host {
       display: block;
+      min-width: 0;
+      max-width: 100%;
     }
     .book {
       position: relative;
-      width: 230px;
-      height: 328px;
-      border-radius: 6px 14px 14px 6px;
-      background: #2f4a3a;
-      transform: rotate(-3deg);
-      box-shadow: var(--shadow-book);
+      aspect-ratio: 2/3;
+      container-type: inline-size;
+      overflow: hidden;
+      border-radius: var(--radius-cover);
+      box-shadow: var(--shadow-cover);
+      color: var(--color-on-primary);
       text-align: left;
     }
-    .spine {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 15px;
-      background: #243b2e;
-      border-radius: 6px 0 0 6px;
-    }
-    .author {
-      position: absolute;
-      top: 40px;
-      left: 36px;
-      color: #f4e9d6;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-    .title {
-      position: absolute;
-      top: 105px;
-      left: 36px;
-      max-width: 160px;
-      color: #fff8f1;
-      font: 400 32px/1.12 var(--font-serif);
-      letter-spacing: 0;
-    }
-    .rule {
-      position: absolute;
-      bottom: 38px;
-      left: 36px;
-      width: 44px;
-      height: 2px;
-      background: #e8b06a;
-    }
-    .bookmark {
-      position: absolute;
-      right: 31px;
-      bottom: -26px;
-      width: 22px;
-      height: 74px;
-      background: var(--color-primary);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
-    }
-    .book.catalog {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 2/3;
-      border-radius: 4px 10px 10px 4px;
-      background: var(--cover);
-      transform: none;
-      overflow: hidden;
-    }
-    .catalog img,
-    .hero img {
+    img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      border-radius: inherit;
     }
-    .book.hero {
-      width: 250px;
-      height: 356px;
-    }
-    .catalog .spine {
-      width: 6%;
-      background: var(--spine);
-    }
-    .catalog .author {
-      top: 9%;
-      left: 14%;
-      right: 14%;
-      font-size: 10px;
-    }
-    .catalog .title {
-      top: 31%;
-      left: 14%;
-      right: 10%;
-      max-width: none;
-      font-size: clamp(16px, 1.55vw, 23px);
+    span,
+    strong {
+      position: relative;
+      display: block;
+      margin-inline: 12%;
       overflow-wrap: anywhere;
     }
-    .catalog .rule {
-      bottom: 9%;
-      left: 14%;
-      width: 17%;
+    span {
+      margin-top: 13%;
+      font-size: max(0.5625rem, 5cqw);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    strong {
+      margin-top: 6%;
+      font: 400 11.5cqw/1.08 var(--font-serif);
+      letter-spacing: -0.01em;
+    }
+    .motif {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .motif i {
+      position: absolute;
+      display: block;
+      background: var(--accent);
+      width: 65%;
+      aspect-ratio: 1;
+      bottom: -5%;
+      right: -15%;
+      border-radius: 50%;
+    }
+    .motif .arco {
+      right: 8%;
+      bottom: -20%;
+      border-radius: 50% 50% 0 0;
+    }
+    .motif .luna {
+      right: 24%;
+      bottom: 12%;
+      clip-path: polygon(
+        50% 0,
+        36% 20%,
+        32% 40%,
+        40% 65%,
+        65% 83%,
+        100% 88%,
+        75% 100%,
+        0 100%,
+        0 0
+      );
+    }
+    .motif .estrella {
+      bottom: 12%;
+      right: 8%;
+      clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 62%, 50% 100%, 37% 62%, 0 50%, 37% 37%);
+    }
+    .motif .anillos {
+      width: 80%;
+      right: 10%;
+      bottom: -16%;
+      border: 9cqw solid var(--accent);
+      background: transparent;
+    }
+    .motif .barras {
+      width: 88%;
+      right: 6%;
+      bottom: 8%;
+      height: 17%;
+      border-radius: 0;
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% 20%,
+        0 20%,
+        0 40%,
+        100% 40%,
+        100% 60%,
+        0 60%,
+        0 80%,
+        100% 80%,
+        100% 100%,
+        0 100%
+      );
     }
   `,
 })
 export class BookCover {
   readonly titulo = input.required<string>();
   readonly autor = input.required<string>();
-  readonly catalogo = input(false);
   readonly url = input<string | null>(null);
-  readonly variante = input<'acceso' | 'hero'>('acceso');
-  readonly marcapaginas = input(true);
+  readonly widthPx = input<number | null>(null);
+  readonly variante = input<'full' | 'mini'>('full');
   readonly fallo = signal<string | null>(null);
-  readonly colores = computed(() => {
-    const paleta = [
-      ['#2f4a3a', '#243b2e'],
-      ['#6b2d2d', '#542222'],
-      ['#2b3a55', '#212d44'],
-      ['#8a6a2e', '#6e5424'],
-      ['#3f4a48', '#2f3836'],
-      ['#5a3b5e', '#452e48'],
-    ];
-    let hash = 0;
-    for (const letra of this.titulo()) hash = (Math.imul(hash, 31) + letra.codePointAt(0)!) >>> 0;
-    return paleta[hash % paleta.length];
-  });
+  readonly colores = computed(() => paletaPortada(this.titulo()));
 }

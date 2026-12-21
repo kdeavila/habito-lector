@@ -79,11 +79,10 @@
               <div class="book-row">
                 <div class="mini">
                   <app-book-cover
+                    variante="mini"
                     [titulo]="actual.title"
                     [autor]="actual.author"
                     [url]="actual.coverUrl"
-                    [catalogo]="true"
-                    [marcapaginas]="false"
                   />
                 </div>
                 <div class="book-text">
@@ -96,19 +95,12 @@
           </div>
           <fieldset>
             <legend>¿Cuándo leíste?</legend>
-            <div class="date-options">
-              @for (opcion of opciones(); track opcion.fecha) {
-                <button
-                  type="button"
-                  [class.selected]="fecha() === opcion.fecha"
-                  [attr.aria-pressed]="fecha() === opcion.fecha"
-                  (click)="fecha.set(opcion.fecha)"
-                >
-                  <strong>{{ opcion.etiqueta }}</strong
-                  ><span>{{ opcion.detalle }}</span>
-                </button>
-              }
-            </div>
+            <app-option-cards
+              label="¿Cuándo leíste?"
+              [options]="opciones()"
+              [value]="fecha()"
+              (choose)="fecha.set($event)"
+            />
             @if (avisoFecha()) {
               <p class="hint" role="status">
                 Cambió el día; seleccionamos Hoy porque la fecha anterior ya no está disponible.

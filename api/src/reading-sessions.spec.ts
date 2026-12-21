@@ -1264,11 +1264,24 @@ describe('vinculación y biblioteca compartida', () => {
         }
       ).link,
     ).toBeNull();
-    await pglite.exec("CREATE FUNCTION skip_link_member_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.position = 2 THEN RETURN NULL; END IF; RETURN NEW; END $$; CREATE TRIGGER skip_link_member_test BEFORE INSERT ON link_members FOR EACH ROW EXECUTE FUNCTION skip_link_member_test();");
-    try { expect((await accept(b.cookie, code)).status).toBe(500); }
-    finally { await pglite.exec('DROP TRIGGER skip_link_member_test ON link_members; DROP FUNCTION skip_link_member_test();'); }
+    await pglite.exec(
+      'CREATE FUNCTION skip_link_member_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.position = 2 THEN RETURN NULL; END IF; RETURN NEW; END $$; CREATE TRIGGER skip_link_member_test BEFORE INSERT ON link_members FOR EACH ROW EXECUTE FUNCTION skip_link_member_test();',
+    );
+    try {
+      expect((await accept(b.cookie, code)).status).toBe(500);
+    } finally {
+      await pglite.exec(
+        'DROP TRIGGER skip_link_member_test ON link_members; DROP FUNCTION skip_link_member_test();',
+      );
+    }
     expect((await preview(b.cookie, code)).status).toBe(200);
-    expect((await (await apiRequest('/api/links/current', 'GET', a.cookie)).json() as {link:unknown}).link).toBeNull();
+    expect(
+      (
+        (await (await apiRequest('/api/links/current', 'GET', a.cookie)).json()) as {
+          link: unknown;
+        }
+      ).link,
+    ).toBeNull();
     expect((await accept(b.cookie, code)).status).toBe(200);
   });
 });

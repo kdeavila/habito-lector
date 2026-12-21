@@ -15,15 +15,16 @@ import { FormsModule } from '@angular/forms';
 import { finalize, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { ParejaService } from '../../core/pareja.service';
-import { BookCover } from '../../ui/book-cover/book-cover';
+import { BookCard } from '../../ui/book-card/book-card';
+import { FilterPills } from '../../ui/filter-pills/filter-pills';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
 import { Book, BookInput, BookStatus, BooksService, ReadingAction } from './books.service';
 
-type Filter = 'todos' | 'leyendo' | 'por_leer' | 'terminado' | 'otros';
+type Filter = 'todos' | BookStatus;
 @Component({
   selector: 'app-biblioteca',
-  imports: [FormsModule, BookCover, Drawer, ConfirmDialog, FormError, PageHeader],
+  imports: [FormsModule, BookCard, FilterPills, Drawer, ConfirmDialog, FormError, PageHeader],
   templateUrl: './biblioteca.html',
   styleUrl: './biblioteca.css',
 })
@@ -63,7 +64,8 @@ export class Biblioteca implements OnDestroy {
     { id: 'leyendo', label: 'Leyendo' },
     { id: 'por_leer', label: 'Por leer' },
     { id: 'terminado', label: 'Terminados' },
-    { id: 'otros', label: 'Otros' },
+    { id: 'en_pausa', label: 'En pausa' },
+    { id: 'abandonado', label: 'Abandonados' },
   ];
   readonly labels: Record<BookStatus, string> = {
     por_leer: 'Por leer',
@@ -75,13 +77,7 @@ export class Biblioteca implements OnDestroy {
   readonly visibles = computed(() =>
     this.libros()
       .filter((libro) => Boolean(libro.archivedAt) === this.archivados())
-      .filter(
-        (libro) =>
-          this.filtro() === 'todos' ||
-          (this.filtro() === 'otros'
-            ? ['en_pausa', 'abandonado'].includes(libro.reading.status)
-            : libro.reading.status === this.filtro()),
-      ),
+      .filter((libro) => this.filtro() === 'todos' || libro.reading.status === this.filtro()),
   );
   constructor() {
     this.pareja

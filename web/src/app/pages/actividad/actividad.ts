@@ -1,3 +1,4 @@
+import { OptionCards } from '../../ui/option-cards/option-cards';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { FormError } from '../../ui/form-error/form-error';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -16,11 +17,11 @@ import { API_URL } from '../../core/config';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { opcionesFecha } from '../../layout/registrar-lectura-panel/fechas-registro';
 import { CampoDetalle, validarDetalles } from '../../layout/registrar-lectura-panel/validacion';
-import { hoyBogota, rotacionSello } from '../inicio/fechas';
+import { hoyBogota } from '../inicio/fechas';
 import { BookCover } from '../../ui/book-cover/book-cover';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
-import { Stamp } from '../../ui/stamp/stamp';
+import { DayMark, dayState } from '../../ui/day-mark/day-mark';
 
 interface Sesion {
   id: string;
@@ -38,7 +39,16 @@ interface Stats {
 }
 @Component({
   selector: 'app-actividad',
-  imports: [FormsModule, BookCover, ConfirmDialog, Drawer, Stamp, FormError, PageHeader],
+  imports: [
+    OptionCards,
+    FormsModule,
+    BookCover,
+    ConfirmDialog,
+    Drawer,
+    DayMark,
+    FormError,
+    PageHeader,
+  ],
   templateUrl: './actividad.html',
   styleUrl: './actividad.css',
 })
@@ -102,14 +112,7 @@ export class Actividad implements OnDestroy {
         return {
           fecha,
           dia: i + 1,
-          estado: this.fechasLeidas().has(fecha)
-            ? ('leido' as const)
-            : fecha === this.hoy()
-              ? ('hoy' as const)
-              : fecha > this.hoy()
-                ? ('futuro' as const)
-                : ('sin-registro' as const),
-          rotacion: rotacionSello(i + 1),
+          estado: dayState(fecha, this.hoy(), this.fechasLeidas().has(fecha)),
         };
       }),
     ];

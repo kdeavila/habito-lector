@@ -34,9 +34,9 @@ button {
 .day-card {
   padding: 28px;
   background: var(--color-surface);
-  border: 1px solid var(--color-card-border);
+  border: 1px solid var(--color-hairline);
   border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 .month-heading {
   display: flex;
@@ -46,7 +46,7 @@ button {
 }
 .month-heading h2 {
   text-align: center;
-  font: 400 var(--text-subheading)/1.2 var(--font-serif);
+  font: 400 var(--text-section)/1.2 var(--font-serif);
   letter-spacing: 0;
 }
 .month-button,
@@ -56,7 +56,7 @@ button {
   flex: none;
   border: 1px solid var(--color-border);
   border-radius: 50%;
-  font-size: var(--text-subheading);
+  font-size: var(--text-section);
   line-height: 1;
 }
 .weekdays,
@@ -81,7 +81,7 @@ button {
   border-radius: var(--radius-nav);
 }
 .day-button.selected {
-  background: var(--color-selected);
+  background: var(--color-mint);
 }
 .legend {
   display: flex;
@@ -215,29 +215,6 @@ fieldset {
   border: 0;
   min-width: 0;
   padding: 0;
-}
-.date-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.date-options button {
-  min-height: 60px;
-  padding: 8px 4px;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-control);
-}
-.date-options button.selected {
-  border: 2px solid var(--color-primary);
-  background: var(--color-selected);
-}
-.date-options strong,
-.date-options span {
-  display: block;
-}
-.date-options span {
-  font-size: var(--text-caption);
-  color: var(--color-muted);
 }
 .fixed-date {
   padding: 14px;
