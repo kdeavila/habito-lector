@@ -43,6 +43,10 @@ describe('Mi actividad', () => {
     expect(cmp.fechasLeidas().has(today)).toBe(true);
     expect(cmp.total()).toBe(1);
     cmp.pedirEliminar(a);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=dialog]').textContent).toContain(
+      'Ese día seguirá sellado porque tienes otra sesión.',
+    );
     cmp.borrar();
     http.expectOne(`${API_URL}/api/reading-sessions/a`).flush({ ok: true });
     fixture.detectChanges();
@@ -52,6 +56,10 @@ describe('Mi actividad', () => {
     expect(cmp.fechasLeidas().has(today)).toBe(true);
     expect(cmp.total()).toBe(1);
     cmp.pedirEliminar(b);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=dialog]').textContent).toContain(
+      'Ese día dejará de contar como día lector.',
+    );
     cmp.borrar();
     http.expectOne(`${API_URL}/api/reading-sessions/b`).flush({ ok: true });
     fixture.detectChanges();
@@ -60,6 +68,23 @@ describe('Mi actividad', () => {
     expect(cmp.sesionesDia()).toHaveLength(0);
     expect(cmp.fechasLeidas().has(today)).toBe(false);
     expect(cmp.total()).toBe(0);
+    fixture.destroy();
+  });
+  it('representa libros únicos por día y anuncia los títulos aunque se oculten puntos', () => {
+    const fixture = TestBed.createComponent(Actividad);
+    const libros = ['Uno', 'Dos', 'Tres', 'Cuatro'].map((title, i) => ({
+      ...makeSession(String(i), today),
+      bookId: String(i),
+      book: { ...book, title },
+    }));
+    responder([...libros, { ...libros[0], id: 'extra' }], 1);
+    fixture.detectChanges();
+
+    const dia = fixture.nativeElement.querySelector('.day-button[aria-pressed="true"]');
+    expect(dia.getAttribute('aria-label')).toContain('4 libros: Uno, Dos, Tres, Cuatro');
+    expect(dia.querySelectorAll('.dots i')).toHaveLength(3);
+    expect(dia.querySelector('.dots').textContent).toContain('+1');
+    expect(dia.querySelector('.dots').getAttribute('aria-hidden')).toBe('true');
     fixture.destroy();
   });
   it('permite cambiar detalles de una sesión antigua sin enviar su fecha', () => {

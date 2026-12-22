@@ -24,17 +24,17 @@ describe('Carga y menú de Biblioteca', () => {
     fixture.componentInstance.drawer.set(true);
     fixture.detectChanges();
     const texto = () => fixture.nativeElement.querySelector('.drawer-intro').textContent;
-    expect(texto()).toContain('parte de la biblioteca.');
+    expect(texto()).toContain('El libro quedará en la biblioteca.');
     fixture.componentInstance.pareja.vinculo.set(null);
     fixture.detectChanges();
-    expect(texto()).toContain('biblioteca personal');
+    expect(texto()).toContain('Se añadirá a tu biblioteca.');
     fixture.componentInstance.pareja.vinculo.set({
       id: '1',
       startedAt: '2026-01-01',
       partner: { name: 'Ana' },
     });
     fixture.detectChanges();
-    expect(texto()).toContain('biblioteca compartida');
+    expect(texto()).toContain('Ana también lo verá.');
     http.expectOne(`${API_URL}/api/books`).flush({ books: [] });
     http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
     fixture.destroy();

@@ -3,13 +3,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-tint-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<section [class]="tone()"><ng-content /></section>`,
+  template: `<div [class]="tone()"><ng-content /></div>`,
   styles: `
     :host {
       display: block;
       min-width: 0;
     }
-    section {
+    div {
       height: 100%;
       border-radius: var(--radius-panel);
       padding: clamp(20px, 2.2vw, 32px);

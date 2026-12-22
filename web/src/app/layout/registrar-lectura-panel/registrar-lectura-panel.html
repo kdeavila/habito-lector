@@ -2,20 +2,21 @@
   @if (exito()) {
     <div class="success">
       <div class="success-body">
-        <div class="large-stamp" aria-hidden="true">
-          <ng-content select="[sello-svg]" /><span class="stamp-day">{{ sello().dia }}</span
-          ><span class="stamp-month">{{ sello().mes }}</span>
-        </div>
+        <app-day-mark
+          variant="big"
+          state="read"
+          [dia]="sello().dia"
+          [mes]="sello().mes"
+          aria-hidden="true"
+        >
+          <ng-content select="[sello-svg]" />
+        </app-day-mark>
         <h2 id="reading-panel-title" tabindex="-1">
           Lectura registrada para {{ resultadoEtiqueta() }}
         </h2>
         <p>{{ mensaje() }}</p>
       </div>
-      <button
-        type="button"
-        class="btn btn-primary btn-panel btn-panel-block btn-static btn-wait"
-        (click)="registro.cerrar()"
-      >
+      <button type="button" class="btn btn-primary btn-block btn-wait" (click)="registro.cerrar()">
         Volver a {{ registro.solicitud()?.origen === 'inicio' ? 'Inicio' : 'Biblioteca' }}
       </button>
     </div>
@@ -23,7 +24,9 @@
     <div class="panel">
       <div class="heading">
         <h2 id="reading-panel-title">Registrar lectura</h2>
-        <button class="close" type="button" aria-label="Cerrar" (click)="pedirCierre()">×</button>
+        <button class="btn-icon close" type="button" aria-label="Cerrar" (click)="pedirCierre()">
+          ×
+        </button>
       </div>
       <p class="support">Cuéntalo en unos segundos y vuelve a tu libro.</p>
       @if (guardado()) {
@@ -34,7 +37,7 @@
           }
           <button
             type="button"
-            class="btn btn-primary btn-panel btn-panel-block btn-static btn-wait"
+            class="btn btn-primary btn-block btn-wait"
             [disabled]="enviando()"
             (click)="consultarResultado()"
           >
@@ -89,7 +92,9 @@
                   <h3>{{ actual.title }}</h3>
                   <p>{{ actual.author }}</p>
                 </div>
-                <button type="button" class="link" (click)="elegir.set(true)">Cambiar</button>
+                <button type="button" class="btn-link link" (click)="elegir.set(true)">
+                  Cambiar
+                </button>
               </div>
             }
           </div>
@@ -137,7 +142,7 @@
                 }
               </div>
               <div class="field">
-                <label class="field-label" for="reading-last">Última página alcanzada</label
+                <label class="field-label" for="reading-last">Última página</label
                 ><input
                   class="field-input field-input-detail"
                   id="reading-last"
@@ -212,11 +217,13 @@
             }
             <button
               type="submit"
-              class="btn btn-primary btn-panel btn-panel-block btn-static btn-wait"
+              class="btn btn-primary btn-block btn-wait"
               [disabled]="enviando()"
             >
               {{ enviando() ? 'Confirmando…' : 'Confirmar lectura' }}</button
-            ><button type="button" class="cancel" (click)="pedirCierre()">Cancelar</button>
+            ><button type="button" class="btn-link btn-link-neutral cancel" (click)="pedirCierre()">
+              Cancelar
+            </button>
           </div>
         </form>
       }
@@ -226,8 +233,9 @@
 @if (descartar()) {
   <app-confirm-dialog
     id="reading-discard-title"
+    tone="caution"
     titulo="¿Descartar lo que escribiste?"
-    texto="Los cambios que no hayas guardado se perderán."
+    texto="Si cierras, se perderán los cambios que todavía no guardaste."
     textoConfirmar="Descartar"
     textoCancelar="Seguir editando"
     (confirmar)="descartar.set(false); registro.cerrar()"

@@ -2,6 +2,10 @@
 @import '@fontsource-variable/fraunces/standard.css';
 @import '@fontsource-variable/figtree';
 @theme static {
+  --text-month: 1.75rem;
+  --text-seal: 4.25rem;
+  --color-seal-ring: #bfdccb;
+  --color-seal-month: #bfe3ce;
   --text-brand: 1.375rem;
   --color-canvas: #fff;
   --color-surface: #fff;

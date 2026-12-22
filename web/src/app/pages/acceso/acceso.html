@@ -59,7 +59,11 @@
               [type]="mostrando() ? 'text' : 'password'"
               [autocomplete]="creando() ? 'new-password' : 'current-password'"
               [(ngModel)]="clave"
-            /><button class="show-password" type="button" (click)="mostrando.set(!mostrando())">
+            /><button
+              class="btn-link show-password"
+              type="button"
+              (click)="mostrando.set(!mostrando())"
+            >
               {{ mostrando() ? 'Ocultar' : 'Mostrar' }}
             </button>
           </div>
@@ -77,7 +81,7 @@
       </form>
       <p class="switch-mode">
         {{ creando() ? '¿Ya tienes cuenta?' : '¿Primera vez?' }}
-        <button type="button" (click)="alternar()" [disabled]="enviando()">
+        <button class="btn-link" type="button" (click)="alternar()" [disabled]="enviando()">
           {{ creando() ? 'Entrar' : 'Crear cuenta' }}
         </button>
       </p>

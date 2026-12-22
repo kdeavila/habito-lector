@@ -11,12 +11,31 @@ export function puntosDia(colores: readonly string[]) {
 @Component({
   selector: 'app-day-mark',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span
-      class="mark"
-      [class]="variant() + ' ' + state()"
-      [attr.aria-label]="etiqueta() || null"
-      >{{ dia() }}<ng-content
-    /></span>
+  template: `
+    @if (variant() === 'big') {
+      <span class="seal">
+        <span class="mark big" [class]="state()">
+          <ng-content />{{ dia() }}
+          <small>{{ mes() }}</small>
+        </span>
+        @for (color of sealPoints; track color) {
+          <i
+            class="seal-point pop"
+            aria-hidden="true"
+            [style.--i]="$index"
+            [style.background]="color"
+          ></i>
+        }
+      </span>
+    } @else {
+      <span
+        class="mark"
+        [class]="variant() + ' ' + state()"
+        [class.selected]="selected()"
+        [attr.aria-label]="etiqueta() || null"
+        >{{ dia() }}</span
+      >
+    }
     @if (variant() === 'calendar' && colores().length) {
       <span class="dots" aria-hidden="true">
         @for (color of puntos().visibles; track $index) {
@@ -26,7 +45,8 @@ export function puntosDia(colores: readonly string[]) {
           +{{ puntos().extra }}
         }
       </span>
-    }`,
+    }
+  `,
   styles: `
     :host {
       display: inline-grid;
@@ -50,12 +70,66 @@ export function puntosDia(colores: readonly string[]) {
     .calendar {
       width: 48px;
     }
+    .calendar.none,
+    .calendar.future {
+      background: var(--color-sage);
+    }
+    .selected {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 3px;
+    }
+    .seal {
+      display: grid;
+      place-items: center;
+      position: relative;
+      width: min(196px, 100%);
+      aspect-ratio: 1;
+    }
+    .seal-point {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+    }
+    .seal-point:nth-of-type(1) {
+      top: 5%;
+      left: 14%;
+    }
+    .seal-point:nth-of-type(2) {
+      top: 3%;
+      right: 20%;
+    }
+    .seal-point:nth-of-type(3) {
+      top: 24%;
+      right: 0;
+    }
+    .seal-point:nth-of-type(4) {
+      bottom: 18%;
+      right: 3%;
+    }
+    .seal-point:nth-of-type(5) {
+      bottom: 3%;
+      left: 25%;
+    }
+    .seal-point:nth-of-type(6) {
+      bottom: 26%;
+      left: 0;
+    }
     .big {
-      width: 168px;
-      outline: 2px solid var(--color-mint);
+      width: min(168px, 86%);
+      outline: 2px solid var(--color-seal-ring);
       outline-offset: 12px;
       transform: rotate(-6deg);
-      font: 400 var(--text-numeral)/1 var(--font-serif);
+      font: 400 var(--text-seal)/1 var(--font-serif);
+    }
+    .big small {
+      color: var(--color-seal-month);
+      font: 600 var(--text-caption)/1.4 var(--font-sans);
+      letter-spacing: 0.12em;
+    }
+    :host:has(.seal) {
+      display: grid;
+      width: min(196px, 100%);
     }
     .progress {
       width: 30px;
@@ -84,6 +158,16 @@ export function puntosDia(colores: readonly string[]) {
   `,
 })
 export class DayMark {
+  readonly sealPoints = [
+    'var(--color-butter-dot)',
+    'var(--color-lilac-dot)',
+    'var(--color-primary)',
+    'var(--color-sky-dot)',
+    'var(--color-blush-ink)',
+    'var(--color-sky-ink)',
+  ];
+  readonly selected = input(false);
+  readonly mes = input('');
   readonly variant = input<'week' | 'calendar' | 'big' | 'progress'>('week');
   readonly state = input.required<DayState>();
   readonly dia = input<number | string>('');

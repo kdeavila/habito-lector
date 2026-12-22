@@ -1,4 +1,5 @@
 import { PageHeader } from '../../ui/page-header/page-header';
+import { Chip } from '../../ui/chip/chip';
 import { FormError } from '../../ui/form-error/form-error';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -24,7 +25,7 @@ import { Book, BookInput, BookStatus, BooksService, ReadingAction } from './book
 type Filter = 'todos' | BookStatus;
 @Component({
   selector: 'app-biblioteca',
-  imports: [FormsModule, BookCard, FilterPills, Drawer, ConfirmDialog, FormError, PageHeader],
+  imports: [Chip, FormsModule, BookCard, FilterPills, Drawer, ConfirmDialog, FormError, PageHeader],
   templateUrl: './biblioteca.html',
   styleUrl: './biblioteca.css',
 })

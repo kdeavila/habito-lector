@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   padding: 100px 32px 70px;
-  background: var(--color-canvas);
+  background: var(--color-sage);
 }
 .wordmark {
   position: absolute;
@@ -21,8 +21,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  font: 500 21px/1.2 var(--font-serif);
-  letter-spacing: 0;
+  font: 600 var(--text-brand)/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 .wordmark svg {
   color: var(--color-primary-text);
@@ -35,13 +35,13 @@
 }
 .intro-content h1 {
   margin: 58px 0 18px;
-  font: 400 44px/1.16 var(--font-serif);
-  letter-spacing: 0;
+  font: 400 var(--text-title-sm)/1.16 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 .intro-content p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 17px;
+  font-size: var(--text-lead);
 }
 .form-panel {
   display: flex;
@@ -55,8 +55,8 @@
 }
 h2 {
   margin: 0;
-  font: 500 34px/1.2 var(--font-serif);
-  letter-spacing: 0;
+  font: 600 var(--text-heading)/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 .support {
   margin: 10px 0 34px;

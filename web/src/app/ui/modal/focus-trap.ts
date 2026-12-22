@@ -21,7 +21,12 @@ export class FocusTrap implements AfterViewInit, OnDestroy {
       previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
     }
-    setTimeout(() => this.focusables()[0]?.focus());
+    setTimeout(() => {
+      const elements = this.focusables();
+      (
+        elements.find((element) => element.hasAttribute('data-modal-initial-focus')) ?? elements[0]
+      )?.focus();
+    });
   }
   ngOnDestroy(): void {
     if (--modalCount === 0) document.body.style.overflow = previousOverflow;

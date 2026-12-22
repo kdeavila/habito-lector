@@ -32,16 +32,9 @@
   @if (pareja.vinculo(); as vinculo) {
     <section class="card">
       <h2>Tu pareja lectora</h2>
-      <p>
-        Vinculado con {{ vinculo.partner.name || 'otra persona' }} desde
-        {{ fecha(vinculo.startedAt) }}.
-      </p>
+      <p>Vinculado con {{ pareja.nombrePareja() }} desde {{ fecha(vinculo.startedAt) }}.</p>
     </section>
     <div class="grid">
-      <section class="card">
-        <h2>Días compartidos</h2>
-        <p>Próximamente.</p>
-      </section>
       <section class="card">
         <h2>Celebraciones</h2>
         <p>Próximamente.</p>
@@ -84,7 +77,9 @@
         }
         <button
           type="button"
-          class="btn btn-primary btn-library"
+          class="btn"
+          [class.btn-primary]="!invitante()"
+          [class.btn-secondary]="!!invitante()"
           [disabled]="ocupado()"
           (click)="generar()"
         >
@@ -167,7 +162,7 @@
         </p>
         <button
           type="button"
-          class="btn btn-primary btn-library"
+          class="btn btn-primary"
           [disabled]="ocupado() || incierto()"
           id="confirmar-vinculo"
           (click)="aceptar()"

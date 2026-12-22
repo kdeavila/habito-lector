@@ -1,14 +1,20 @@
+<app-page-header
+  title="Mi actividad"
+  subtitle="Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay registro."
+  actionsAlign="start"
+>
+  <div actions class="total">
+    @if (cargando()) {
+      <span class="skeleton-shape skeleton-total" aria-hidden="true"></span>
+    } @else if (!error()) {
+      <app-stat-block [value]="total()" label="días lectores" stacked />
+    }
+  </div>
+</app-page-header>
 @if (cargando()) {
   <div role="status">
     <span class="sr-only">Cargando tu actividad…</span>
     <div aria-hidden="true">
-      <div class="header skeleton-header">
-        <div>
-          <span class="skeleton-shape skeleton-heading"></span
-          ><span class="skeleton-shape skeleton-intro"></span>
-        </div>
-        <span class="skeleton-shape skeleton-total"></span>
-      </div>
       <div class="activity-layout">
         <div class="calendar-card">
           <span class="skeleton-shape skeleton-month"></span>
@@ -41,27 +47,15 @@
 } @else if (error()) {
   <div class="message" role="alert">
     <p>{{ error() }}</p>
-    <button type="button" class="btn btn-secondary btn-transparent btn-small" (click)="cargar()">
-      Reintentar
-    </button>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="cargar()">Reintentar</button>
   </div>
 } @else {
-  <app-page-header
-    title="Mi actividad"
-    subtitle="Tu historial de lectura. Un día sin marca no significa que no leíste, solo que no hay registro."
-    actionsAlign="start"
-  >
-    <div actions class="total">
-      <strong>{{ total() }}</strong
-      ><span>días lectores</span>
-    </div>
-  </app-page-header>
   <div class="activity-layout">
     <section class="calendar-card" aria-label="Calendario de lectura">
       <div class="month-heading">
         <button
           type="button"
-          class="month-button"
+          class="btn-icon month-button"
           aria-label="Mes anterior"
           (click)="cambiarMes(-1)"
         >
@@ -70,7 +64,7 @@
         <h2>{{ mesTexto() }}</h2>
         <button
           type="button"
-          class="month-button"
+          class="btn-icon month-button"
           aria-label="Mes siguiente"
           (click)="cambiarMes(1)"
         >
@@ -88,34 +82,29 @@
             <button
               type="button"
               class="day-button"
-              [class.selected]="seleccionado() === celda.fecha"
               [attr.aria-pressed]="seleccionado() === celda.fecha"
-              [attr.aria-label]="
-                formatearFecha(celda.fecha) +
-                (celda.estado === 'read'
-                  ? ', lectura registrada'
-                  : celda.estado === 'today'
-                    ? ', hoy sin registro'
-                    : celda.estado === 'future'
-                      ? ', día futuro'
-                      : ', sin registro')
-              "
+              [attr.aria-label]="celda.etiqueta"
               (click)="seleccionado.set(celda.fecha)"
             >
-              <app-day-mark variant="calendar" [dia]="celda.dia" [state]="celda.estado" />
+              <app-day-mark
+                variant="calendar"
+                [dia]="celda.dia"
+                [state]="celda.estado"
+                [colores]="celda.colores"
+                [selected]="seleccionado() === celda.fecha"
+                aria-hidden="true"
+              />
             </button>
           } @else {
             <span aria-hidden="true"></span>
           }
         }
       </div>
-      <div class="legend">
-        <span><i class="mark-read" aria-hidden="true"></i>Lectura registrada</span
-        ><span><i class="mark-today" aria-hidden="true"></i>Hoy</span
-        ><span>Sin marca = sin registro</span>
-      </div>
+      <p class="legend">
+        Un círculo verde marca una lectura registrada y cada punto representa un libro.
+      </p>
     </section>
-    <section class="day-card" aria-labelledby="selected-date">
+    <app-tint-panel tone="mint" class="day-card" role="region" aria-labelledby="selected-date">
       <p class="eyebrow">Día seleccionado</p>
       <h2 id="selected-date">{{ fechaTexto() }}</h2>
       @if (sesionesDia().length) {
@@ -155,11 +144,15 @@
                 <div class="session-actions">
                   <button
                     type="button"
-                    class="btn btn-secondary btn-transparent btn-small"
+                    class="btn btn-secondary btn-sm"
                     (click)="abrirEdicion(sesion)"
                   >
                     Editar</button
-                  ><button type="button" class="delete" (click)="pedirEliminar(sesion)">
+                  ><button
+                    type="button"
+                    class="btn-link btn-link-danger delete"
+                    (click)="pedirEliminar(sesion)"
+                  >
                     Eliminar
                   </button>
                 </div>
@@ -170,7 +163,7 @@
       } @else {
         <p class="muted">No hay sesiones registradas este día.</p>
       }
-    </section>
+    </app-tint-panel>
   </div>
 }
 @if (edicion(); as sesion) {
@@ -178,7 +171,9 @@
     ><div class="drawer-content">
       <div class="drawer-head">
         <h2 id="edit-session-title">Editar sesión</h2>
-        <button type="button" class="close" aria-label="Cerrar" (click)="pedirCierre()">×</button>
+        <button type="button" class="btn-icon close" aria-label="Cerrar" (click)="pedirCierre()">
+          ×
+        </button>
       </div>
       <form (ngSubmit)="guardar()" novalidate>
         <div>
@@ -312,7 +307,11 @@
           </button>
           <div class="bottom-actions">
             <button type="button" class="link" (click)="pedirCierre()">Cancelar</button
-            ><button type="button" class="delete" (click)="pedirEliminar(sesion)">
+            ><button
+              type="button"
+              class="btn-link btn-link-danger delete"
+              (click)="pedirEliminar(sesion)"
+            >
               Eliminar sesión
             </button>
           </div>
@@ -324,8 +323,9 @@
 @if (descartando()) {
   <app-confirm-dialog
     id="activity-discard-title"
+    tone="caution"
     titulo="¿Descartar lo que escribiste?"
-    texto="Los cambios que no hayas guardado se perderán."
+    texto="Si cierras, se perderán los cambios que todavía no guardaste."
     textoConfirmar="Descartar"
     textoCancelar="Seguir editando"
     (confirmar)="descartando.set(false); edicion.set(null)"
@@ -335,9 +335,10 @@
 @if (eliminar()) {
   <app-confirm-dialog
     id="activity-delete-title"
+    tone="destructive"
     titulo="¿Eliminar esta sesión?"
-    texto="La sesión se eliminará de tu historial de lectura."
-    textoConfirmar="Eliminar"
+    [texto]="textoEliminar()"
+    textoConfirmar="Eliminar sesión"
     textoCancelar="Cancelar"
     [ocupado]="enviando()"
     [error]="errorEliminar()"

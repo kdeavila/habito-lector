@@ -10,4 +10,12 @@ describe('Textos de la biblioteca', () => {
       'Nuestra estantería',
     );
   });
+  it('incluye avisos de edición y archivo solo con un vínculo', () => {
+    expect(textosBiblioteca(null).editar).toBe('');
+    expect(textosBiblioteca(undefined).archivar).toBe('');
+    const avisos = textosBiblioteca({ id: 'a', startedAt: '', partner: { name: ' Ana ' } });
+    expect(avisos.agregar).toBe('Ana también lo verá.');
+    expect(avisos.editar).toBe('Ana verá los cambios de título, autor y portada.');
+    expect(avisos.archivar).toContain('Ana lo seguirá viendo igual.');
+  });
 });

@@ -124,21 +124,31 @@ button:disabled {
   gap: 16px;
 }
 .drawer-head h2 {
-  font: 400 var(--text-heading)/1.2 var(--font-serif);
+  font: 400 var(--text-panel)/1.1 var(--font-serif);
   letter-spacing: 0;
 }
 .close {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
   font-size: var(--text-section);
   line-height: 1;
 }
 .drawer-intro {
-  margin: 10px 0 32px;
+  margin-top: 8px;
   color: var(--color-muted);
+}
+.privacy {
+  margin: 20px 0 24px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: var(--color-mint);
+  color: var(--color-forest-deep);
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
+}
+.privacy svg {
+  flex: none;
 }
 form {
   display: flex;
@@ -151,10 +161,11 @@ form {
 }
 .details {
   padding: 16px;
-  border: 1px solid var(--color-control-border);
+  background: var(--color-sage);
   border-radius: var(--radius-control);
 }
 .details-toggle {
+  gap: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -164,11 +175,8 @@ form {
   font-size: var(--text-ui);
   font-weight: 600;
 }
-.details-toggle small {
-  display: block;
-  color: var(--color-muted);
-  font-size: var(--text-caption);
-  font-weight: 400;
+.details-toggle app-chip {
+  margin-left: auto;
 }
 .details .field {
   margin-top: 18px;
@@ -189,8 +197,6 @@ form {
 .cancel {
   align-self: center;
   min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 @media (max-width: 1279px) {
   .grid {

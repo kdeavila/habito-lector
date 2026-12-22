@@ -1,3 +1,4 @@
+import { DayMark } from '../../ui/day-mark/day-mark';
 import { OptionCards } from '../../ui/option-cards/option-cards';
 import { FormError } from '../../ui/form-error/form-error';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -31,7 +32,7 @@ interface Estadisticas {
 }
 @Component({
   selector: 'app-registrar-lectura-panel',
-  imports: [OptionCards, FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
+  imports: [DayMark, OptionCards, FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
   templateUrl: './registrar-lectura-panel.html',
   styleUrl: './registrar-lectura-panel.css',
 })

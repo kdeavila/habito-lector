@@ -16,8 +16,21 @@ export interface Invitacion {
 }
 
 export function textosBiblioteca(vinculo: Vinculo | null | undefined) {
+  const nombre = vinculo?.partner.name?.trim() || 'Tu pareja';
+  const avisos = {
+    agregar:
+      vinculo === undefined
+        ? 'El libro quedará en la biblioteca.'
+        : vinculo
+          ? `${nombre} también lo verá.`
+          : 'Se añadirá a tu biblioteca.',
+    editar: vinculo ? `${nombre} verá los cambios de título, autor y portada.` : '',
+    archivar: vinculo ? ` ${nombre} lo seguirá viendo igual.` : '',
+  };
+
   if (vinculo === undefined) {
     return {
+      ...avisos,
       titulo: 'Biblioteca',
       subtitulo: 'Libros y lecturas.',
       estanteria: 'Estantería',
@@ -27,6 +40,7 @@ export function textosBiblioteca(vinculo: Vinculo | null | undefined) {
   }
   return vinculo
     ? {
+        ...avisos,
         titulo: 'Nuestra biblioteca',
         subtitulo: 'Los libros de los dos, en un solo estante.',
         estanteria: 'Nuestra estantería',
@@ -34,6 +48,7 @@ export function textosBiblioteca(vinculo: Vinculo | null | undefined) {
         unidadSingular: 'libro compartido',
       }
     : {
+        ...avisos,
         titulo: 'Mi biblioteca',
         subtitulo: 'Tus libros, en un solo estante.',
         estanteria: 'Tu estantería',

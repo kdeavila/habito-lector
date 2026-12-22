@@ -1,16 +1,18 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormError } from '../form-error/form-error';
 import { FocusTrap } from '../modal/focus-trap';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-confirm-dialog',
-  imports: [FocusTrap, FormError],
+  imports: [FocusTrap, FormError, NgTemplateOutlet],
   template: `<div class="overlay">
     <div class="backdrop" aria-hidden="true" (click)="cancelar.emit()"></div>
     <section
       role="dialog"
       aria-modal="true"
-      [attr.aria-labelledby]="id()"
+      [attr.aria-labelledby]="id() + '-heading'"
+      [attr.aria-describedby]="id() + '-description'"
       class="dialog"
       appFocusTrap
       (escape)="cancelar.emit()"
@@ -29,20 +31,24 @@ import { FocusTrap } from '../modal/focus-trap';
             <path [attr.d]="iconPath()" /></svg
         ></ng-content>
       </div>
-      <h2 [id]="id()">{{ titulo() }}</h2>
-      <p>{{ texto() }}</p>
-      <div class="actions">
+      <h2 [id]="id() + '-heading'">{{ titulo() }}</h2>
+      <p [id]="id() + '-description'">{{ texto() }}</p>
+      <ng-template #cancelButton>
         <button
+          data-modal-initial-focus
           type="button"
-          class="btn btn-dialog"
+          class="btn"
           [class.btn-primary]="tone() === 'caution'"
           [class.btn-secondary]="tone() !== 'caution'"
           (click)="cancelar.emit()"
         >
-          {{ textoCancelar() }}</button
-        ><button
+          {{ textoCancelar() }}
+        </button>
+      </ng-template>
+      <ng-template #confirmButton>
+        <button
           type="button"
-          class="btn btn-dialog"
+          class="btn"
           [class.btn-primary]="tone() === 'neutral'"
           [class.btn-danger]="tone() === 'destructive'"
           [class.btn-secondary]="tone() === 'caution'"
@@ -51,6 +57,15 @@ import { FocusTrap } from '../modal/focus-trap';
         >
           {{ textoConfirmar() }}
         </button>
+      </ng-template>
+      <div class="actions">
+        @if (tone() === 'caution') {
+          <ng-container [ngTemplateOutlet]="confirmButton" />
+          <ng-container [ngTemplateOutlet]="cancelButton" />
+        } @else {
+          <ng-container [ngTemplateOutlet]="cancelButton" />
+          <ng-container [ngTemplateOutlet]="confirmButton" />
+        }
       </div>
       @if (error()) {
         <app-form-error [message]="error()" />
@@ -74,18 +89,21 @@ import { FocusTrap } from '../modal/focus-trap';
     .dialog {
       position: relative;
       width: min(470px, 100%);
-      padding: 28px;
+      padding: 32px;
+      max-height: calc(100dvh - 40px);
+      overflow: auto;
       background: var(--color-surface);
       border-radius: var(--radius-panel);
       box-shadow: var(--shadow-dialog);
     }
     h2 {
       font: 400 var(--text-section)/1.2 var(--font-serif);
-      letter-spacing: 0;
+      letter-spacing: -0.01em;
     }
     p {
       margin: 14px 0 24px;
       color: var(--color-muted);
+      overflow-wrap: anywhere;
     }
     .dialog-icon {
       width: 52px;

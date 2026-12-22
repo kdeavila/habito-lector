@@ -18,9 +18,11 @@ import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { opcionesFecha } from '../../layout/registrar-lectura-panel/fechas-registro';
 import { CampoDetalle, validarDetalles } from '../../layout/registrar-lectura-panel/validacion';
 import { hoyBogota } from '../inicio/fechas';
-import { BookCover } from '../../ui/book-cover/book-cover';
+import { BookCover, paletaPortada } from '../../ui/book-cover/book-cover';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
+import { StatBlock } from '../../ui/stat-block/stat-block';
+import { TintPanel } from '../../ui/tint-panel/tint-panel';
 import { DayMark, dayState } from '../../ui/day-mark/day-mark';
 
 interface Sesion {
@@ -46,6 +48,8 @@ interface Stats {
     ConfirmDialog,
     Drawer,
     DayMark,
+    StatBlock,
+    TintPanel,
     FormError,
     PageHeader,
   ],
@@ -85,6 +89,28 @@ export class Actividad implements OnDestroy {
   readonly fechasLeidas = computed(
     () => new Set(this.sesiones().map((s) => s.sessionDate.slice(0, 10))),
   );
+  readonly librosPorDia = computed(() => {
+    const dias = new Map<string, Map<string, string>>();
+    for (const sesion of this.sesiones()) {
+      const fecha = sesion.sessionDate.slice(0, 10);
+      const libros = dias.get(fecha) ?? new Map<string, string>();
+      libros.set(sesion.bookId, sesion.book.title);
+      dias.set(fecha, libros);
+    }
+    return dias;
+  });
+  readonly textoEliminar = computed(() => {
+    const sesion = this.eliminar();
+    if (!sesion) return '';
+    const fecha = sesion.sessionDate.slice(0, 10);
+    const quedaOtra = this.sesiones().some(
+      (otra) => otra.id !== sesion.id && otra.sessionDate.slice(0, 10) === fecha,
+    );
+    const efecto = quedaOtra
+      ? 'Ese día seguirá sellado porque tienes otra sesión.'
+      : 'Ese día dejará de contar como día lector.';
+    return `Se borrará tu sesión de «${sesion.book.title}» del ${this.formatearFecha(fecha).toLocaleLowerCase('es')}. ${efecto}`;
+  });
   readonly sesionesDia = computed(() =>
     this.sesiones()
       .filter((s) => s.sessionDate.slice(0, 10) === this.seleccionado())
@@ -106,13 +132,26 @@ export class Actividad implements OnDestroy {
     const dias = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const offset = (primer.getUTCDay() + 6) % 7;
     return [
-      ...Array(offset).fill(null),
+      ...Array.from({ length: offset }, () => null),
       ...Array.from({ length: dias }, (_, i) => {
         const fecha = `${this.mes()}-${String(i + 1).padStart(2, '0')}`;
+        const libros = Array.from(this.librosPorDia().get(fecha)?.values() ?? []);
+        const estado = dayState(fecha, this.hoy(), libros.length > 0);
+        const cantidad = libros.length === 1 ? '1 libro' : `${libros.length} libros`;
+        const descripcion = libros.length
+          ? `${cantidad}: ${libros.join(', ')}`
+          : {
+              today: 'hoy sin registro',
+              future: 'día futuro',
+              none: 'sin registro',
+              read: 'lectura registrada',
+            }[estado];
         return {
           fecha,
           dia: i + 1,
-          estado: dayState(fecha, this.hoy(), this.fechasLeidas().has(fecha)),
+          estado,
+          colores: libros.map((titulo) => paletaPortada(titulo)[0]),
+          etiqueta: `${this.formatearFecha(fecha)}, ${descripcion}`,
         };
       }),
     ];
