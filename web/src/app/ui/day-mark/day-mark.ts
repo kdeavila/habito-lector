@@ -42,7 +42,7 @@ export function puntosDia(colores: readonly string[]) {
           <i [style.background]="color"></i>
         }
         @if (puntos().extra) {
-          +{{ puntos().extra }}
+          <span class="dot-count">+{{ puntos().extra }}</span>
         }
       </span>
     }
@@ -68,7 +68,7 @@ export function puntosDia(colores: readonly string[]) {
       width: 44px;
     }
     .calendar {
-      width: 44px;
+      width: var(--calendar-day-size, 44px);
     }
     .calendar.none {
       background: var(--color-sage);
@@ -77,9 +77,12 @@ export function puntosDia(colores: readonly string[]) {
     .calendar.future {
       color: var(--color-faint);
     }
-    .selected {
-      outline: 2px solid var(--color-selection);
-      outline-offset: 3px;
+    .calendar.selected:not(.read) {
+      background: var(--color-mint);
+      color: var(--color-primary);
+    }
+    .calendar.selected.read {
+      background: color-mix(in srgb, var(--color-primary) 82%, var(--color-ink));
     }
     .seal {
       display: grid;
@@ -148,15 +151,24 @@ export function puntosDia(colores: readonly string[]) {
       background: var(--color-surface);
     }
     .dots {
-      display: flex;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      inline-size: max-content;
       align-items: center;
-      gap: 3px;
+      column-gap: 3px;
+      min-height: 12px;
+      margin-top: 4px;
       font-size: var(--text-tiny);
+      line-height: 1;
     }
-    i {
+    .dots i {
       width: 6px;
       height: 6px;
       border-radius: var(--radius-pill);
+    }
+    .dot-count {
+      white-space: nowrap;
     }
   `,
 })
