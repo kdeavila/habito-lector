@@ -39,6 +39,7 @@ export const invitations = pgTable(
       .notNull()
       .references(() => readers.id, { onDelete: 'cascade' }),
     codeHash: text('code_hash').notNull(),
+    encryptedCode: text('encrypted_code'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),

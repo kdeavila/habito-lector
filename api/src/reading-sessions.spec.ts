@@ -13,6 +13,8 @@ import { errorResponse } from './http';
 // Test database and app instances
 let pglite: PGlite;
 let app: ReturnType<typeof createApp>;
+let testConfig: AppConfig;
+const testInviteKey = btoa(String.fromCharCode(...new Uint8Array(32)));
 
 // Mock users for testing
 interface MockUser {
@@ -71,6 +73,7 @@ const migrationFiles = [
   '0005_nasty_norrin_radd.sql',
   '0006_loose_wasp.sql',
   '0007_lame_shinobi_shaw.sql',
+  '0008_silly_pandemic.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -216,10 +219,12 @@ beforeAll(() => {
     databaseUrl: null,
     neonAuthBaseUrl: `http://127.0.0.1:${(upstream as any).port}`,
     cookieSecret: '0123456789abcdef0123456789abcdef',
+    inviteCodeKey: testInviteKey,
     authConfigured: true,
   };
 
   // Create app with injected database
+  testConfig = config;
   app = createApp(config, undefined, {
     database: drizzle(pglite, { schema }),
     now: () => testClock ?? new Date(),
@@ -940,7 +945,7 @@ describe('invitaciones personales', () => {
     );
     return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
   }
-  it('genera, consulta, cancela y oculta el código y su hash', async () => {
+  it('genera, consulta y cancela el código cifrado', async () => {
     const a = await signUp('Invitante');
     const b = await signUp('Otro lector');
     const createdResponse = await apiRequest('/api/invitations', 'POST', a.cookie);
@@ -967,11 +972,19 @@ describe('invitaciones personales', () => {
     const currentResponse = await apiRequest('/api/invitations/current', 'GET', a.cookie);
     const currentText = await currentResponse.text();
     expect(currentResponse.status).toBe(200);
-    expect(currentText.includes(created.invitation.code)).toBe(false);
+    expect(currentResponse.headers.get('cache-control')).toBe('no-store');
+    expect(JSON.parse(currentText).invitation.code === created.invitation.code).toBe(true);
     expect(currentText.includes(stored[0]!.codeHash)).toBe(false);
     expect(JSON.parse(currentText).invitation.id).toBe(created.invitation.id);
     expect((await apiRequest('/api/invitations/current', 'DELETE', b.cookie)).status).toBe(404);
     expect((await apiRequest('/api/invitations/current', 'GET', b.cookie)).status).toBe(200);
+    expect(
+      (
+        (await (await apiRequest('/api/invitations/current', 'GET', b.cookie)).json()) as {
+          invitation: unknown;
+        }
+      ).invitation,
+    ).toBeNull();
     expect(
       (
         (await (await apiRequest('/api/invitations/current', 'GET', a.cookie)).json()) as {
@@ -980,6 +993,14 @@ describe('invitaciones personales', () => {
       ).invitation,
     ).not.toBeNull();
     expect((await apiRequest('/api/invitations/current', 'DELETE', a.cookie)).status).toBe(200);
+    expect(
+      (
+        await db
+          .select()
+          .from(schema.invitations)
+          .where(eq(schema.invitations.inviterId, a.userId!))
+      )[0]?.encryptedCode,
+    ).toBeNull();
     expect(
       (
         (await (await apiRequest('/api/invitations/current', 'GET', a.cookie)).json()) as {
@@ -1021,6 +1042,11 @@ describe('invitaciones personales', () => {
       expect(stored).toHaveLength(1);
       expect(stored[0]?.codeHash === (await digest(first.invitation.code))).toBe(false);
       expect(stored[0]?.codeHash === (await digest(second.invitation.code))).toBe(true);
+      const secondCurrent = (await (
+        await apiRequest('/api/invitations/current', 'GET', a.cookie)
+      ).json()) as { invitation: { code: string } };
+      expect(secondCurrent.invitation.code === second.invitation.code).toBe(true);
+      expect(secondCurrent.invitation.code === first.invitation.code).toBe(false);
       const responses = await Promise.all(
         Array.from({ length: 6 }, () => apiRequest('/api/invitations', 'POST', a.cookie)),
       );
@@ -1045,6 +1071,14 @@ describe('invitaciones personales', () => {
           }
         ).invitation,
       ).toBeNull();
+      expect(
+        (
+          await db
+            .select()
+            .from(schema.invitations)
+            .where(eq(schema.invitations.inviterId, a.userId!))
+        )[0]?.encryptedCode,
+      ).toBeNull();
       expect((await apiRequest('/api/invitations/current', 'DELETE', a.cookie)).status).toBe(404);
     } finally {
       testClock = undefined;
@@ -1067,6 +1101,70 @@ describe('invitaciones personales', () => {
       }),
     );
     expect(result.status).toBe(403);
+  });
+
+  it('tolera invitaciones anteriores, clave incorrecta y clave ausente sin filtrar datos', async () => {
+    const a = await signUp('Invitante clave');
+    const createdResponse = await apiRequest('/api/invitations', 'POST', a.cookie);
+    expect(createdResponse.status).toBe(201);
+    const created = (await createdResponse.json()) as Created;
+    const db = drizzle(pglite, { schema });
+    const wrongKey = btoa(String.fromCharCode(...new Uint8Array(32).fill(1)));
+    const wrongApp = createApp({ ...testConfig, inviteCodeKey: wrongKey }, undefined, {
+      database: db as never,
+    });
+    const request = () =>
+      new Request('http://app.test/api/invitations/current', { headers: { Cookie: a.cookie } });
+    const wrong = await wrongApp.handle(request());
+    expect(wrong.status).toBe(200);
+    expect('code' in ((await wrong.json()) as { invitation: object }).invitation).toBe(false);
+    await db
+      .update(schema.invitations)
+      .set({ encryptedCode: null })
+      .where(eq(schema.invitations.inviterId, a.userId!));
+    const legacy = await apiRequest('/api/invitations/current', 'GET', a.cookie);
+    expect(legacy.status).toBe(200);
+    expect('code' in ((await legacy.json()) as { invitation: object }).invitation).toBe(false);
+
+    const noKeyApp = createApp({ ...testConfig, inviteCodeKey: undefined }, undefined, {
+      database: db as never,
+    });
+    const lines: string[] = [];
+    const originalLog = console.log;
+    const originalError = console.error;
+    console.log = (...args: unknown[]) => {
+      lines.push(args.map(String).join(' '));
+    };
+    console.error = (...args: unknown[]) => {
+      lines.push(args.map(String).join(' '));
+    };
+    try {
+      const successful = await apiRequest('/api/invitations', 'POST', a.cookie);
+      expect(successful.status).toBe(201);
+      const newCode = ((await successful.json()) as Created).invitation.code;
+      expect((await apiRequest('/api/invitations/current', 'GET', a.cookie)).status).toBe(200);
+      const response = await noKeyApp.handle(
+        new Request('http://app.test/api/invitations', {
+          method: 'POST',
+          headers: { Origin: 'http://app.test', Cookie: a.cookie },
+        }),
+      );
+      expect(response.status).toBe(503);
+      const output = await response.text();
+      expect(output.includes('INVITE_CODE_KEY')).toBe(false);
+      expect(lines.some((line) => line.includes('INVITE_CODE_KEY'))).toBe(true);
+      expect(
+        lines.some(
+          (line) =>
+            line.includes(newCode) ||
+            line.includes(created.invitation.code) ||
+            line.includes(testInviteKey),
+        ),
+      ).toBe(false);
+    } finally {
+      console.log = originalLog;
+      console.error = originalError;
+    }
   });
 });
 
@@ -1105,6 +1203,11 @@ describe('vinculación y biblioteca compartida', () => {
       ).link,
     ).toBeNull();
     expect((await accept(b.cookie, code)).status).toBe(200);
+    const inviteRows = await drizzle(pglite, { schema })
+      .select()
+      .from(schema.invitations)
+      .where(eq(schema.invitations.inviterId, a.userId!));
+    expect(inviteRows[0]?.encryptedCode).toBeNull();
     expect((await accept(c.cookie, code)).status).toBe(404);
     const linkedCode = await generate(a.cookie);
     expect((await preview(c.cookie, linkedCode)).status).toBe(404);

@@ -87,7 +87,8 @@ export async function acceptInvitation(
       // A single PostgreSQL statement: any uniqueness or membership failure rolls
       // back the invitation update and link creation, even over Neon HTTP.
       const result = await db.execute(sql`with consumed as (
-        update invitations i set used_at = ${now}::timestamptz
+        -- La aceptación debe borrar el código cifrado al usar la invitación.
+        update invitations i set used_at = ${now}::timestamptz, encrypted_code = null
         where i.code_hash = ${hash} and i.inviter_id <> ${readerId}
           and i.cancelled_at is null and i.used_at is null and i.expires_at > ${now}::timestamptz
           and not ${activeReader(readerId)} and not exists (

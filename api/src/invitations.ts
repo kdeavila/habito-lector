@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, lte } from 'drizzle-orm';
 import { getSession, sessionFailureResponse } from './auth';
 import type { AppConfig } from './config';
 import { ensureReader } from './db/books';
@@ -6,6 +6,7 @@ import { DatabaseNotConfiguredError, getDb, type Database } from './db/client';
 import { invitations } from './db/schema';
 import { errorResponse, isAllowedOrigin, jsonResponse } from './http';
 import { withQueryTiming } from './timing';
+import { decryptInvitationCode, encryptInvitationCode } from './invitation-crypto';
 
 export interface InvitationDependencies {
   readonly database?: Database;
@@ -75,12 +76,35 @@ export async function createInvitation(
     const now = deps.now?.() ?? new Date();
     const expiresAt = new Date(now.getTime() + VALIDITY_MS);
     const id = crypto.randomUUID();
+    let encryptedCode: string;
+    try {
+      encryptedCode = await encryptInvitationCode(code, config.inviteCodeKey, readerId, id);
+    } catch {
+      console.error(
+        'No se pudo cifrar la invitación: verifica INVITE_CODE_KEY (32 bytes en base64).',
+      );
+      return errorResponse(
+        request,
+        config,
+        'invitation_unavailable',
+        503,
+        'No se pudo generar la invitación.',
+      );
+    }
     const [created] = await db
       .insert(invitations)
-      .values({ id, inviterId: readerId, codeHash: hash, createdAt: now, expiresAt })
+      .values({ id, inviterId: readerId, codeHash: hash, encryptedCode, createdAt: now, expiresAt })
       .onConflictDoUpdate({
         target: invitations.inviterId,
-        set: { id, codeHash: hash, createdAt: now, expiresAt, cancelledAt: null, usedAt: null },
+        set: {
+          id,
+          codeHash: hash,
+          encryptedCode,
+          createdAt: now,
+          expiresAt,
+          cancelledAt: null,
+          usedAt: null,
+        },
       })
       .returning({
         id: invitations.id,
@@ -108,11 +132,16 @@ export async function getInvitation(
 ): Promise<Response> {
   return withInvitation(request, config, deps, async (db, readerId, cookies) => {
     const now = deps.now?.() ?? new Date();
+    await db
+      .update(invitations)
+      .set({ encryptedCode: null })
+      .where(and(eq(invitations.inviterId, readerId), lte(invitations.expiresAt, now)));
     const [invitation] = await db
       .select({
         id: invitations.id,
         createdAt: invitations.createdAt,
         expiresAt: invitations.expiresAt,
+        encryptedCode: invitations.encryptedCode,
       })
       .from(invitations)
       .where(
@@ -124,7 +153,46 @@ export async function getInvitation(
         ),
       )
       .limit(1);
-    return jsonResponse(request, config, { invitation: invitation ?? null }, 200, cookies);
+    if (!invitation) return jsonResponse(request, config, { invitation: null }, 200, cookies);
+    const { encryptedCode, ...publicInvitation } = invitation;
+    let code: string | undefined;
+    if (encryptedCode) {
+      try {
+        code = await decryptInvitationCode(
+          encryptedCode,
+          config.inviteCodeKey,
+          readerId,
+          invitation.id,
+        );
+      } catch {
+        /* Legacy or unreadable ciphertext must not fail the request. */
+      }
+      if (code) {
+        const checkTime = deps.now?.() ?? new Date();
+        const [stillCurrent] = await db
+          .select({ id: invitations.id })
+          .from(invitations)
+          .where(
+            and(
+              eq(invitations.id, invitation.id),
+              eq(invitations.inviterId, readerId),
+              eq(invitations.encryptedCode, encryptedCode),
+              isNull(invitations.cancelledAt),
+              isNull(invitations.usedAt),
+              gt(invitations.expiresAt, checkTime),
+            ),
+          )
+          .limit(1);
+        if (!stillCurrent) return jsonResponse(request, config, { invitation: null }, 200, cookies);
+      }
+    }
+    return jsonResponse(
+      request,
+      config,
+      { invitation: { ...publicInvitation, ...(code ? { code } : {}) } },
+      200,
+      cookies,
+    );
   });
 }
 
@@ -137,7 +205,7 @@ export async function cancelInvitation(
     const now = deps.now?.() ?? new Date();
     const [cancelled] = await db
       .update(invitations)
-      .set({ cancelledAt: now })
+      .set({ cancelledAt: now, encryptedCode: null })
       .where(
         and(
           eq(invitations.inviterId, readerId),

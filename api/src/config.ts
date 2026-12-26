@@ -5,6 +5,7 @@ export interface AppConfig {
   readonly databaseUrl?: string;
   readonly neonAuthBaseUrl?: string;
   readonly cookieSecret?: string;
+  readonly inviteCodeKey?: string;
   readonly authConfigured: boolean;
 }
 export class ConfigurationError extends Error {
@@ -83,6 +84,7 @@ export function readConfig(env: Readonly<Record<string, unknown>>): AppConfig {
     databaseUrl,
     neonAuthBaseUrl,
     cookieSecret,
+    inviteCodeKey: readString(env, 'INVITE_CODE_KEY'),
     authConfigured,
   });
 }

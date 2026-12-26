@@ -69,6 +69,7 @@ const migrationFiles = [
   '0005_nasty_norrin_radd.sql',
   '0006_loose_wasp.sql',
   '0007_lame_shinobi_shaw.sql',
+  '0008_silly_pandemic.sql',
 ];
 
 // Pre-load migrations synchronously
