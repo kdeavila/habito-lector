@@ -27,18 +27,19 @@ describe('En pareja', () => {
     expect(fixture.nativeElement.querySelector('#codigo-error')).toBeTruthy();
     http.expectNone(`${API_URL}/api/invitations/preview`);
   });
-  it('informa al invitante sobre la visibilidad y la desvinculación antes de generar un código', () => {
+  it('concentra la información del vínculo en un único bloque', () => {
     const fixture = TestBed.createComponent(EnPareja);
     http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
     http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: null });
     fixture.detectChanges();
-    const card = fixture.nativeElement.querySelector('.grid .card') as HTMLElement;
-    expect(card.textContent).toContain('ambos podrán ver y editar los libros');
-    expect(card.textContent).toContain(
-      'Los estados, el archivo, las sesiones y las notas son privados',
-    );
-    expect(card.textContent).toContain('no es posible desvincularse');
-    expect(card.querySelector('button')?.textContent).toContain('Generar código');
+    const paneles = fixture.nativeElement.querySelectorAll('app-tint-panel');
+    const cambios = fixture.nativeElement.querySelector('.changes');
+    expect(paneles).toHaveLength(2);
+    expect(paneles[0].textContent).toContain('Generar código de invitación');
+    expect(paneles[1].textContent).toContain('Aceptar invitación');
+    expect(cambios.textContent).toContain('Qué cambia al vincularse');
+    expect(cambios.textContent).toContain('Los libros repetidos siguen siendo libros separados.');
+    expect(paneles[0].textContent).not.toContain('Los libros repetidos');
   });
   it('confirma el código previsualizado y no otro modificado después', () => {
     const fixture = TestBed.createComponent(EnPareja);
@@ -49,13 +50,15 @@ describe('En pareja', () => {
       configurable: true,
       value: () => ({ matches: true }),
     });
-    page.codigo = '2345-6789-ABCD-EFGH';
+    page.codigo = '2345-6789 abcd-efgh';
     page.previsualizar();
-    http.expectOne(`${API_URL}/api/invitations/preview`).flush({ inviter: { name: 'Ana' } });
+    const preview = http.expectOne(`${API_URL}/api/invitations/preview`);
+    expect(preview.request.body.code).toBe('23456789ABCDEFGH');
+    preview.flush({ inviter: { name: 'Ana' } });
     page.codigo = 'OTRO';
     page.aceptar();
     const req = http.expectOne(`${API_URL}/api/invitations/accept`);
-    expect(req.request.body.code).toBe('2345-6789-ABCD-EFGH');
+    expect(req.request.body.code).toBe('23456789ABCDEFGH');
     req.flush({ ok: true });
     http
       .expectOne(`${API_URL}/api/links/current`)

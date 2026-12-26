@@ -53,58 +53,24 @@ button:disabled {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 44px 28px;
 }
-.cover {
-  position: relative;
-}
 .book-actions {
   position: absolute;
   top: 8px;
   right: 8px;
 }
 .dots {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   font-size: var(--text-brand);
   line-height: 1;
 }
-.book-menu {
-  position: absolute;
-  top: 46px;
-  right: 0;
-  z-index: 2;
-  width: 220px;
-  padding: 6px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-nav);
-  box-shadow: none;
-}
-.book-menu button {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
-  text-align: left;
-  border-radius: var(--radius-nav);
-  font-size: var(--text-small);
-}
-.book-menu button:hover {
-  background: var(--color-mint);
-}
 .menu-label {
   display: block;
-  padding: 8px 12px 0;
+  padding: 6px 12px 4px;
   color: var(--color-muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: 500;
 }
-.empty,
-.loading {
+.empty {
   color: var(--color-muted);
   padding: 30px 0;
 }
@@ -202,9 +168,6 @@ form {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .toolbar {
-    flex-wrap: wrap;
-  }
 }
 @media (max-width: 1023px) {
   .grid {
@@ -258,12 +221,6 @@ form {
   margin: 6px 4px;
   background: var(--color-hairline);
 }
-.book-menu .menu-label {
-  padding: 6px 12px 4px;
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--color-muted);
-}
 .back-link {
   margin-bottom: 20px;
 }
@@ -273,7 +230,7 @@ form {
   display: grid;
   place-content: center;
   gap: 8px;
-  border: 2px dashed var(--color-border);
+  border: 2px dashed var(--color-control-border);
   border-radius: var(--radius-cover);
   color: var(--color-primary);
   font: 600 var(--text-small)/1.3 var(--font-sans);

@@ -1,17 +1,9 @@
+import { Menu, MenuItem, MenuTrigger } from '../../ui/menu/menu';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Chip } from '../../ui/chip/chip';
 import { FormError } from '../../ui/form-error/form-error';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  OnDestroy,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
@@ -25,7 +17,19 @@ import { Book, BookInput, BookStatus, BooksService, ReadingAction } from './book
 type Filter = 'todos' | BookStatus;
 @Component({
   selector: 'app-biblioteca',
-  imports: [Chip, FormsModule, BookCard, FilterPills, Drawer, ConfirmDialog, FormError, PageHeader],
+  imports: [
+    Chip,
+    FormsModule,
+    BookCard,
+    FilterPills,
+    Drawer,
+    ConfirmDialog,
+    FormError,
+    PageHeader,
+    Menu,
+    MenuItem,
+    MenuTrigger,
+  ],
   templateUrl: './biblioteca.html',
   styleUrl: './biblioteca.css',
 })
@@ -34,7 +38,6 @@ export class Biblioteca implements OnDestroy {
   readonly registro = inject(RegistroLecturaService);
   private version = 0;
   private readonly api = inject(BooksService);
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly searchChanges = new Subject<string>();
   private readonly destroyed = new Subject<void>();
   private requestId = 0;
@@ -45,7 +48,6 @@ export class Biblioteca implements OnDestroy {
   readonly archivados = signal(false);
   readonly filtro = signal<Filter>('todos');
   readonly busqueda = signal('');
-  readonly menu = signal<string | null>(null);
   readonly drawer = signal(false);
   readonly confirmarDescarte = signal(false);
   readonly confirmarArchivo = signal<Book | null>(null);
@@ -129,7 +131,6 @@ export class Biblioteca implements OnDestroy {
   cambiarVista(): void {
     this.archivados.update((v) => !v);
     this.filtro.set('todos');
-    this.menu.set(null);
     this.cargar();
   }
   acciones(status: BookStatus): { action: ReadingAction; label: string }[] {
@@ -154,45 +155,7 @@ export class Biblioteca implements OnDestroy {
         return [];
     }
   }
-  abrirMenu(book: Book): void {
-    this.errorAccion.set('');
-    this.menu.update((id) => (id === book.id ? null : book.id));
-  }
-  cerrarMenu(foco = true): void {
-    const id = this.menu();
-    this.menu.set(null);
-    if (foco && id)
-      this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-book-menu="${id}"]`)?.focus();
-  }
-  @HostListener('document:click', ['$event']) clickFuera(event: MouseEvent): void {
-    if (this.menu() && event.target instanceof Element && !event.target.closest('.book-actions'))
-      this.cerrarMenu(false);
-  }
-  menuKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.cerrarMenu();
-      return;
-    }
-    if (!this.menu() || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const menu = event.currentTarget as HTMLElement;
-    const botones = Array.from(
-      menu.querySelectorAll<HTMLButtonElement>('.book-menu button:not([disabled])'),
-    );
-    let i = botones.indexOf(document.activeElement as HTMLButtonElement);
-    i =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? botones.length - 1
-          : event.key === 'ArrowDown'
-            ? (i + 1) % botones.length
-            : (i - 1 + botones.length) % botones.length;
-    botones[i]?.focus();
-  }
   mostrarFormulario(book?: Book): void {
-    this.cerrarMenu();
     this.editando.set(book ?? null);
     this.titulo = book?.title ?? '';
     this.autor = book?.author ?? '';
@@ -261,11 +224,9 @@ export class Biblioteca implements OnDestroy {
       });
   }
   cambiarEstado(book: Book, action: ReadingAction): void {
-    this.cerrarMenu();
     this.operar(this.api.estado(book.id, action));
   }
   restaurar(book: Book): void {
-    this.cerrarMenu();
     this.operar(this.api.restaurar(book.id));
   }
   private operar(request: ReturnType<BooksService['estado']>): void {
@@ -283,7 +244,6 @@ export class Biblioteca implements OnDestroy {
       });
   }
   pedirArchivo(book: Book): void {
-    this.cerrarMenu();
     this.errorAccion.set('');
     this.confirmarArchivo.set(book);
   }

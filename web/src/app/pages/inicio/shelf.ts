@@ -40,7 +40,7 @@ const lomos = [
     span {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
-      font: 600 var(--text-small)/1 var(--font-serif);
+      font: 600 var(--text-caption)/1 var(--font-sans);
       max-height: 90%;
       overflow: hidden;
       text-overflow: ellipsis;

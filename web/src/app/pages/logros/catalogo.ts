@@ -14,6 +14,7 @@ export interface Logro {
 }
 export interface GrupoLogros {
   titulo: string;
+  requierePareja?: boolean;
   logros: Logro[];
 }
 
@@ -78,6 +79,7 @@ export function crearCatalogo(
     },
     {
       titulo: 'Conexión',
+      requierePareja: true,
       logros: [
         disponible(
           'Nuestra primera página',

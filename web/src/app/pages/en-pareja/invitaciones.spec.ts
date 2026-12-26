@@ -33,6 +33,7 @@ describe('Invitaciones', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => {
+    vi.useRealTimers();
     http.verify({ ignoreCancelled: true });
     sessionStorage.clear();
   });
@@ -40,48 +41,62 @@ describe('Invitaciones', () => {
     http.expectOne(`${API_URL}/api/links/current`).flush({ link });
     http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: actual });
   }
-  it('restaura el código de la pestaña solo tras confirmar invitación y vínculo', () => {
-    sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'SECRETO' }));
+  it('muestra el código entregado por la API tras volver a entrar y elimina el anterior de la pestaña', () => {
+    sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'ANTERIOR' }));
     const fixture = TestBed.createComponent(EnPareja);
     expect(fixture.componentInstance.codigoGenerado()).toBe('');
-    responder();
-    expect(fixture.componentInstance.codigoGenerado()).toBe('SECRETO');
+    responder(null, { ...invitacion, code: 'VIGENTE' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-code-box').textContent).toContain('VIGENTE');
+    expect(sessionStorage.getItem('habito-invitacion:a')).toBeNull();
     fixture.destroy();
-    const nueva = TestBed.createComponent(EnPareja);
-    responder();
-    expect(nueva.componentInstance.codigoGenerado()).toBe('SECRETO');
-    nueva.destroy();
+
+    const otra = TestBed.createComponent(EnPareja);
+    responder(null, { ...invitacion, code: 'VIGENTE' });
+    expect(otra.componentInstance.codigoGenerado()).toBe('VIGENTE');
+    otra.destroy();
   });
-  it('oculta código sustituido, cancelado o vinculado y si falla la consulta', () => {
-    for (const [link, actual] of [
-      [null, null],
-      [null, { ...invitacion, id: 'otra' }],
-      [{ id: 'l', partner: { name: 'B' } }, invitacion],
-    ] as const) {
-      sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'SECRETO' }));
-      const fixture = TestBed.createComponent(EnPareja);
-      responder(link, actual);
-      expect(fixture.componentInstance.codigoGenerado()).toBe('');
-      fixture.destroy();
-    }
-    sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'SECRETO' }));
-    const fixture = TestBed.createComponent(EnPareja);
-    http
-      .expectOne(`${API_URL}/api/links/current`)
-      .flush('error', { status: 503, statusText: 'Error' });
-    expect(fixture.componentInstance.codigoGenerado()).toBe('');
-    fixture.destroy();
-  });
-  it('no muestra a otra cuenta el código anterior', () => {
-    sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'SECRETO' }));
+  it('muestra el respaldo con caducidad si la API omite el código', () => {
     const fixture = TestBed.createComponent(EnPareja);
     responder();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-code-box')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Invitación vigente');
+    expect(fixture.nativeElement.textContent).toContain('Caduca el');
+    expect(fixture.nativeElement.textContent).toContain('Generar código nuevo');
+    fixture.destroy();
+  });
+  it('oculta el código de otra cuenta y de una invitación ya usada', () => {
+    const fixture = TestBed.createComponent(EnPareja);
+    responder(null, { ...invitacion, code: 'VIGENTE' });
     fixture.detectChanges();
     usuario.set({ id: 'b', name: 'Bea', email: 'b@example.com' });
     fixture.detectChanges();
     expect(fixture.componentInstance.codigoGenerado()).toBe('');
-    responder();
+    responder(
+      { id: 'l', startedAt: '2026-01-01', partner: { name: 'C' } },
+      { ...invitacion, code: 'OTRO' },
+    );
+    fixture.detectChanges();
     expect(fixture.componentInstance.codigoGenerado()).toBe('');
+    expect(fixture.nativeElement.querySelector('app-code-box')).toBeNull();
+    fixture.destroy();
+  });
+  it('oculta el código al caducar y ofrece generar uno nuevo', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(EnPareja);
+    responder(null, {
+      ...invitacion,
+      expiresAt: new Date(Date.now() + 1000).toISOString(),
+      code: 'VIGENTE',
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-code-box')).toBeTruthy();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-code-box')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Tu invitación caducó');
+    expect(fixture.nativeElement.textContent).toContain('Generar código nuevo');
     fixture.destroy();
   });
   it('pide confirmación antes de cancelar y conserva la invitación si se vuelve', () => {
@@ -106,7 +121,7 @@ describe('Invitaciones', () => {
     expect(fixture.componentInstance.invitacion()).toBeNull();
     fixture.destroy();
   });
-  it('lanza confeti solo con preview correcto y movimiento permitido', () => {
+  it('lanza confeti solo con preview correcto y movimiento permitido', async () => {
     const fixture = TestBed.createComponent(EnPareja);
     responder();
     const page = fixture.componentInstance;
@@ -122,6 +137,7 @@ describe('Invitaciones', () => {
     expect(confetti).not.toHaveBeenCalled();
     page.previsualizar();
     http.expectOne(`${API_URL}/api/invitations/preview`).flush({ inviter: { name: 'B' } });
+    await vi.dynamicImportSettled();
     expect(confetti).toHaveBeenCalledTimes(1);
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -129,6 +145,7 @@ describe('Invitaciones', () => {
     });
     page.previsualizar();
     http.expectOne(`${API_URL}/api/invitations/preview`).flush({ inviter: { name: 'B' } });
+    await vi.dynamicImportSettled();
     expect(confetti).toHaveBeenCalledTimes(1);
     fixture.destroy();
   });
@@ -152,7 +169,9 @@ describe('Invitaciones', () => {
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
     expect(page.invitante()).toBeNull();
-    expect(fixture.nativeElement.querySelector('#codigo-error')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('#codigo-error').textContent).toContain(
+      'Ese código no es válido o ya caducó.',
+    );
     expect(fixture.nativeElement.querySelector('#codigo').getAttribute('aria-invalid')).toBe(
       'true',
     );
@@ -160,10 +179,9 @@ describe('Invitaciones', () => {
     expect(page.incierto()).toBe(false);
     fixture.destroy();
   });
-  it('oculta el código si falla la verificación al copiar y conserva lo guardado para reintentar', async () => {
-    sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'SECRETO' }));
+  it('oculta el código si falla la verificación y permite consultarlo de nuevo', async () => {
     const fixture = TestBed.createComponent(EnPareja);
-    responder();
+    responder(null, { ...invitacion, code: 'VIGENTE' });
     const writeText = vi.fn();
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     const page = fixture.componentInstance;
@@ -175,11 +193,35 @@ describe('Invitaciones', () => {
     http.match(`${API_URL}/api/links/current`);
     expect(writeText).not.toHaveBeenCalled();
     expect(page.codigoGenerado()).toBe('');
-    expect(sessionStorage.getItem('habito-invitacion:a')).toContain('SECRETO');
     expect(page.error()).toContain('Consulta de nuevo');
     page.cargar();
-    responder();
-    expect(page.codigoGenerado()).toBe('SECRETO');
+    responder(null, { ...invitacion, code: 'VIGENTE' });
+    expect(page.codigoGenerado()).toBe('VIGENTE');
+    fixture.destroy();
+  });
+  it('copia el código vigente y anuncia Copiado durante dos segundos', async () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(EnPareja);
+    responder(null, { ...invitacion, code: 'VIGENTE' });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    fixture.detectChanges();
+    const copia = fixture.componentInstance.copiar();
+    responder(null, { ...invitacion, code: 'VIGENTE' });
+    await copia;
+    fixture.detectChanges();
+    expect(writeText).toHaveBeenCalledWith('VIGENTE');
+    expect(
+      fixture.nativeElement.querySelector('app-code-box [aria-live="polite"]').textContent,
+    ).toBe('Copiado');
+    expect(fixture.nativeElement.querySelector('app-code-box button').textContent).toContain(
+      'Copiado',
+    );
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-code-box button').textContent).toContain(
+      'Copiar código',
+    );
     fixture.destroy();
   });
 });

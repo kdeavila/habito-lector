@@ -25,12 +25,14 @@ export function paletaPortada(titulo: string) {
     @if (url() && fallo() !== url()) {
       <img [src]="url()" alt="" (error)="fallo.set(url())" />
     } @else {
-      <div class="motif">
+      <div class="motif" [class.mini]="variante() === 'mini'">
         <ng-content select="[book-art]"><i [class]="colores()[2]"></i></ng-content>
       </div>
       @if (variante() !== 'mini') {
-        <span>{{ autor() }}</span
-        ><strong>{{ titulo() }}</strong>
+        <div class="cover-copy">
+          <span>{{ autor() }}</span
+          ><strong>{{ titulo() }}</strong>
+        </div>
       }
     }
   </div>`,
@@ -51,32 +53,43 @@ export function paletaPortada(titulo: string) {
       text-align: left;
     }
     img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
-    span,
-    strong {
-      position: relative;
-      display: block;
-      margin-inline: 12%;
-      overflow-wrap: anywhere;
+    .cover-copy {
+      position: absolute;
+      inset: 12% 12% 50%;
+      overflow: hidden;
     }
     span {
-      margin-top: 13%;
-      font-size: max(0.5625rem, 5cqw);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--text-cover-author);
       text-transform: uppercase;
       letter-spacing: 0.08em;
     }
     strong {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
       margin-top: 6%;
-      font: 400 11.5cqw/1.08 var(--font-serif);
+      font: 400 var(--text-cover-title)/1.08 var(--font-serif);
       letter-spacing: -0.01em;
     }
     .motif {
       position: absolute;
       inset: 0;
       overflow: hidden;
+    }
+    .motif:not(.mini) {
+      clip-path: inset(50% 0 0);
     }
     .motif i {
       position: absolute;

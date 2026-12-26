@@ -41,7 +41,7 @@
 @if (errorLista()) {
   <div class="empty" role="alert">
     <p>{{ errorLista() }}</p>
-    <button type="button" class="btn btn-secondary btn-transparent btn-small" (click)="cargar()">
+    <button type="button" class="btn btn-secondary btn-transparent btn-sm" (click)="cargar()">
       Reintentar
     </button>
   </div>
@@ -75,35 +75,40 @@
       <app-book-card [book]="book" [archivado]="archivados()" [label]="labels[book.reading.status]">
         <div menu>
           @if (!archivados()) {
-            <div class="book-actions" tabindex="-1" (keydown)="menuKey($event)">
+            <app-menu
+              class="book-actions"
+              [width]="220"
+              [maxWidth]="220"
+              align="end"
+              (opened)="errorAccion.set('')"
+            >
               <button
+                appMenuTrigger
                 type="button"
-                class="dots"
-                [attr.data-book-menu]="book.id"
+                class="dots btn-icon"
                 [attr.aria-label]="'Más acciones para ' + book.title"
-                aria-haspopup="true"
-                [attr.aria-expanded]="menu() === book.id"
-                (click)="abrirMenu(book)"
               >
                 ⋯
               </button>
-              @if (menu() === book.id) {
-                <div class="book-menu">
-                  <button type="button" (click)="mostrarFormulario(book)">Editar libro</button>
-                  @if (acciones(book.reading.status).length) {
-                    <span class="menu-divider" aria-hidden="true"></span
-                    ><span class="menu-label">Cambiar mi estado</span>
-                    @for (accion of acciones(book.reading.status); track accion.action) {
-                      <button type="button" (click)="cambiarEstado(book, accion.action)">
-                        {{ accion.label }}
-                      </button>
-                    }
+              <button appMenuItem (chosen)="mostrarFormulario(book)">
+                <span class="menu-title">Editar libro</span>
+              </button>
+              @if (acciones(book.reading.status).length) {
+                <div class="menu-divider" role="separator"></div>
+                <div role="group" aria-label="Cambiar mi estado">
+                  <span class="menu-label" aria-hidden="true">Cambiar mi estado</span>
+                  @for (accion of acciones(book.reading.status); track accion.action) {
+                    <button appMenuItem (chosen)="cambiarEstado(book, accion.action)">
+                      <span class="menu-title">{{ accion.label }}</span>
+                    </button>
                   }
-                  <span class="menu-divider" aria-hidden="true"></span
-                  ><button type="button" (click)="pedirArchivo(book)">Archivar</button>
                 </div>
               }
-            </div>
+              <div class="menu-divider" role="separator"></div>
+              <button appMenuItem destructive (chosen)="pedirArchivo(book)">
+                <span class="menu-title">Archivar</span>
+              </button>
+            </app-menu>
           }
         </div>
         @if (archivados()) {

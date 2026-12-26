@@ -18,29 +18,24 @@
   </nav>
   <div class="sidebar-bottom">
     <app-nav-item ruta="/configuracion" icono="configuracion">Configuración</app-nav-item>
-    <div class="account-area">
-      @if (menuAbierto()) {
-        <div class="account-menu" id="account-menu">
-          <button type="button" (click)="salir()" [disabled]="cerrando()">Cerrar sesión</button>
-          @if (error()) {
-            <p role="alert">{{ error() }}</p>
-          }
-        </div>
-      }
-      <button
-        #cuenta
-        class="account-button"
-        type="button"
-        aria-haspopup="true"
-        aria-controls="account-menu"
-        [attr.aria-expanded]="menuAbierto()"
-        (click)="menuAbierto.set(!menuAbierto())"
-      >
+    <app-menu class="account-area" [width]="200" [maxWidth]="200" above>
+      <button appMenuTrigger class="account-button" type="button">
         <app-avatar [name]="usuario()?.name || ''" /><span class="account-name">{{
           usuario()?.name
         }}</span>
       </button>
-    </div>
+      <button
+        appMenuItem
+        keepOpen
+        [attr.aria-disabled]="cerrando() ? 'true' : null"
+        (chosen)="salir()"
+      >
+        <span class="menu-title">Cerrar sesión</span>
+      </button>
+      @if (error()) {
+        <p class="account-menu-error" role="alert">{{ error() }}</p>
+      }
+    </app-menu>
   </div>
 </aside>
 <main class="content">

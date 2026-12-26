@@ -40,7 +40,7 @@ describe('Mi actividad', () => {
     responder([a, b], 1);
     fixture.detectChanges();
     expect(cmp.sesionesDia()).toHaveLength(2);
-    expect(cmp.fechasLeidas().has(today)).toBe(true);
+    expect(cmp.librosPorDia().has(today)).toBe(true);
     expect(cmp.total()).toBe(1);
     cmp.pedirEliminar(a);
     fixture.detectChanges();
@@ -53,7 +53,7 @@ describe('Mi actividad', () => {
     responder([b], 1);
     fixture.detectChanges();
     expect(cmp.sesionesDia()).toHaveLength(1);
-    expect(cmp.fechasLeidas().has(today)).toBe(true);
+    expect(cmp.librosPorDia().has(today)).toBe(true);
     expect(cmp.total()).toBe(1);
     cmp.pedirEliminar(b);
     fixture.detectChanges();
@@ -66,7 +66,7 @@ describe('Mi actividad', () => {
     responder([], 0);
     fixture.detectChanges();
     expect(cmp.sesionesDia()).toHaveLength(0);
-    expect(cmp.fechasLeidas().has(today)).toBe(false);
+    expect(cmp.librosPorDia().has(today)).toBe(false);
     expect(cmp.total()).toBe(0);
     fixture.destroy();
   });

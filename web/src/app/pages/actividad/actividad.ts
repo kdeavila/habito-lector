@@ -23,6 +23,7 @@ import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { Drawer } from '../../ui/drawer/drawer';
 import { StatBlock } from '../../ui/stat-block/stat-block';
 import { TintPanel } from '../../ui/tint-panel/tint-panel';
+import { ListRow } from '../../ui/list-row/list-row';
 import { DayMark, dayState } from '../../ui/day-mark/day-mark';
 
 interface Sesion {
@@ -50,6 +51,7 @@ interface Stats {
     DayMark,
     StatBlock,
     TintPanel,
+    ListRow,
     FormError,
     PageHeader,
   ],
@@ -65,7 +67,7 @@ export class Actividad implements OnDestroy {
   private reloj = setInterval(() => this.actualizarHoy(), 60000);
   readonly hoy = signal(hoyBogota());
   readonly mes = signal(this.hoy().slice(0, 7));
-  readonly seleccionado = signal(this.hoy());
+  readonly seleccionado = signal<string | null>(this.hoy());
   readonly sesiones = signal<Sesion[]>([]);
   readonly total = signal(0);
   readonly cargando = signal(true);
@@ -86,9 +88,6 @@ export class Actividad implements OnDestroy {
   comentario = '';
   private valoresIniciales = '';
   readonly diasSemana = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-  readonly fechasLeidas = computed(
-    () => new Set(this.sesiones().map((s) => s.sessionDate.slice(0, 10))),
-  );
   readonly librosPorDia = computed(() => {
     const dias = new Map<string, Map<string, string>>();
     for (const sesion of this.sesiones()) {
@@ -125,7 +124,10 @@ export class Actividad implements OnDestroy {
     }).format(d);
     return v.charAt(0).toLocaleUpperCase('es') + v.slice(1);
   });
-  readonly fechaTexto = computed(() => this.formatearFecha(this.seleccionado()));
+  readonly fechaTexto = computed(() => {
+    const fecha = this.seleccionado();
+    return fecha ? this.formatearFecha(fecha) : 'Sin día seleccionado';
+  });
   readonly celdas = computed(() => {
     const [y, m] = this.mes().split('-').map(Number);
     const primer = new Date(Date.UTC(y, m - 1, 1));
@@ -135,7 +137,8 @@ export class Actividad implements OnDestroy {
       ...Array.from({ length: offset }, () => null),
       ...Array.from({ length: dias }, (_, i) => {
         const fecha = `${this.mes()}-${String(i + 1).padStart(2, '0')}`;
-        const libros = Array.from(this.librosPorDia().get(fecha)?.values() ?? []);
+        const libros =
+          fecha > this.hoy() ? [] : Array.from(this.librosPorDia().get(fecha)?.values() ?? []);
         const estado = dayState(fecha, this.hoy(), libros.length > 0);
         const cantidad = libros.length === 1 ? '1 libro' : `${libros.length} libros`;
         const descripcion = libros.length
@@ -180,6 +183,8 @@ export class Actividad implements OnDestroy {
   }
   actualizarHoy(): void {
     this.hoy.set(hoyBogota());
+    if (!this.seleccionado() && this.mes() === this.hoy().slice(0, 7))
+      this.seleccionado.set(this.hoy());
     const opciones = opcionesFecha();
     this.opciones.set(opciones);
     const original = this.edicion()?.sessionDate.slice(0, 10);
@@ -222,7 +227,12 @@ export class Actividad implements OnDestroy {
     const [y, m] = this.mes().split('-').map(Number);
     const d = new Date(Date.UTC(y, m - 1 + delta, 1));
     this.mes.set(d.toISOString().slice(0, 7));
-    this.seleccionado.set(this.mes() === this.hoy().slice(0, 7) ? this.hoy() : `${this.mes()}-01`);
+    const mesActual = this.hoy().slice(0, 7);
+    const mes = this.mes();
+    this.seleccionado.set(mes === mesActual ? this.hoy() : mes < mesActual ? `${mes}-01` : null);
+  }
+  seleccionarDia(fecha: string): void {
+    if (fecha <= this.hoy()) this.seleccionado.set(fecha);
   }
   formatearFecha(fecha: string): string {
     const d = new Date(`${fecha}T12:00:00Z`);

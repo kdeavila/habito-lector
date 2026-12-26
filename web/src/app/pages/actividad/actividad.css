@@ -61,6 +61,9 @@ div.day-card {
   min-height: 66px;
   border-radius: var(--radius-nav);
 }
+.day-button:disabled {
+  cursor: not-allowed;
+}
 .legend {
   margin-top: 24px;
   color: var(--color-muted);
@@ -79,21 +82,12 @@ div.day-card {
 .sessions {
   margin-top: 18px;
 }
-.session {
-  display: flex;
-  gap: 14px;
-  padding: 18px 0;
-  border-top: 1px solid var(--color-hairline);
-}
 .cover {
   width: 48px;
   height: 68px;
   overflow: hidden;
   flex: none;
   border-radius: var(--radius-cover);
-}
-.session-info {
-  min-width: 0;
 }
 h3 {
   font: 400 var(--text-lead)/1.2 var(--font-serif);
@@ -235,7 +229,7 @@ small {
 .skeleton-day {
   width: min(75%, 40px);
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
 }
 .skeleton-session-heading {
   width: 75%;

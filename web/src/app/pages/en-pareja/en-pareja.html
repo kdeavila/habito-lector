@@ -1,7 +1,4 @@
-<app-page-header
-  title="En pareja"
-  subtitle="Puedes leer a solas o compartir tu biblioteca con otra persona."
-/>
+<app-page-header title="En pareja" subtitle="Puedes leer a solas o con otra persona." />
 @if (cargando()) {
   <div role="status">
     <span class="sr-only">Consultando el vínculo…</span>
@@ -19,12 +16,7 @@
 }
 @if (error()) {
   <p role="alert" class="error">{{ error() }}</p>
-  <button
-    class="btn btn-secondary btn-small"
-    type="button"
-    [disabled]="ocupado()"
-    (click)="cargar()"
-  >
+  <button class="btn btn-secondary btn-sm" type="button" [disabled]="ocupado()" (click)="cargar()">
     Consultar de nuevo
   </button>
 }
@@ -62,107 +54,115 @@
     </section>
   } @else {
     <div class="grid">
-      <section class="card">
-        <h2>Invita a tu pareja lectora</h2>
-        <p>Genera un código y compártelo con la persona que quieres vincular.</p>
-        <p>
-          Al aceptar la invitación, ambos podrán ver y editar los libros. Los estados, el archivo,
-          las sesiones y las notas son privados. Todavía no es posible desvincularse.
-        </p>
-        @if (invitacion()) {
-          <p>
-            Hay una invitación pendiente hasta {{ fecha(invitacion()!.expiresAt) }}. Generar otra
-            invalida el código anterior.
-          </p>
-        }
-        <button
-          type="button"
-          class="btn"
-          [class.btn-primary]="!invitante()"
-          [class.btn-secondary]="!!invitante()"
-          [disabled]="ocupado()"
-          (click)="generar()"
-        >
-          {{ invitacion() ? 'Generar código nuevo' : 'Generar código de invitación' }}
-        </button>
-        @if (invitacion()) {
+      <app-tint-panel
+        tone="butter"
+        class="invitation-panel"
+        role="region"
+        aria-labelledby="invite-title"
+      >
+        <p class="eyebrow">Invita a tu pareja</p>
+        @if (invitacion(); as vigente) {
+          @if (codigoGenerado(); as codigo) {
+            <h2 id="invite-title">Tu código de invitación</h2>
+            <app-code-box
+              [code]="codigo"
+              [expiration]="fecha(vigente.expiresAt)"
+              [expiresAt]="vigente.expiresAt"
+              [copied]="copiado()"
+              [disabled]="ocupado()"
+              (copyRequested)="copiar()"
+            />
+          } @else {
+            <h2 id="invite-title">Invitación vigente</h2>
+            <p class="expiration">
+              Caduca el
+              <time [attr.datetime]="vigente.expiresAt">{{ fecha(vigente.expiresAt) }}</time>
+            </p>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="ocupado()"
+              (click)="generar()"
+            >
+              Generar código nuevo
+            </button>
+          }
           <button
             type="button"
-            class="btn btn-secondary btn-small"
+            class="btn-link btn-link-danger cancel-invitation"
             [disabled]="ocupado()"
             (click)="confirmarCancelacion.set(true)"
           >
             Cancelar invitación
           </button>
+        } @else if (caducada()) {
+          <h2 id="invite-title">Tu invitación caducó</h2>
+          <app-chip tone="white">Caducada</app-chip>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm generate"
+            [disabled]="ocupado()"
+            (click)="generar()"
+          >
+            Generar código nuevo
+          </button>
+        } @else {
+          <h2 id="invite-title">Invita a tu pareja</h2>
+          <p>Genera un código y compártelo con tu pareja.</p>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            [disabled]="ocupado()"
+            (click)="generar()"
+          >
+            Generar código de invitación
+          </button>
         }
-      </section>
-      <section class="card">
-        <h2>¿Te invitaron?</h2>
-        <p>Escribe el código que te enviaron.</p>
+      </app-tint-panel>
+      <app-tint-panel
+        tone="sky"
+        class="invitation-panel"
+        role="region"
+        aria-labelledby="accept-title"
+      >
+        <p class="eyebrow">¿Te invitaron?</p>
+        <h2 id="accept-title">Escribe el código</h2>
         <form (ngSubmit)="previsualizar()">
-          <label class="field-label" for="codigo">Código de invitación</label
-          ><input
-            id="codigo"
-            name="codigo"
-            class="field-input field-input-single"
-            [(ngModel)]="codigo"
-            (ngModelChange)="errorCodigo.set('')"
-            [attr.aria-invalid]="errorCodigo() ? 'true' : null"
-            [attr.aria-describedby]="errorCodigo() ? 'codigo-error' : null"
-            autocomplete="off"
-            placeholder="XXXX-XXXX-XXXX-XXXX"
-          />
-          @if (errorCodigo()) {
-            <app-form-error id="codigo-error" variant="field" [message]="errorCodigo()" />
-          }
-          @if (errorFormulario()) {
-            <app-form-error [message]="errorFormulario()" />
-          }
+          <div class="field">
+            <label class="field-label" for="codigo">Código de invitación</label>
+            <input
+              id="codigo"
+              name="codigo"
+              class="field-input field-input-single"
+              [(ngModel)]="codigo"
+              (ngModelChange)="errorCodigo.set('')"
+              [attr.aria-invalid]="errorCodigo() ? 'true' : null"
+              [attr.aria-describedby]="errorCodigo() ? 'codigo-error' : null"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+            />
+            @if (errorCodigo()) {
+              <app-form-error id="codigo-error" variant="field" [message]="errorCodigo()" />
+            }
+          </div>
           <button
             id="continuar"
             type="submit"
-            class="btn btn-secondary btn-small"
+            class="btn btn-secondary btn-sm"
             [disabled]="ocupado() || incierto()"
           >
-            Continuar
+            Aceptar invitación
           </button>
         </form>
-      </section>
+      </app-tint-panel>
     </div>
-    @if (codigoGenerado()) {
-      <section class="card">
-        <h2>Tu código de invitación</h2>
-        <p class="code">{{ codigoGenerado() }}</p>
-        <p>
-          El código permanece en esta pestaña. Otra pestaña o dispositivo no puede recuperarlo.
-          Caduca el {{ fecha(invitacion()!.expiresAt) }}.
-        </p>
-        @if (avisoStorage()) {
-          <p role="status">No se pudo guardar en esta pestaña; copia el código antes de salir.</p>
-        }
-        <button
-          type="button"
-          class="btn btn-secondary btn-small"
-          [disabled]="ocupado()"
-          (click)="copiar()"
-        >
-          Copiar código
-        </button>
-        @if (copiado()) {
-          <span role="status"> Código copiado.</span>
-        }
-      </section>
-    }
     @if (invitante()) {
       <section class="card">
         <h2>Vincular con {{ invitante() }}</h2>
-        <p>
-          Ambos podrán ver y editar los libros. Los estados, el archivo, las sesiones y las notas
-          son privados. Todavía no es posible desvincularse.
-        </p>
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn-secondary"
           [disabled]="ocupado() || incierto()"
           id="confirmar-vinculo"
           (click)="aceptar()"
@@ -170,7 +170,7 @@
           Confirmar vínculo</button
         ><button
           type="button"
-          class="btn btn-secondary btn-small"
+          class="btn btn-secondary btn-sm"
           [disabled]="ocupado()"
           (click)="cancelarConfirmacion()"
         >
@@ -178,6 +178,53 @@
         </button>
       </section>
     }
+    <section class="changes" aria-labelledby="link-changes">
+      <h2 id="link-changes">Qué cambia al vincularse</h2>
+      <div class="changes-grid">
+        <div>
+          <h3 class="eyebrow">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            Se une
+          </h3>
+          <ul>
+            <li>Su biblioteca. Los libros repetidos siguen siendo libros separados.</li>
+            <li>Los días compartidos, los duelos y las celebraciones.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="eyebrow">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="5" y="10" width="14" height="11" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            Sigue siendo solo tuyo
+          </h3>
+          <ul>
+            <li>El estado y el progreso de cada libro.</li>
+            <li>Tus sesiones, notas, rituales y pausas.</li>
+          </ul>
+        </div>
+      </div>
+      <p>Si se desvinculan, cada quien conserva su biblioteca con su progreso.</p>
+    </section>
   }
 }
 @if (confirmarCancelacion()) {

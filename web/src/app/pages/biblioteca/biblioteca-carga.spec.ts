@@ -79,13 +79,13 @@ describe('Carga y menú de Biblioteca', () => {
     };
     http.expectOne(`${API_URL}/api/books`).flush({ books: [libro] });
     fixture.detectChanges();
-    fixture.componentInstance.abrirMenu(libro as never);
+    fixture.nativeElement.querySelector('button[appMenuTrigger]').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('.book-menu .menu-divider').length).toBe(2);
+    expect(fixture.nativeElement.querySelectorAll('[role=menu] [role=separator]').length).toBe(2);
     libro.reading.status = 'terminado';
     fixture.componentInstance.libros.set([{ ...libro } as never]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('.book-menu .menu-divider').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('[role=menu] [role=separator]').length).toBe(1);
     fixture.destroy();
   });
 });

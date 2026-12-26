@@ -12,18 +12,17 @@
 } @else if (error()) {
   <div role="alert">
     <p>No se pudo cargar Inicio. Inténtalo de nuevo.</p>
-    <button class="btn btn-secondary btn-small" type="button" (click)="cargar()">Reintentar</button>
+    <button class="btn btn-secondary btn-sm" type="button" (click)="cargar()">Reintentar</button>
   </div>
 } @else {
   <header class="rise">
     <p class="eyebrow">{{ fechaTexto() }}</p>
     <h1>{{ saludo() }}{{ nombre() ? ', ' + nombre() : '' }}.</h1>
-    <p class="support">Una página basta. El resto lo cuentas aquí.</p>
-    @if (leidoHoy()) {
-      <p>Hoy ya dejaste tu sello.</p>
-    }
+    <p class="support">
+      {{ leidoHoy() ? 'Hoy ya dejaste tu sello.' : 'Una página basta. El resto lo cuentas aquí.' }}
+    </p>
   </header>
-  <div class="hero rise">
+  <div class="hero rise" style="--i: 1">
     <section class="current">
       @if (libroActual(); as libro) {
         <app-book-cover
@@ -47,24 +46,19 @@
             >
               Registrar lectura
             </button>
-            <div class="book-picker" tabindex="-1" (keydown)="menuKey($event)">
-              <button
-                class="btn-link change-book"
-                type="button"
-                aria-haspopup="true"
-                [attr.aria-expanded]="menu()"
-                (click)="menu.set(!menu())"
-              >
+            <app-menu [minWidth]="260" [maxWidth]="360">
+              <button appMenuTrigger class="btn-link change-book" type="button">
                 Cambiar libro
               </button>
-              @if (menu()) {
-                <div class="picker-menu">
-                  @for (item of leyendo(); track item.id) {
-                    <button type="button" (click)="elegir(item)">{{ item.title }}</button>
-                  }
-                </div>
+              @for (item of leyendo(); track item.id) {
+                <button appMenuItem (chosen)="elegir(item)">
+                  <span class="menu-labels"
+                    ><span class="menu-title">{{ item.title }}</span
+                    ><span class="menu-detail">{{ item.author }}</span></span
+                  >
+                </button>
               }
-            </div>
+            </app-menu>
           </div>
         </div>
       } @else {
@@ -78,18 +72,18 @@
     <app-tint-panel tone="mint"
       ><h2>Tu semana</h2>
       <div class="week">
-        @for (dia of dias().slice(7); track dia.fecha) {
+        @for (dia of dias(); track dia.fecha) {
           <div class="week-cell">
             <span aria-hidden="true">{{ nombresDias[$index] }}</span
             ><app-day-mark
               [dia]="dia.dia"
-              [state]="dayState(dia.fecha, hoy(), dia.estado === 'leido')"
+              [state]="dia.estado"
               [etiqueta]="
                 dia.fecha +
                 ', ' +
-                (dia.estado === 'leido'
+                (dia.estado === 'read'
                   ? 'lectura registrada'
-                  : dia.estado === 'futuro'
+                  : dia.estado === 'future'
                     ? 'día futuro'
                     : 'sin registro')
               "
@@ -104,6 +98,7 @@
   @if (libros().length) {
     <app-shelf
       class="rise"
+      style="--i: 2"
       [titulo]="pareja.textos().estanteria"
       [unidad]="libros().length === 1 ? pareja.textos().unidadSingular : pareja.textos().unidad"
       [libros]="libros()"

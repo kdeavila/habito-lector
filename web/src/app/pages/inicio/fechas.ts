@@ -1,10 +1,4 @@
-export type EstadoSello = 'leido' | 'sin-registro' | 'hoy' | 'futuro';
-export interface DiaCalendario {
-  fecha: string;
-  dia: number;
-  estado: EstadoSello;
-  rotacion: number;
-}
+import { dayState } from '../../ui/day-mark/day-mark';
 
 export function hoyBogota(now = new Date()): string {
   const partes = new Intl.DateTimeFormat('en-CA', {
@@ -16,38 +10,17 @@ export function hoyBogota(now = new Date()): string {
   const parte = (tipo: string) => partes.find((p) => p.type === tipo)!.value;
   return `${parte('year')}-${parte('month')}-${parte('day')}`;
 }
-export function rotacionSello(dia: number): number {
-  return ((dia * 37) % 11) - 5;
-}
-export function dosSemanas(hoy: string, leidas: ReadonlySet<string>): DiaCalendario[] {
+export function semanaActual(hoy: string, leidas: ReadonlySet<string>) {
   const fecha = new Date(`${hoy}T00:00:00Z`);
   const lunes = new Date(fecha);
-  lunes.setUTCDate(fecha.getUTCDate() - ((fecha.getUTCDay() + 6) % 7) - 7);
-  return Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(lunes);
-    d.setUTCDate(lunes.getUTCDate() + i);
-    const clave = d.toISOString().slice(0, 10);
-    const dia = d.getUTCDate();
-    const estado: EstadoSello = leidas.has(clave)
-      ? 'leido'
-      : clave === hoy
-        ? 'hoy'
-        : clave > hoy
-          ? 'futuro'
-          : 'sin-registro';
-    return { fecha: clave, dia, estado, rotacion: rotacionSello(dia) };
+  lunes.setUTCDate(fecha.getUTCDate() - ((fecha.getUTCDay() + 6) % 7));
+
+  return Array.from({ length: 7 }, (_, i) => {
+    const dia = new Date(lunes);
+    dia.setUTCDate(lunes.getUTCDate() + i);
+    const clave = dia.toISOString().slice(0, 10);
+    return { fecha: clave, dia: dia.getUTCDate(), estado: dayState(clave, hoy, leidas.has(clave)) };
   });
-}
-export function rotuloMes(dias: DiaCalendario[]): string {
-  const primero = new Date(`${dias[0].fecha}T00:00:00Z`),
-    ultimo = new Date(`${dias[13].fecha}T00:00:00Z`);
-  const mes = (d: Date) =>
-    new Intl.DateTimeFormat('es-CO', { month: 'short', timeZone: 'UTC' })
-      .format(d)
-      .replace(/\.$/, '');
-  if (primero.getUTCFullYear() !== ultimo.getUTCFullYear())
-    return `${mes(primero)} ${primero.getUTCFullYear()}–${mes(ultimo)} ${ultimo.getUTCFullYear()}`;
-  return `${mes(primero)}${primero.getUTCMonth() === ultimo.getUTCMonth() ? '' : '–' + mes(ultimo)} ${ultimo.getUTCFullYear()}`;
 }
 
 export function saludoBogota(ahora: Date): string {

@@ -68,14 +68,17 @@ export function puntosDia(colores: readonly string[]) {
       width: 44px;
     }
     .calendar {
-      width: 48px;
+      width: 44px;
     }
-    .calendar.none,
-    .calendar.future {
+    .calendar.none {
       background: var(--color-sage);
+      color: var(--color-ink-soft);
+    }
+    .calendar.future {
+      color: var(--color-faint);
     }
     .selected {
-      outline: 2px solid var(--color-primary);
+      outline: 2px solid var(--color-selection);
       outline-offset: 3px;
     }
     .seal {

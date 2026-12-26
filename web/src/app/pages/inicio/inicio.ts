@@ -1,15 +1,6 @@
+import { Menu, MenuItem, MenuTrigger } from '../../ui/menu/menu';
 import { HttpClient } from '@angular/common/http';
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  Injectable,
-  OnDestroy,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin, takeUntil, Subject } from 'rxjs';
 import { API_URL } from '../../core/config';
@@ -17,12 +8,12 @@ import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { SessionService } from '../../core/session.service';
 import { Book, BooksService } from '../biblioteca/books.service';
 import { BookCover } from '../../ui/book-cover/book-cover';
-import { DayMark, dayState } from '../../ui/day-mark/day-mark';
+import { DayMark } from '../../ui/day-mark/day-mark';
 import { StatBlock } from '../../ui/stat-block/stat-block';
 import { TintPanel } from '../../ui/tint-panel/tint-panel';
 import { Shelf } from './shelf';
 import { ParejaService } from '../../core/pareja.service';
-import { dosSemanas, hoyBogota, saludoBogota } from './fechas';
+import { semanaActual, hoyBogota, saludoBogota } from './fechas';
 
 interface Lectura {
   bookId: string;
@@ -41,7 +32,17 @@ export class SeleccionLibro {
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, BookCover, DayMark, StatBlock, TintPanel, Shelf],
+  imports: [
+    RouterLink,
+    BookCover,
+    DayMark,
+    StatBlock,
+    TintPanel,
+    Shelf,
+    Menu,
+    MenuItem,
+    MenuTrigger,
+  ],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })
@@ -52,7 +53,6 @@ export class Inicio implements OnDestroy {
   private readonly books = inject(BooksService);
   private readonly sesion = inject(SessionService);
   private readonly seleccion = inject(SeleccionLibro);
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly destroyed = new Subject<void>();
   private readonly reloj = setInterval(() => {
     const ahora = new Date();
@@ -65,7 +65,6 @@ export class Inicio implements OnDestroy {
   readonly lecturas = signal<Lectura[]>([]);
   readonly estadisticas = signal<Estadisticas | null>(null);
   readonly seleccionado = signal('');
-  readonly menu = signal(false);
   readonly hoy = signal(hoyBogota());
   readonly nombre = computed(() => this.sesion.usuario()?.name.trim().split(/\s+/)[0] || '');
   readonly leyendo = computed(() => this.libros().filter((l) => l.reading.status === 'leyendo'));
@@ -73,11 +72,10 @@ export class Inicio implements OnDestroy {
     () => this.leyendo().find((l) => l.id === this.seleccionado()) ?? null,
   );
   readonly dias = computed(() =>
-    dosSemanas(this.hoy(), new Set(this.lecturas().map((l) => l.sessionDate.slice(0, 10)))),
+    semanaActual(this.hoy(), new Set(this.lecturas().map((l) => l.sessionDate.slice(0, 10)))),
   );
   readonly pareja = inject(ParejaService);
   readonly saludo = signal(saludoBogota(new Date()));
-  readonly dayState = dayState;
   readonly leidoHoy = computed(() =>
     this.lecturas().some((l) => l.sessionDate.slice(0, 10) === this.hoy()),
   );
@@ -159,39 +157,6 @@ export class Inicio implements OnDestroy {
   elegir(libro: Book): void {
     this.seleccion.libro = libro.id;
     this.seleccionado.set(libro.id);
-    this.cerrarMenu();
-  }
-  cerrarMenu(): void {
-    if (this.menu()) {
-      this.menu.set(false);
-      this.host.nativeElement.querySelector<HTMLButtonElement>('.change-book')?.focus();
-    }
-  }
-  @HostListener('document:keydown.escape') escapar(): void {
-    this.cerrarMenu();
-  }
-  @HostListener('document:click', ['$event']) fuera(event: MouseEvent): void {
-    if (this.menu() && event.target instanceof Element && !event.target.closest('.book-picker'))
-      this.menu.set(false);
-  }
-  menuKey(event: KeyboardEvent): void {
-    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const items = Array.from(
-      (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>(
-        '.picker-menu button',
-      ),
-    );
-    const i = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? items.length - 1
-          : event.key === 'ArrowDown'
-            ? (i + 1) % items.length
-            : (i - 1 + items.length) % items.length;
-    items[next]?.focus();
   }
   ngOnDestroy(): void {
     clearInterval(this.reloj);

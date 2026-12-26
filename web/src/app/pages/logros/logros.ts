@@ -1,3 +1,5 @@
+import { Chip } from '../../ui/chip/chip';
+import { ParejaService } from '../../core/pareja.service';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
@@ -8,7 +10,7 @@ import { Book, BooksService } from '../biblioteca/books.service';
 import { crearCatalogo, SesionLogro } from './catalogo';
 
 @Component({
-  imports: [PageHeader],
+  imports: [PageHeader, Chip],
   selector: 'app-logros',
   templateUrl: './logros.html',
   styleUrl: './logros.css',
@@ -20,12 +22,23 @@ export class Logros implements OnDestroy {
   private readonly destroyed = new Subject<void>();
   private version = 0;
   private requestId = 0;
+  readonly pareja = inject(ParejaService);
   readonly cargando = signal(true);
   readonly error = signal(false);
   readonly sesiones = signal<SesionLogro[] | null>(null);
   readonly libros = signal<Book[] | null>(null);
   readonly grupos = computed(() => crearCatalogo(this.sesiones(), this.libros()));
+  readonly reunidos = computed(
+    () =>
+      this.grupos()
+        .flatMap((grupo) => grupo.logros)
+        .filter((logro) => logro.estado === 'desbloqueado').length,
+  );
   constructor() {
+    this.pareja
+      .consultar()
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({ error: () => undefined });
     this.cargar();
     effect(() => {
       const v = this.registro.ultimoRegistro();

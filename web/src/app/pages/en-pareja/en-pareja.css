@@ -79,3 +79,72 @@ svg {
     grid-template-columns: 1fr;
   }
 }
+
+.invitation-panel .eyebrow,
+.changes .eyebrow {
+  color: inherit;
+  margin: 0 0 8px;
+}
+.invitation-panel h2 {
+  color: var(--color-ink);
+  font-size: var(--text-heading);
+  margin-bottom: 12px;
+}
+.invitation-panel form {
+  gap: 16px;
+}
+.invitation-panel input {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.invitation-panel input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.invitation-panel input::placeholder {
+  color: var(--color-muted);
+}
+.cancel-invitation {
+  display: block;
+  min-height: 44px;
+}
+.cancel-invitation:disabled {
+  color: var(--color-muted);
+}
+.generate {
+  display: flex;
+  margin-top: 16px;
+}
+.changes {
+  margin-top: 36px;
+}
+.changes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 20px;
+}
+.changes h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.changes ul {
+  display: grid;
+  gap: 6px;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+.changes > p {
+  font-size: var(--text-small);
+}
+@media (min-width: 901px) {
+  .grid:has(.invitation-panel) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .changes-grid {
+    grid-template-columns: 1fr;
+  }
+}

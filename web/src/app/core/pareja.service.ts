@@ -13,6 +13,7 @@ export interface Invitacion {
   id: string;
   createdAt: string;
   expiresAt: string;
+  code?: string;
 }
 
 export function textosBiblioteca(vinculo: Vinculo | null | undefined) {
@@ -64,18 +65,19 @@ export class ParejaService {
   readonly vinculo = signal<Vinculo | null | undefined>(undefined);
   readonly textos = computed(() => textosBiblioteca(this.vinculo()));
   readonly nombrePareja = computed(() => this.vinculo()?.partner.name?.trim() || 'Tu pareja');
-  private usuarioId: string | undefined;
+  private usuarioId = this.sesion.usuario()?.id;
   constructor() {
     effect(() => {
       const id = this.sesion.usuario()?.id;
-      if (id !== this.usuarioId) {
-        if (this.usuarioId) {
-          try {
-            sessionStorage.removeItem(`habito-invitacion:${this.usuarioId}`);
-          } catch {
-            /* El almacenamiento puede estar deshabilitado. */
-          }
+      if (id) {
+        try {
+          // Elimina códigos guardados por el cliente anterior.
+          sessionStorage.removeItem(`habito-invitacion:${id}`);
+        } catch {
+          /* El almacenamiento puede estar deshabilitado. */
         }
+      }
+      if (id !== this.usuarioId) {
         this.usuarioId = id;
         this.vinculo.set(undefined);
       }

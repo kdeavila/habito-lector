@@ -3,21 +3,34 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-list-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div>
-      <strong>{{ title() }}</strong>
-      <p>{{ meta() }}</p>
+  template: `<article>
+    <ng-content select="[leading]" />
+    <div class="content">
+      <h3>{{ title() }}</h3>
+      @if (meta()) {
+        <p>{{ meta() }}</p>
+      }
+      <ng-content />
     </div>
-    <ng-content />`,
+    <ng-content select="[actions]" />
+  </article>`,
   styles: `
     :host {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--color-hairline);
+      display: block;
     }
-    strong {
+    article {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 0;
+      border-top: 1px solid var(--color-hairline);
+    }
+    .content {
+      flex: 1;
+      min-width: 0;
+    }
+    h3 {
+      overflow-wrap: anywhere;
       font: 400 var(--text-card)/1.2 var(--font-serif);
     }
     p {

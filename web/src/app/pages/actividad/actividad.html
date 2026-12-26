@@ -82,9 +82,12 @@
             <button
               type="button"
               class="day-button"
+              [disabled]="celda.estado === 'future'"
+              [attr.aria-disabled]="celda.estado === 'future' ? 'true' : null"
+              [attr.tabindex]="celda.estado === 'future' ? -1 : null"
               [attr.aria-pressed]="seleccionado() === celda.fecha"
               [attr.aria-label]="celda.etiqueta"
-              (click)="seleccionado.set(celda.fecha)"
+              (click)="seleccionarDia(celda.fecha)"
             >
               <app-day-mark
                 variant="calendar"
@@ -105,14 +108,14 @@
       </p>
     </section>
     <app-tint-panel tone="mint" class="day-card" role="region" aria-labelledby="selected-date">
-      <p class="eyebrow">Día seleccionado</p>
+      <p class="eyebrow">{{ seleccionado() ? 'Día seleccionado' : 'Calendario' }}</p>
       <h2 id="selected-date">{{ fechaTexto() }}</h2>
       @if (sesionesDia().length) {
         <p class="muted">Cuenta como 1 día lector, aunque tengas varias sesiones.</p>
         <div class="sessions">
           @for (sesion of sesionesDia(); track sesion.id) {
-            <article class="session">
-              <div class="cover">
+            <app-list-row [title]="sesion.book.title">
+              <div leading class="cover">
                 <app-book-cover
                   variante="mini"
                   [titulo]="sesion.book.title"
@@ -120,48 +123,49 @@
                   [url]="sesion.book.coverUrl"
                 />
               </div>
-              <div class="session-info">
-                <h3>{{ sesion.book.title }}</h3>
-                <p class="muted">
-                  @if (sesion.pages !== null) {
-                    {{ sesion.pages }} páginas
-                  }
-                  @if (sesion.lastPage !== null) {
-                    · hasta la página {{ sesion.lastPage }}
-                  }
-                  @if (sesion.minutes !== null) {
-                    · {{ sesion.minutes }} min
-                  }
-                  @if (
-                    sesion.pages === null && sesion.lastPage === null && sesion.minutes === null
-                  ) {
-                    Sin detalles
-                  }
-                </p>
-                @if (sesion.comment) {
-                  <p class="comment">Solo tú: {{ sesion.comment }}</p>
+              <p class="muted">
+                @if (sesion.pages !== null) {
+                  {{ sesion.pages }} páginas
                 }
-                <div class="session-actions">
-                  <button
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    (click)="abrirEdicion(sesion)"
-                  >
-                    Editar</button
-                  ><button
-                    type="button"
-                    class="btn-link btn-link-danger delete"
-                    (click)="pedirEliminar(sesion)"
-                  >
-                    Eliminar
-                  </button>
-                </div>
+                @if (sesion.lastPage !== null) {
+                  · hasta la página {{ sesion.lastPage }}
+                }
+                @if (sesion.minutes !== null) {
+                  · {{ sesion.minutes }} min
+                }
+                @if (sesion.pages === null && sesion.lastPage === null && sesion.minutes === null) {
+                  Sin detalles
+                }
+              </p>
+              @if (sesion.comment) {
+                <p class="comment">Solo tú: {{ sesion.comment }}</p>
+              }
+              <div class="session-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="abrirEdicion(sesion)"
+                >
+                  Editar</button
+                ><button
+                  type="button"
+                  class="btn-link btn-link-danger delete"
+                  (click)="pedirEliminar(sesion)"
+                >
+                  Eliminar
+                </button>
               </div>
-            </article>
+            </app-list-row>
           }
         </div>
       } @else {
-        <p class="muted">No hay sesiones registradas este día.</p>
+        <p class="muted">
+          {{
+            seleccionado()
+              ? 'No hay sesiones registradas este día.'
+              : 'Los días futuros no se pueden seleccionar.'
+          }}
+        </p>
       }
     </app-tint-panel>
   </div>
@@ -298,11 +302,7 @@
           @if (errorEdicion()) {
             <app-form-error [message]="errorEdicion()" />
           }
-          <button
-            type="submit"
-            class="btn btn-primary btn-panel btn-static btn-wait"
-            [disabled]="enviando()"
-          >
+          <button type="submit" class="btn btn-primary btn-block btn-wait" [disabled]="enviando()">
             {{ enviando() ? 'Guardando…' : 'Guardar cambios' }}
           </button>
           <div class="bottom-actions">

@@ -1,4 +1,14 @@
-<app-page-header title="Logros" subtitle="Pequeños momentos que forman tu historia como lector." />
+<app-page-header
+  title="Logros"
+  subtitle="Pequeños momentos que forman tu historia como lector."
+  actionsAlign="start"
+>
+  <div actions>
+    @if (!cargando() && !error()) {
+      <app-chip tone="mint">Has reunido {{ reunidos() }} de 10</app-chip>
+    }
+  </div>
+</app-page-header>
 @if (cargando()) {
   <div role="status">
     <span class="sr-only">Cargando logros…</span>
@@ -60,17 +70,31 @@
               <p class="description">{{ logro.descripcion }}</p>
               <div class="card-footer">
                 <p class="state">
-                  {{
-                    logro.estado === 'desbloqueado'
-                      ? 'Desbloqueado'
-                      : logro.estado === 'pendiente'
-                        ? 'Pendiente'
-                        : 'Estado no disponible'
-                  }}
+                  @if (grupo.requierePareja && pareja.vinculo() === null) {
+                    <svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <rect x="5" y="10" width="14" height="11" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                    </svg>
+                    Con tu pareja
+                  } @else if (logro.estado === 'desbloqueado') {
+                    Desbloqueado
+                  } @else if (logro.estado === 'pendiente') {
+                    Pendiente
+                    @if (logro.progreso) {
+                      <span class="progress">{{ ' · ' + logro.progreso }}</span>
+                    }
+                  } @else {
+                    Estado no disponible
+                  }
                 </p>
-                @if (logro.progreso) {
-                  <p class="progress">{{ logro.progreso }}</p>
-                }
               </div>
             </article>
           }

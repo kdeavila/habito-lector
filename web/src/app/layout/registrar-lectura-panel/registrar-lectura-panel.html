@@ -58,11 +58,7 @@
       } @else if (!libro()) {
         <div>
           <app-form-error [message]="error() || 'No hay libros en estado Leyendo.'" />
-          <button
-            type="button"
-            class="btn btn-secondary btn-transparent btn-small"
-            (click)="cargar()"
-          >
+          <button type="button" class="btn btn-secondary btn-transparent btn-sm" (click)="cargar()">
             Reintentar
           </button>
         </div>
