@@ -32,14 +32,14 @@ describe('En pareja', () => {
     http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
     http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: null });
     fixture.detectChanges();
-    const paneles = fixture.nativeElement.querySelectorAll('app-tint-panel');
+    const paneles = fixture.nativeElement.querySelectorAll('.invitation-column');
     const cambios = fixture.nativeElement.querySelector('.changes');
     expect(paneles).toHaveLength(2);
     expect(paneles[0].textContent).toContain('Generar código de invitación');
     expect(paneles[1].textContent).toContain('Aceptar invitación');
-    expect(cambios.textContent).toContain('Qué cambia al vincularse');
-    expect(cambios.textContent).toContain('Los libros repetidos siguen siendo libros separados.');
-    expect(paneles[0].textContent).not.toContain('Los libros repetidos');
+    expect(cambios.textContent).toContain('Al vincularse, se une');
+    expect(cambios.textContent).toContain('los libros repetidos siguen siendo libros separados');
+    expect(paneles[0].textContent).not.toContain('libros repetidos');
   });
   it('confirma el código previsualizado y no otro modificado después', () => {
     const fixture = TestBed.createComponent(EnPareja);

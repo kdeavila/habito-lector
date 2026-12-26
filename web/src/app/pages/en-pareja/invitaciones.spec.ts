@@ -41,13 +41,30 @@ describe('Invitaciones', () => {
     http.expectOne(`${API_URL}/api/links/current`).flush({ link });
     http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: actual });
   }
+  it('no vuelve a consultar una invitación vigente al recuperar el foco', () => {
+    const fixture = TestBed.createComponent(EnPareja);
+    responder(null, { ...invitacion, code: 'VIGENTE' });
+    fixture.detectChanges();
+
+    window.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+
+    http.expectNone(`${API_URL}/api/invitations/current`);
+    http.expectNone(`${API_URL}/api/links/current`);
+    expect(fixture.componentInstance.codigoGenerado()).toBe('VIGENTE');
+    fixture.destroy();
+  });
   it('muestra el código entregado por la API tras volver a entrar y elimina el anterior de la pestaña', () => {
     sessionStorage.setItem('habito-invitacion:a', JSON.stringify({ id: 'i', code: 'ANTERIOR' }));
     const fixture = TestBed.createComponent(EnPareja);
     expect(fixture.componentInstance.codigoGenerado()).toBe('');
     responder(null, { ...invitacion, code: 'VIGENTE' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-box').textContent).toContain('VIGENTE');
+    expect(
+      fixture.nativeElement
+        .querySelector('app-code-display [role=group]')
+        .getAttribute('aria-label'),
+    ).toBe('VIGENTE');
     expect(sessionStorage.getItem('habito-invitacion:a')).toBeNull();
     fixture.destroy();
 
@@ -60,7 +77,7 @@ describe('Invitaciones', () => {
     const fixture = TestBed.createComponent(EnPareja);
     responder();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-box')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-code-display')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Invitación vigente');
     expect(fixture.nativeElement.textContent).toContain('Caduca el');
     expect(fixture.nativeElement.textContent).toContain('Generar código nuevo');
@@ -79,7 +96,7 @@ describe('Invitaciones', () => {
     );
     fixture.detectChanges();
     expect(fixture.componentInstance.codigoGenerado()).toBe('');
-    expect(fixture.nativeElement.querySelector('app-code-box')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-code-display')).toBeNull();
     fixture.destroy();
   });
   it('oculta el código al caducar y ofrece generar uno nuevo', () => {
@@ -91,10 +108,10 @@ describe('Invitaciones', () => {
       code: 'VIGENTE',
     });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-box')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-code-display')).toBeTruthy();
     vi.advanceTimersByTime(1000);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-box')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-code-display')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Tu invitación caducó');
     expect(fixture.nativeElement.textContent).toContain('Generar código nuevo');
     fixture.destroy();
@@ -212,16 +229,16 @@ describe('Invitaciones', () => {
     fixture.detectChanges();
     expect(writeText).toHaveBeenCalledWith('VIGENTE');
     expect(
-      fixture.nativeElement.querySelector('app-code-box [aria-live="polite"]').textContent,
+      fixture.nativeElement.querySelector('.invitation-actions [aria-live="polite"]').textContent,
     ).toBe('Copiado');
-    expect(fixture.nativeElement.querySelector('app-code-box button').textContent).toContain(
-      'Copiado',
-    );
+    expect(
+      fixture.nativeElement.querySelector('.invitation-actions .btn-primary').textContent,
+    ).toContain('Copiado');
     vi.advanceTimersByTime(2000);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-code-box button').textContent).toContain(
-      'Copiar código',
-    );
+    expect(
+      fixture.nativeElement.querySelector('.invitation-actions .btn-primary').textContent,
+    ).toContain('Copiar código');
     fixture.destroy();
   });
 });

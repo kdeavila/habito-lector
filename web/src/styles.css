@@ -4,6 +4,7 @@
 @theme static {
   --text-cover-author: max(0.5625rem, 5cqw);
   --text-cover-title: 11.5cqw;
+  --text-invite-code: 2.875rem;
   --text-month: 1.75rem;
   --text-seal: 4.25rem;
   --color-seal-ring: #bfdccb;
@@ -81,6 +82,7 @@
   --color-scrim: rgb(20 36 28 / 0.42);
   --color-nav-hover: rgb(27 36 32 / 0.06);
   --color-shelf: #e8e1d4;
+  --color-invite-code-divider: #b7c8bd;
   --color-sky-dot: #5b9bd5;
   --color-butter-dot: #e3b23c;
   --color-lilac-dot: #9b8ad6;

@@ -16,8 +16,17 @@
 .grid .card {
   margin-top: 0;
 }
-.skeleton-card {
-  min-height: 260px;
+.card h2 {
+  font: 400 var(--text-section)/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.card p {
+  color: var(--color-muted);
+  margin: 12px 0 18px;
+}
+.card svg {
+  display: inline-block;
+  vertical-align: middle;
 }
 .skeleton-heading {
   width: 65%;
@@ -35,116 +44,109 @@
 .skeleton-bottom {
   width: 45%;
   height: 44px;
-  margin-top: 48px;
-  border-radius: var(--radius-control);
-}
-h2 {
-  font: 400 var(--text-section)/1.2 var(--font-serif);
-  letter-spacing: -0.01em;
-}
-p {
-  color: var(--color-muted);
-  margin: 12px 0 18px;
-}
-button {
-  margin: 8px 8px 0 0;
-  cursor: pointer;
-}
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-form {
-  display: grid;
-  gap: 8px;
-}
-form button {
-  justify-self: start;
-}
-.code {
-  color: var(--color-ink);
-  font-size: var(--text-heading);
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  margin-top: 32px;
+  border-radius: var(--radius-pill);
 }
 .error {
+  margin-block: 16px;
   color: var(--color-danger);
 }
-svg {
-  display: inline-block;
-  vertical-align: middle;
+.invitation-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(24px, 3.3vw, 48px);
+  margin-block-start: 40px;
+}
+.invitation-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.invitation-column + .invitation-column {
+  border-inline-start: 1px solid var(--color-hairline);
+  padding-inline-start: clamp(24px, 3.3vw, 48px);
+}
+.invitation-column h2,
+.confirmation h2 {
+  font: 600 var(--text-month)/1.2 var(--font-serif);
+  letter-spacing: -0.01em;
+}
+.invitation-column p {
+  margin-block: 8px 20px;
+  font-size: var(--text-body);
+  color: var(--color-muted);
+}
+.expiration {
+  white-space: nowrap;
+}
+.invitation-column form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.invitation-column input::placeholder {
+  color: var(--color-muted);
+}
+.invitation-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-block-start: 24px;
+  margin-block-start: auto;
+}
+.cancel-invitation {
+  min-height: 44px;
+  font-size: var(--text-small);
+}
+.cancel-invitation:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.confirmation,
+.changes {
+  margin-block-start: 40px;
+  padding-block-start: 32px;
+  border-block-start: 1px solid var(--color-hairline);
+}
+.changes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 56px;
+}
+.changes-grid .eyebrow {
+  margin-block-end: 12px;
+}
+.changes-grid > :last-child .eyebrow {
+  color: var(--color-muted);
+}
+.changes-grid p {
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+.closing-note {
+  margin-block-start: 24px;
+  color: var(--color-muted);
+  font-size: var(--text-ui);
 }
 @media (max-width: 900px) {
   .grid {
     grid-template-columns: 1fr;
   }
 }
-
-.invitation-panel .eyebrow,
-.changes .eyebrow {
-  color: inherit;
-  margin: 0 0 8px;
-}
-.invitation-panel h2 {
-  color: var(--color-ink);
-  font-size: var(--text-heading);
-  margin-bottom: 12px;
-}
-.invitation-panel form {
-  gap: 16px;
-}
-.invitation-panel input {
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-.invitation-panel input:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.invitation-panel input::placeholder {
-  color: var(--color-muted);
-}
-.cancel-invitation {
-  display: block;
-  min-height: 44px;
-}
-.cancel-invitation:disabled {
-  color: var(--color-muted);
-}
-.generate {
-  display: flex;
-  margin-top: 16px;
-}
-.changes {
-  margin-top: 36px;
-}
-.changes-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin-top: 20px;
-}
-.changes h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.changes ul {
-  display: grid;
-  gap: 6px;
-  color: var(--color-muted);
-  font-size: var(--text-small);
-}
-.changes > p {
-  font-size: var(--text-small);
-}
-@media (min-width: 901px) {
-  .grid:has(.invitation-panel) {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  }
-}
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
+  .invitation-grid,
   .changes-grid {
     grid-template-columns: 1fr;
+  }
+  .invitation-column + .invitation-column {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+@media (max-width: 600px) {
+  .expiration {
+    white-space: normal;
   }
 }

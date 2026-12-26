@@ -2,7 +2,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  HostListener,
   OnDestroy,
   computed,
   effect,
@@ -26,9 +25,8 @@ import {
 } from 'rxjs';
 import { SessionService } from '../../core/session.service';
 import { Invitacion, ParejaService } from '../../core/pareja.service';
-import { Chip } from '../../ui/chip/chip';
-import { CodeBox } from '../../ui/code-box/code-box';
-import { TintPanel } from '../../ui/tint-panel/tint-panel';
+import { normalizarCodigo } from '../../core/codigo-invitacion';
+import { CodeDisplay } from '../../ui/code-display/code-display';
 import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
 import { FormError } from '../../ui/form-error/form-error';
 import { PageHeader } from '../../ui/page-header/page-header';
@@ -37,7 +35,7 @@ const CODIGO_INVALIDO = 'Ese código no es válido o ya caducó.';
 
 @Component({
   selector: 'app-en-pareja',
-  imports: [FormsModule, PageHeader, ConfirmDialog, FormError, Chip, CodeBox, TintPanel],
+  imports: [FormsModule, PageHeader, ConfirmDialog, FormError, CodeDisplay],
   templateUrl: './en-pareja.html',
   styleUrl: './en-pareja.css',
 })
@@ -85,9 +83,6 @@ export class EnPareja implements OnDestroy {
       }
     });
     this.cargar();
-  }
-  @HostListener('window:focus') alVolver() {
-    if (this.invitacion() && !this.ocupado()) this.cargar();
   }
   ngOnDestroy() {
     this.destruido = true;
@@ -220,7 +215,7 @@ export class EnPareja implements OnDestroy {
     if (this.ocupado()) return;
     this.errorCodigo.set('');
     this.error.set('');
-    const codigo = this.codigo.replace(/[\s-]/g, '').toUpperCase();
+    const codigo = normalizarCodigo(this.codigo);
     if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{16}$/.test(codigo)) {
       this.errorCodigo.set(CODIGO_INVALIDO);
       this.host.nativeElement.querySelector<HTMLInputElement>('#codigo')?.focus();
