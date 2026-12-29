@@ -31,7 +31,7 @@ type Filter = 'todos' | BookStatus;
     MenuTrigger,
   ],
   templateUrl: './biblioteca.html',
-  styleUrl: './biblioteca.css',
+  styleUrls: ['../../ui/drawer/drawer-form.css', './biblioteca.css'],
 })
 export class Biblioteca implements OnDestroy {
   readonly pareja = inject(ParejaService);

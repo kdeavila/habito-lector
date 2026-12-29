@@ -1,0 +1,47 @@
+.drawer-content {
+  min-height: 100%;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+}
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.drawer-head h2 {
+  font: 400 var(--text-panel)/1.1 var(--font-serif);
+  letter-spacing: 0;
+}
+.close {
+  flex: none;
+  font-size: var(--text-section);
+  line-height: 1;
+}
+.drawer-intro {
+  margin-top: 8px;
+  color: var(--color-muted);
+}
+.drawer-content form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+}
+.form-bottom {
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cancel {
+  align-self: center;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .drawer-content {
+    padding: 24px;
+  }
+}

@@ -12,7 +12,9 @@ export function iniciales(nombre: string) {
 @Component({
   selector: 'app-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span aria-hidden="true" [class]="tone()">{{ letters() }}</span>`,
+  template: `<span aria-hidden="true" [class]="tone()" [class.large]="size() === 'large'">{{
+    letters()
+  }}</span>`,
   styles: `
     :host {
       display: inline-flex;
@@ -25,6 +27,11 @@ export function iniciales(nombre: string) {
       border-radius: var(--radius-pill);
       font: 600 var(--text-small)/1 var(--font-sans);
     }
+    .large {
+      width: 72px;
+      font-size: var(--text-card);
+      border: 4px solid var(--color-canvas);
+    }
     .blush {
       background: var(--color-blush);
       color: var(--color-blush-ink);
@@ -36,6 +43,7 @@ export function iniciales(nombre: string) {
   `,
 })
 export class Avatar {
+  readonly size = input<'normal' | 'large'>('normal');
   readonly name = input.required<string>();
   readonly tone = input<'blush' | 'sky'>('blush');
   readonly letters = computed(() => iniciales(this.name()));

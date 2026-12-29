@@ -1,3 +1,4 @@
+import { ParejaService } from '../../core/pareja.service';
 import { Menu, MenuItem, MenuTrigger } from '../../ui/menu/menu';
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -25,6 +26,7 @@ import { RegistrarLecturaPanel } from '../registrar-lectura-panel/registrar-lect
   styleUrl: './shell.css',
 })
 export class Shell {
+  readonly pareja = inject(ParejaService);
   readonly registro = inject(RegistroLecturaService);
   private readonly sesion = inject(SessionService);
   private readonly router = inject(Router);

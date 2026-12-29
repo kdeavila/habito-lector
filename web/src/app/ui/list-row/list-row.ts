@@ -20,10 +20,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
     article {
       display: flex;
+      flex-wrap: var(--list-row-wrap, nowrap);
       align-items: flex-start;
       gap: 14px;
       padding: 18px 0;
-      border-top: 1px solid var(--color-hairline);
+      border-block-start: var(--list-row-divider, 1px solid var(--color-hairline));
     }
     .content {
       flex: 1;

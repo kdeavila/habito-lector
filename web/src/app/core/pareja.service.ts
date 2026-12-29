@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { tap } from 'rxjs';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { finalize, Observable, shareReplay, tap } from 'rxjs';
 import { API_URL } from './config';
 import { SessionService } from './session.service';
 
@@ -16,8 +16,12 @@ export interface Invitacion {
   code?: string;
 }
 
+export function primerNombre(nombre: string | null | undefined): string {
+  return nombre?.trim().split(/\s+/)[0] || 'Tu pareja';
+}
+
 export function textosBiblioteca(vinculo: Vinculo | null | undefined) {
-  const nombre = vinculo?.partner.name?.trim() || 'Tu pareja';
+  const nombre = primerNombre(vinculo?.partner.name);
   const avisos = {
     agregar:
       vinculo === undefined
@@ -63,11 +67,14 @@ export class ParejaService {
   private readonly http = inject(HttpClient);
   private readonly sesion = inject(SessionService);
   readonly vinculo = signal<Vinculo | null | undefined>(undefined);
+  readonly vinculado = computed(() => !!this.vinculo());
+  readonly error = signal(false);
+  private solicitud?: { usuario: string; respuesta: Observable<{ link: Vinculo | null }> };
   readonly textos = computed(() => textosBiblioteca(this.vinculo()));
-  readonly nombrePareja = computed(() => this.vinculo()?.partner.name?.trim() || 'Tu pareja');
+  readonly nombrePareja = computed(() => primerNombre(this.vinculo()?.partner.name));
   private usuarioId = this.sesion.usuario()?.id;
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const id = this.sesion.usuario()?.id;
       if (id) {
         try {
@@ -80,21 +87,40 @@ export class ParejaService {
       if (id !== this.usuarioId) {
         this.usuarioId = id;
         this.vinculo.set(undefined);
+        this.error.set(false);
+        this.solicitud = undefined;
+      }
+      if (id && untracked(() => this.vinculo()) === undefined) {
+        const subscription = untracked(() =>
+          this.consultar().subscribe({ error: () => undefined }),
+        );
+        onCleanup(() => subscription.unsubscribe());
       }
     });
   }
   consultar() {
     const usuario = this.sesion.usuario();
-    return this.http.get<{ link: Vinculo | null }>(`${API_URL}/api/links/current`).pipe(
+    if (this.solicitud && this.solicitud.usuario === usuario?.id) return this.solicitud.respuesta;
+    this.error.set(false);
+    const respuesta = this.http.get<{ link: Vinculo | null }>(`${API_URL}/api/links/current`).pipe(
       tap({
         next: ({ link }) => {
           if (this.sesion.usuario() === usuario) this.vinculo.set(link);
         },
         error: () => {
-          if (this.sesion.usuario() === usuario) this.vinculo.set(undefined);
+          if (this.sesion.usuario() === usuario) {
+            this.vinculo.set(undefined);
+            this.error.set(true);
+          }
         },
       }),
+      finalize(() => {
+        if (this.solicitud?.respuesta === respuesta) this.solicitud = undefined;
+      }),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
+    this.solicitud = { usuario: usuario?.id ?? '', respuesta };
+    return respuesta;
   }
   actual() {
     return this.http.get<{ invitation: Invitacion | null }>(`${API_URL}/api/invitations/current`);

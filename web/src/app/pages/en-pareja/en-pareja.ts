@@ -1,3 +1,4 @@
+import { ParejaVinculada } from './pareja-vinculada';
 import {
   Component,
   DestroyRef,
@@ -35,7 +36,7 @@ const CODIGO_INVALIDO = 'Ese código no es válido o ya caducó.';
 
 @Component({
   selector: 'app-en-pareja',
-  imports: [FormsModule, PageHeader, ConfirmDialog, FormError, CodeDisplay],
+  imports: [ParejaVinculada, FormsModule, PageHeader, ConfirmDialog, FormError, CodeDisplay],
   templateUrl: './en-pareja.html',
   styleUrl: './en-pareja.css',
 })

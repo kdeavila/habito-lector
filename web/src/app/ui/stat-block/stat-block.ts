@@ -4,12 +4,16 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
   selector: 'app-stat-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div [class]="tone()">
-    <strong [class.stacked]="stacked()">{{ value() }}</strong> {{ label() }}
+    <strong [class.stacked]="stacked()" [class.large]="size() === 'large'">{{ value() }}</strong>
+    {{ label() }}
   </div>`,
   styles: `
     strong {
       font: 400 var(--text-numeral)/1 var(--font-serif);
       letter-spacing: -0.01em;
+    }
+    strong.large {
+      font-size: var(--text-numeral-xl);
     }
     .stacked {
       display: block;
@@ -29,6 +33,7 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
   `,
 })
 export class StatBlock {
+  readonly size = input<'normal' | 'large'>('normal');
   readonly stacked = input(false, { transform: booleanAttribute });
   readonly value = input.required<number>();
   readonly label = input.required<string>();

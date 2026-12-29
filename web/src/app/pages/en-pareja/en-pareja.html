@@ -1,4 +1,6 @@
-<app-page-header title="En pareja" subtitle="Puedes leer a solas o con otra persona." />
+@if (!pareja.vinculado()) {
+  <app-page-header title="En pareja" subtitle="Puedes leer a solas o con otra persona." />
+}
 @if (cargando()) {
   <div role="status">
     <span class="sr-only">Consultando el vínculo…</span>
@@ -21,37 +23,8 @@
   </button>
 }
 @if (!cargando() && pareja.vinculo() !== undefined) {
-  @if (pareja.vinculo(); as vinculo) {
-    <section class="card">
-      <h2>Tu pareja lectora</h2>
-      <p>Vinculado con {{ pareja.nombrePareja() }} desde {{ fecha(vinculo.startedAt) }}.</p>
-    </section>
-    <div class="grid">
-      <section class="card">
-        <h2>Celebraciones</h2>
-        <p>Próximamente.</p>
-      </section>
-    </div>
-    <section class="card">
-      <h2>Celebraciones disfrutadas</h2>
-      <p>
-        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 40 40">
-          <path
-            fill="var(--color-primary)"
-            d="M20 2c2 0 3 2 5 2s4-1 6 0 2 4 3 5 4 2 4 5-1 4 0 6 1 4 0 6-4 2-5 4-1 4-4 5-4-1-6 0-4 2-6 1-3-2-5-2-4 0-5-2-1-4-2-6-3-3-3-5 2-4 2-6 0-4 2-5 4-2 5-4 2-4 4-4 4 1 5 1z"
-          />
-          <path
-            d="m13 20 5 5 9-10"
-            fill="none"
-            stroke="var(--color-ink)"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        Próximamente.
-      </p>
-    </section>
+  @if (pareja.vinculado()) {
+    <app-pareja-vinculada />
   } @else {
     <div class="invitation-grid">
       <section class="invitation-column" aria-labelledby="invite-title">

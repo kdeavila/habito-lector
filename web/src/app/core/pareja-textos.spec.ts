@@ -19,3 +19,21 @@ describe('Textos de la biblioteca', () => {
     expect(avisos.archivar).toContain('Ana lo seguirá viendo igual.');
   });
 });
+
+describe('Nombre de pareja en los textos compartidos', () => {
+  it('usa solo el primer nombre en todos los avisos', () => {
+    const textos = textosBiblioteca({
+      id: 'v',
+      startedAt: '',
+      partner: { name: '  Ana María López  ' },
+    });
+    expect(textos.agregar).toBe('Ana también lo verá.');
+    expect(textos.editar).toBe('Ana verá los cambios de título, autor y portada.');
+    expect(textos.archivar).toBe(' Ana lo seguirá viendo igual.');
+    expect(textos.titulo).toBe('Nuestra biblioteca');
+    expect(textos.subtitulo).toBe('Los libros de los dos, en un solo estante.');
+    expect(textos.unidad).toBe('libros compartidos');
+    expect(textosBiblioteca(null).subtitulo).toBe('Tus libros, en un solo estante.');
+    expect(textosBiblioteca(null).archivar).toBe('');
+  });
+});

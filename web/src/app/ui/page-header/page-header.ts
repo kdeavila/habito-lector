@@ -5,7 +5,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-page-header',
   template: `<header [style.align-items]="actionsAlign()">
     <div>
-      <h1 [class.long]="size() === 'title-sm'">{{ title() }}</h1>
+      <h1 [class.long]="size() === 'title-sm'" [class.display]="size() === 'display'">
+        {{ title() }}
+      </h1>
       @if (subtitle()) {
         <p>{{ subtitle() }}</p>
       }
@@ -30,6 +32,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     h1.long {
       font-size: var(--text-title-sm);
     }
+    h1.display {
+      font-size: var(--text-display);
+      overflow-wrap: anywhere;
+    }
     p {
       font-size: var(--text-lead);
       max-width: var(--page-header-subtitle-width, none);
@@ -40,7 +46,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class PageHeader {
-  readonly size = input<'title' | 'title-sm'>('title');
+  readonly size = input<'title' | 'title-sm' | 'display'>('title');
   readonly title = input.required<string>();
   readonly subtitle = input('');
   readonly actionsAlign = input<'start' | 'end'>('end');
