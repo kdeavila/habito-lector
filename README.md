@@ -1,7 +1,13 @@
 # Hábito Lector
 
-Aplicación web para lectores con bibliotecas personales. Este incremento deja el esqueleto del
-proyecto, la API protegida y la sesión de usuario con Neon Auth.
+Aplicación web para construir el hábito de leer, a solas o en pareja, con bibliotecas personales
+y datos privados. El registro no está limitado a dos cuentas: cada vínculo opcional reúne a dos
+personas. Incluye biblioteca, sesiones, actividad, logros, invitaciones, celebraciones y duelos;
+el soporte concreto de cada función se verifica en el código.
+
+El uso actual es en localhost, con base de datos y autenticación remotas en Neon. No funciona
+sin conexión. `docs/CONTEXT.md`, `docs/REGLAS.md`, `docs/STACK.md` y `docs/DESIGN.md` son las
+referencias vigentes. `docs/DESIGN_OLD.md` se conserva únicamente como archivo histórico.
 
 ## Estructura
 
@@ -32,7 +38,7 @@ bun run dev          # API en http://localhost:3000
 bun run dev:web      # Angular en http://localhost:4200
 ```
 
-Endpoints:
+Endpoints de autenticación y diagnóstico (la lista completa de rutas está en `api/src/app.ts`):
 
 - `GET /health` — público.
 - `GET /me` — requiere sesión; responde `401` sin sesión.
@@ -67,5 +73,5 @@ empaquetado se ejecuta sin desplegar:
 bun run worker:check
 ```
 
-El destino de publicación está en `wrangler.jsonc`; no se despliega en este
-incremento.
+El destino previsto de publicación está en `wrangler.jsonc`; el uso actual en localhost no
+requiere un despliegue.

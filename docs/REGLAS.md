@@ -1,6 +1,6 @@
 # Hábito Lector — Reglas de negocio
 
-Versión 2.0.0 · 2026-12-02. Fuente funcional única. Consolidación de la línea base v1.2.0; se conservan los IDs RN para identificar reglas, no para exigir matrices ni informes. P = precisión propuesta; O = asunto abierto. Las decisiones posteriores DEC-20/21 (no cancelar durante revisión, America/Bogota) ya están incorporadas. Leer únicamente el dominio que se implementa y las reglas de permisos/fechas que le afectan.
+Fuente funcional única. Actualizada el 2026-12-30 para reflejar el uso individual, el vínculo opcional y el alcance inicial de Configuración. Se conservan los IDs RN para identificar reglas, no para exigir matrices ni informes. P = precisión propuesta; O = asunto abierto. Las decisiones posteriores DEC-20/21 (no cancelar durante revisión, America/Bogota) ya están incorporadas. Leer únicamente el dominio que se implementa y las reglas de permisos/fechas que le afectan.
 
 ## Reglas por dominio
 
@@ -8,10 +8,13 @@ Versión 2.0.0 · 2026-12-02. Fuente funcional única. Consolidación de la lín
 
 | ID | Regla |
 |---|---|
-| RN-USR-01 | Cada lector tiene cuenta independiente y control exclusivo sobre sus registros personales. |
-| RN-USR-02 | El espacio compartido está conformado por dos lectores vinculados por consentimiento mutuo, con iguales permisos funcionales. |
-| RN-USR-03 | Ambos pueden consultar biblioteca, indicadores de lectura compartidos y actividades consensuadas. |
+| RN-USR-01 | Cualquier persona puede crear una cuenta independiente; cada lector tiene control exclusivo sobre sus registros personales. La aplicación es plenamente útil sin vínculo. Privacidad no significa registro restringido a dos identidades. |
+| RN-USR-02 | El vínculo es opcional y está conformado por exactamente dos lectores, con un máximo de un vínculo activo por persona. Quien genera la invitación consiente al invitar; la aceptación de la otra persona crea el vínculo sin una segunda confirmación del invitante. |
+| RN-USR-03 | Solo dentro del vínculo se consultan la biblioteca compartida, los indicadores compartidos y las actividades consensuadas. Esto no concede acceso a sesiones, notas, estados ni progreso individual de la otra persona. Los duelos aceptados comparten exclusivamente puntos y fechas de lectura de su semana. |
 | RN-USR-04 | Rituales, notas, estados de pausa y reflexiones personales son privados. Solo se comparte contenido mediante acción explícita de su propietario; el estado de pausa no se publica automáticamente. |
+| RN-USR-05 | Cualquiera de los dos lectores puede finalizar el vínculo desde Configuración, sin aprobación de la otra persona y con confirmación explícita de quien lo solicita. Se retira inmediatamente el acceso a la biblioteca y a las actualizaciones de la otra persona; se conservan los libros y la actividad propia según RN-BIB-06. |
+| RN-USR-06 | Finalizar el vínculo detiene inmediatamente toda actividad compartida: propuestas, duelos (incluidos los que estén en revisión), celebraciones y club. Se conserva el historial del vínculo sin actualizaciones posteriores; las actividades incompletas quedan detenidas por desvinculación, sin ganador nuevo ni celebración disfrutada ficticia. Los resultados ya definitivos y las celebraciones disfrutadas se conservan. Este cese no requiere acuerdo mutuo y es una excepción expresa a RN-DUE-08 y RN-REC-03. |
+| RN-USR-07 | Eliminar la cuenta requiere no tener un vínculo activo; si existe, el usuario debe finalizarlo primero como paso explícito. Después, confirmar el borrado irreversible y volver a verificar su identidad. Se eliminan sus datos personales y su cuenta de autenticación, y se invalidan sus sesiones. No se eliminan los datos propios ni las copias personales de la otra persona. Para esta última se conserva únicamente un historial compartido mínimo sin identificar a la cuenta eliminada: sin nombre, correo, identificadores de cuenta ni detalles personales de lectura. Los textos libres compartidos deben eliminarse o reducirse a descripciones genéricas si pueden identificar a quien eliminó su cuenta. El resultado definitivo puede conservarse sin recalcularlo ni conservar su identidad. |
 
 ### Lectura e identidad (LEC)
 
@@ -30,11 +33,12 @@ Versión 2.0.0 · 2026-12-02. Fuente funcional única. Consolidación de la lín
 
 | ID | Regla |
 |---|---|
-| RN-BIB-01 | Biblioteca compartida que ambos pueden ampliar y editar. |
+| RN-BIB-01 | Cada lector tiene una biblioteca personal. Al vincularse, ambas bibliotecas se muestran juntas y ambos pueden ampliar el catálogo y editar metadatos. Cada libro conserva su propietario; los títulos repetidos siguen como copias separadas. Sin vínculo no hay acceso a la biblioteca de otra persona. |
 | RN-BIB-02 | Estado y progreso independientes por lector y libro; pueden leer varios simultáneamente. |
 | RN-BIB-03 | Comenzar, pausar, retomar, abandonar o finalizar un libro voluntariamente, sin penalizaciones. |
 | RN-BIB-04 | Finalizar un libro es una declaración explícita del lector (P-02, propuesta). Progreso basado en edición y posición conocida, no en días lectores. |
-| RN-BIB-05 | Retirar un libro no elimina automáticamente su historial, notas, conversaciones o logros (P-03, propuesta). |
+| RN-BIB-05 | Archivar o restaurar afecta solo al lector que ejecuta la acción. Archivar no elimina el libro ni su historial y no lo oculta a la otra persona. |
+| RN-BIB-06 | Al desvincularse, cada lector conserva sus libros. Si tiene actividad propia en un libro de la otra persona, conserva una copia personal de sus metadatos con sus sesiones, estado, archivo y progreso; nunca se copian los datos privados de la otra persona. No se fusionan copias por título ni se duplican sesiones o días lectores. |
 
 ### Constancia y calendario (CON)
 
@@ -59,7 +63,7 @@ Versión 2.0.0 · 2026-12-02. Fuente funcional única. Consolidación de la lín
 | RN-DUE-05 | Resultado provisional durante 48 horas posteriores a finalizar. Solo sesiones y correcciones permitidas lo modifican. La revisión no amplía la ventana de registro de LEC-05/06. |
 | RN-DUE-06 | Cierre definitivo inmutable, consultable históricamente; no genera ventajas futuras. |
 | RN-DUE-07 | Un único duelo aceptado o activo por pareja y semana. El duelo nuevo puede coexistir con el anterior en revisión. |
-| RN-DUE-08 | Cualquiera puede cancelar voluntariamente sin penalización ni ganador por abandono. Una pausa no cancela automáticamente el duelo. Solo antes de iniciar o durante la semana activa; no durante revisión ni después del cierre (DEC-20). |
+| RN-DUE-08 | Cualquiera puede cancelar voluntariamente sin penalización ni ganador por abandono. Una pausa no cancela automáticamente el duelo. La cancelación ordinaria solo se permite antes de iniciar o durante la semana activa; no durante revisión ni después del cierre (DEC-20). Excepción: finalizar el vínculo detiene también los duelos en revisión, según RN-USR-06; no convierte el marcador provisional en resultado definitivo. |
 
 ### Logros (LOG)
 
@@ -76,10 +80,10 @@ Versión 2.0.0 · 2026-12-02. Fuente funcional única. Consolidación de la lín
 |---|---|
 | RN-REC-01 | Proponer recompensas asociadas a hitos individuales, compartidos, cooperativos o literarios. |
 | RN-REC-02 | Toda recompensa que implique a ambos requiere aprobación mutua antes de activación. |
-| RN-REC-03 | Condiciones conocidas de antemano, sin modificación unilateral de una recompensa activa; cancelación compartida por acuerdo mutuo. |
+| RN-REC-03 | Condiciones conocidas de antemano, sin modificación unilateral de una recompensa activa; cancelación compartida ordinaria por acuerdo mutuo. Excepción: finalizar el vínculo detiene las celebraciones compartidas sin una segunda aprobación, según RN-USR-06. |
 | RN-REC-04 | Avance acumulativo sin plazo obligatorio. Los hitos de días lectores empiezan el día calendario siguiente a la aprobación mutua. |
 | RN-REC-05 | Desbloqueo al cumplir condición; no caduca por inactividad; celebración en el momento elegido. |
-| RN-REC-06 | Correcciones recalculan elegibilidad de recompensas no disfrutadas; las disfrutadas se conservan como experiencias históricas. En las planificadas, conservar el plan aunque el hito quede temporalmente invalidado (P-05). |
+| RN-REC-06 | Correcciones recalculan elegibilidad de recompensas no disfrutadas mientras continúe su seguimiento; las disfrutadas se conservan como experiencias históricas. En las planificadas, conservar el plan aunque el hito quede temporalmente invalidado (P-05). Tras la desvinculación no se recalcula ni se reanuda ninguna celebración compartida; el registro conservado es histórico (RN-USR-06). |
 | RN-REC-07 | Participación voluntaria; sin consumo de votos, monedas virtuales, castigos económicos ni afectivos. No condicionar derechos o afecto al rendimiento. |
 
 ### Club de lectura (CLU)
@@ -122,13 +126,15 @@ Versión 2.0.0 · 2026-12-02. Fuente funcional única. Consolidación de la lín
 - Duelo lunes–domingo: revisión desde lunes 00:00 hasta miércoles 00:00 (exclusivo). Un punto por fecha distinta dentro de esa semana. Después del cierre preservar marcador definitivo, aunque se corrija historial personal. Si se implementa cierre bajo demanda sin cron, debe preservar exactamente el resultado al límite, incluso cuando la primera consulta ocurre después: finalizar antes de mutaciones posteriores que lo afecten, aplicar el cierre de forma atómica y evitar recalcular resultados cerrados. No añadir servicios de fondo por defecto.
 - Hito de días aprobado el 2 de diciembre: primera fecha elegible 3 de diciembre. Diferenciar días compartidos, días-persona e individuales. Correcciones modifican elegibilidad no disfrutada; conservar celebraciones disfrutadas.
 - Libro común y progreso por lector son conceptos distintos. No alterar el progreso de la pareja al editar metadatos. No deducir lectura de la posición; releer cuenta.
+- Al finalizar un vínculo, detener el seguimiento y conservar su historial en el estado correspondiente al momento de la separación. Las lecturas o correcciones personales posteriores no actualizan ese historial. Si un duelo ya había alcanzado su frontera de cierre definitivo, conservar el resultado que correspondía a esa frontera aunque aún no se hubiera consultado; los que sigan en revisión se detienen sin resultado definitivo. El borrado posterior de una cuenta aplica la minimización de RN-USR-07 sin recalcular los resultados históricos conservados.
 
 ## Estados y permisos
 
 - Libro personal: Por leer, Leyendo, En pausa, Abandonado, Terminado; retomar voluntariamente. No diseñar ciclos de relectura todavía. Conservar historial al retirar (P-03).
-- Duelo: Pendiente → Aceptado → En curso → En revisión → Finalizado; Rechazado, Caducado y Cancelado son terminales. Aceptar antes de la semana, no cambiar condiciones aceptadas, no cancelar en revisión. Solo Finalizado contiene resultado definitivo.
+- Duelo: Pendiente → Aceptado → En curso → En revisión → Finalizado; Rechazado, Caducado y Cancelado son terminales. Aceptar antes de la semana, no cambiar condiciones aceptadas, no cancelar ordinariamente en revisión. La desvinculación termina los duelos pendientes, aceptados, en curso o en revisión, dejando constancia de ese motivo y sin resultado definitivo. Solo Finalizado contiene resultado definitivo.
 - Recompensa: Propuesta → En progreso → Desbloqueada → Planificada (opcional) → Disfrutada. Cancelada termina seguimiento. Desbloqueada puede volver a En progreso por corrección; conservar un plan inválido y señalarlo es propuesta P-05. No condicionar derechos ni afecto.
-- Solo el propietario crea, corrige o elimina sus sesiones, notas, reflexiones y ritual. Ambos editan catálogo común y consultan indicadores compartidos. Cada autor modifica sus publicaciones. Las operaciones que comprometen a ambos requieren consentimiento de ambos. Sin acceso a terceros ni exposición de detalles privados; no confiar en IDs de propietario enviados desde el navegador. Pausa privada, no bloquea lectura ni altera cálculo.
+- Solo el propietario crea, corrige o elimina sus sesiones, notas, reflexiones y ritual. Con vínculo activo, ambos editan metadatos del catálogo compartido y consultan indicadores compartidos; sin vínculo, cada lector accede solo a su biblioteca. Cada autor modifica sus publicaciones. Las operaciones que comprometen a ambos requieren consentimiento de ambos, según las reglas específicas del dominio. Sin acceso a terceros ni exposición de detalles privados; no confiar en IDs de propietario enviados desde el navegador. Pausa privada, no bloquea lectura ni altera cálculo.
+- Finalizar el vínculo y eliminar la cuenta propia no requieren permiso de la otra persona. La desvinculación debe separar bibliotecas, retirar permisos y detener actividades como una operación consistente, sin estados parciales que permitan seguir compartiendo. Una vez detenido el vínculo, su historial es de solo lectura; no concede acceso a datos personales actuales de la otra persona.
 
 ## Logros y reflexión
 
@@ -155,12 +161,14 @@ Reflexión semanal (preguntas propuestas y todas opcionales): disfrute (mucho/mo
 
 Las siguientes precisiones ya estaban propuestas; aplicarlas como valores iniciales reversibles cuando no haya contradicción, no como aprobaciones retroactivas: P-01 no crear sesiones anteriores a la cuenta; P-02 finalizar explícitamente; P-03 retirar libros sin borrar historial; P-05 conservar plan de celebración si pierde elegibilidad; P-06 no sobrescribir posición posterior con lectura retrospectiva; P-07 orientación inicial para quien nunca registró. P-04 y P-08 quedan sustituidas por DEC-20/21.
 
-- O-01 alta: campos mínimos, mecanismo de acceso para dos personas; recuperación pospuesta. No construir administración de cuentas general. Propuesta inicial: dos cuentas propias, correo y contraseña gestionados por Neon Auth, sin perfiles públicos. Si se habilita alta, restringir acceso a datos y funciones privadas a las dos identidades autorizadas desde servidor; sin autoasignar vínculo. Configuración inicial reversible; no inventar requisitos de verificación.
-- O-02 desvinculación y nueva vinculación pospuestas; no diseñar salida irreversible ni reasignar pareja automáticamente. O-03 detalles de sesiones ajenas privados por defecto; estadísticas y publicaciones explícitas sí. Retirar permiso debe dejar de mostrar contenido.
+- O-01 alta: registro abierto mediante nombre, correo y contraseña gestionados por Neon Auth; sin lista de correos autorizados ni perfiles públicos. Autorización por propietario y vínculo activo desde el servidor; nunca autoasignar pareja. Configuración comienza por datos de cuenta y vínculo. La edición del nombre debe sincronizarse con la identidad de autenticación; no ofrecer cambios de correo ni recuperación sin definir y verificar su flujo.
+- O-02 desvinculación y eliminación de cuenta: consecuencias aprobadas en RN-USR-05/06/07 y RN-BIB-06. Implementar primero la separación segura y después el borrado coordinado con Auth, sin cascadas sobre datos ajenos. Concretar antes del borrado los campos mínimos del historial conservado y comprobar que no permiten identificar a la cuenta eliminada. Las reglas de una vinculación posterior siguen pendientes; nunca reasignar pareja ni reactivar actividades antiguas automáticamente.
+- O-03 detalles de sesiones ajenas privados; solo agregados compartidos, publicaciones explícitas y datos de duelos aceptados según RN-USR-03. Retirar permiso debe dejar de mostrar contenido.
 - O-04 identidad de edición, total desconocido, varias lecturas y correcciones de posición: permitir selección explícita de libro actual, no inventar números. Relecturas específicas pospuestas.
 - O-05 mantener catálogo, definir interrupción para logro de retorno cuando se implemente. O-06 cadencia/umbrales motivacionales: decidir al implementar, sin recordatorios insistentes ni notificaciones móviles obligatorias.
 - O-07 sin objetivos cuantitativos de rendimiento/disponibilidad; conservar integridad, seguridad y accesibilidad. O-08 exportación fuera de alcance.
 - O-09 definir elegibilidad de hitos literarios, premios estrictamente individuales, confirmación de celebración y cambio de planes al implementar. O-10 definir mecanismo de invitación y expiración, retiro y concurrencia cuando corresponda; no predecidirlos aquí.
-- O-11 zona fija Bogotá; configuración de cambio pospuesta. O-12 ajustar preferencias y reflexión semanal cuando se implementen; privacidad y consentimiento son obligatorios.
+- O-11 zona fija Bogotá; sin selector de zona horaria. Usar localhost no modifica las reglas de fechas ni implica funcionamiento sin conexión.
+- O-12 Configuración inicia con «Tu cuenta» y «Tu vínculo». Rituales, pausa, acompañamiento y preferencias de reflexión siguen como funciones previstas, no controles ficticios. Sin exportación, tema oscuro, notificaciones, traducciones ni metas diarias por el momento; privacidad y consentimiento son obligatorios.
 
 No detener una funcionalidad por asuntos abiertos de otra. Si una precisión afecta privacidad, pérdida de datos o consentimiento, pedir una decisión breve y no improvisar. Corrección de datos erróneos no equivale a penalizar inactividad.

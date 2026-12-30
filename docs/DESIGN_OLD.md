@@ -1,5 +1,7 @@
 # Hábito Lector — Dirección visual y de interacción
 
+> Archivo histórico, sustituido por `DESIGN.md`. Sus colores, composición, referencias y afirmaciones de estado no son instrucciones vigentes.
+
 Estado: propuesta visual revisada v1.2, reversible. No es diseño validado. El SRS prevalece. Referencia elegida para inspiración: Getharvest — Style Reference, compartida por el propietario desde Refero Styles. Tailwind CSS v4 es la opción propuesta para estilos. No se ha implementado ni probado la interfaz.
 
 ## Intención
