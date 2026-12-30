@@ -60,6 +60,9 @@
   --text-section--line-height: 1.15;
   --text-card: 1.125rem;
   --text-card--line-height: 1.2;
+  --text-duel-title: 1.875rem;
+  --text-duel-score: 3.5rem;
+  --text-duel-score-compact: 2.75rem;
   --text-numeral: 4rem;
   --text-numeral--line-height: 1;
   --text-numeral-xl: 6.5rem;

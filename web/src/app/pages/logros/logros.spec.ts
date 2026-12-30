@@ -25,7 +25,9 @@ it('cuenta los logros obtenidos y adapta el pie de conexión al vínculo real', 
   );
   expect(el.querySelector('.state .progress')?.textContent).toContain(' · 2 de 7 días lectores');
   const conexion = el.querySelector('[aria-label="Conexión"]');
-  expect(conexion?.querySelectorAll('.state svg')).toHaveLength(4);
+  const candados = conexion?.querySelectorAll<HTMLElement>('.state app-icon');
+  expect(candados).toHaveLength(4);
+  expect(candados?.[0].style.getPropertyValue('--icono-imagen')).toContain('/iconos/lock.svg');
   expect(conexion?.querySelector('.state')?.textContent).toContain('Con tu pareja');
 
   fixture.componentInstance.pareja.vinculo.set({

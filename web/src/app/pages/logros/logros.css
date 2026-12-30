@@ -117,8 +117,7 @@ h3 {
   color: var(--color-primary-text);
 }
 
-.state svg {
-  display: inline-block;
+.state app-icon {
   vertical-align: text-bottom;
   margin-right: 4px;
 }

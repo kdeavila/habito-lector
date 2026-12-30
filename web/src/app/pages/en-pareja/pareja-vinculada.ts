@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/icon/icon';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Drawer } from '../../ui/drawer/drawer';
@@ -44,6 +45,7 @@ interface ResumenPareja {
   selector: 'app-pareja-vinculada',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    Icon,
     Avatar,
     DayMark,
     PageHeader,

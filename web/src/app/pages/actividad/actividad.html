@@ -59,7 +59,7 @@
           aria-label="Mes anterior"
           (click)="cambiarMes(-1)"
         >
-          ‹
+          <app-icon nombre="anterior" />
         </button>
         <h2>{{ mesTexto() }}</h2>
         <button
@@ -68,7 +68,7 @@
           aria-label="Mes siguiente"
           (click)="cambiarMes(1)"
         >
-          ›
+          <app-icon nombre="siguiente" />
         </button>
       </div>
       <div class="weekdays">
@@ -176,7 +176,7 @@
       <div class="drawer-head">
         <h2 id="edit-session-title">Editar sesión</h2>
         <button type="button" class="btn-icon close" aria-label="Cerrar" (click)="pedirCierre()">
-          ×
+          <app-icon nombre="cerrar" />
         </button>
       </div>
       <form (ngSubmit)="guardar()" novalidate>
@@ -221,7 +221,8 @@
             [attr.aria-expanded]="detalles()"
             (click)="detalles.set(!detalles())"
           >
-            <span>Detalles</span><span aria-hidden="true">{{ detalles() ? '−' : '+' }}</span>
+            <span>Detalles</span
+            ><app-icon [nombre]="detalles() ? 'contraer' : 'agregar'" [tamano]="16" />
           </button>
           @if (detalles()) {
             <div class="field">

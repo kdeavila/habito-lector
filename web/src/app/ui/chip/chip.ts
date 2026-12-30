@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 4px 10px;
+      padding: var(--chip-padding, 4px 10px);
       border-radius: var(--radius-pill);
       font-size: var(--text-caption);
       font-weight: 600;

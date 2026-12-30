@@ -6,7 +6,7 @@ import { Biblioteca } from './pages/biblioteca/biblioteca';
 import { Inicio } from './pages/inicio/inicio';
 import { Actividad } from './pages/actividad/actividad';
 import { Logros } from './pages/logros/logros';
-import { Configuracion, Duelos } from './pages/vacias/vacias';
+import { Configuracion } from './pages/vacias/vacias';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -24,7 +24,10 @@ export const routes: Routes = [
         path: 'en-pareja',
         loadComponent: () => import('./pages/en-pareja/en-pareja').then((m) => m.EnPareja),
       },
-      { path: 'duelos', component: Duelos },
+      {
+        path: 'duelos',
+        loadComponent: () => import('./pages/duelos/duelos').then((m) => m.Duelos),
+      },
       { path: 'configuracion', component: Configuracion },
     ],
   },

@@ -1,0 +1,331 @@
+<div #contenido tabindex="-1" class="duelos">
+  <app-page-header
+    title="Duelos"
+    subtitle="Una semana, un punto por cada día que lees. Sin premios ni castigos."
+  >
+    @if (tieneDuelos() && puedeProponer()) {
+      <button
+        actions
+        type="button"
+        class="btn"
+        [class.btn-primary]="!propuesta()"
+        [class.btn-secondary]="propuesta()"
+        [attr.aria-disabled]="ocupado() || null"
+        (click)="abrirPropuesta()"
+      >
+        Proponer duelo
+      </button>
+    }
+  </app-page-header>
+
+  <div role="status">
+    @if (aviso()) {
+      <p class="notice">{{ aviso() }}</p>
+    }
+  </div>
+  @if (errorCarga()) {
+    <div class="feedback">
+      <app-form-error [message]="errorCarga()" />
+      <button class="btn btn-secondary btn-sm" type="button" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+  @if (errorAccion() && !confirmacion() && !propuesta()) {
+    <app-form-error class="feedback" [message]="errorAccion()" />
+  }
+
+  @if (datos(); as resumen) {
+    @if (!vinculado()) {
+      <section class="empty" aria-labelledby="duelos-sin-vinculo">
+        <h2 id="duelos-sin-vinculo">Los duelos son de a dos</h2>
+        <p>Cuando te vincules con tu pareja, podrán proponerse una semana de lectura.</p>
+        <a class="btn btn-secondary" routerLink="/en-pareja">Ir a En pareja</a>
+      </section>
+    } @else if (!tieneDuelos()) {
+      <section class="empty" aria-labelledby="duelos-vacios">
+        <h2 id="duelos-vacios">Todavía no hay un duelo</h2>
+        <p>
+          Propón una semana. Cuenta un punto por cada día que lees, y el resultado queda en el
+          historial.
+        </p>
+        @if (puedeProponer()) {
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="!propuesta()"
+            [class.btn-secondary]="propuesta()"
+            [attr.aria-disabled]="ocupado() || null"
+            (click)="abrirPropuesta()"
+          >
+            Proponer duelo
+          </button>
+        }
+      </section>
+    } @else if (secciones(); as vista) {
+      @if (vista.active; as activo) {
+        <section class="duelo-bloque activo" aria-labelledby="duelo-activo">
+          <app-tint-panel>
+            <p class="eyebrow">Semana {{ intervalo(activo) }}</p>
+            <div class="section-head">
+              <h2 id="duelo-activo">Duelo en curso</h2>
+              <app-chip tone="white">En curso</app-chip>
+            </div>
+            <app-duel-scoreboard
+              [weekStart]="activo.weekStart"
+              [now]="resumen.now"
+              [me]="activo.me"
+              [partner]="activo.partner"
+              [partnerName]="nombrePareja()"
+            />
+            <div class="score-footer">
+              <p>Un punto por cada día que lees, máximo siete.</p>
+              @if (acciones(activo).includes('cancel')) {
+                <button
+                  class="btn-link btn-link-danger"
+                  type="button"
+                  [attr.aria-disabled]="ocupado() || null"
+                  (click)="actuar(activo, 'cancel')"
+                >
+                  Cancelar duelo
+                </button>
+              }
+            </div>
+          </app-tint-panel>
+        </section>
+      }
+      @if (vista.inReview; as revision) {
+        <section class="duelo-bloque revision" aria-labelledby="duelo-revision">
+          <p class="eyebrow">Semana {{ intervalo(revision) }}</p>
+          <div class="section-head">
+            <h2 id="duelo-revision">Resultado provisional</h2>
+            <app-chip tone="lilac" class="chip-revision">En revisión</app-chip>
+          </div>
+          <app-duel-scoreboard
+            size="compact"
+            [weekStart]="revision.weekStart"
+            [now]="resumen.now"
+            [me]="revision.me"
+            [partner]="revision.partner"
+            [partnerName]="nombrePareja()"
+          />
+          <p class="review-note">
+            {{ cierre(revision.closesAt) }} Hasta entonces, las lecturas que registres dentro de tu
+            ventana pueden cambiar el marcador.
+          </p>
+          <button
+            type="button"
+            class="btn-link"
+            [attr.aria-disabled]="ocupado() || null"
+            (click)="registrarPendiente(revision, resumen.now)"
+          >
+            Registrar una lectura pendiente
+          </button>
+        </section>
+      }
+      @if (vista.upcoming.length) {
+        <section class="duelo-bloque listado" aria-labelledby="duelo-proximo">
+          <h2 id="duelo-proximo">Próximo duelo</h2>
+          @for (duelo of vista.upcoming; track duelo.id) {
+            @let recibida = duelo.status === 'pending' && duelo.invitedBy === 'partner';
+            @let aceptado = duelo.status === 'accepted';
+            @let disponibles = acciones(duelo);
+            <app-list-row
+              [title]="
+                recibida
+                  ? nombrePareja() + ' te propone la semana ' + intervalo(duelo)
+                  : 'Semana ' + intervalo(duelo)
+              "
+              [meta]="
+                aceptado
+                  ? empieza(duelo.weekStart)
+                  : recibida
+                    ? 'Acepta antes de que empiece la semana.'
+                    : nombrePareja() +
+                      ' aún no responde. La invitación caduca si no acepta antes de que empiece la semana.'
+              "
+            >
+              <div actions class="row-actions">
+                @if (aceptado) {
+                  <app-chip tone="mint">Aceptado</app-chip>
+                } @else {
+                  <app-chip tone="butter">{{
+                    recibida ? 'Te invitó ' + nombrePareja() : 'Invitación enviada'
+                  }}</app-chip>
+                }
+                @if (disponibles.includes('accept')) {
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    type="button"
+                    [attr.aria-disabled]="ocupado() || null"
+                    (click)="actuar(duelo, 'accept')"
+                  >
+                    Aceptar
+                  </button>
+                }
+                @if (disponibles.includes('reject')) {
+                  <button
+                    class="btn-link"
+                    type="button"
+                    [attr.aria-disabled]="ocupado() || null"
+                    (click)="actuar(duelo, 'reject')"
+                  >
+                    Ahora no
+                  </button>
+                }
+                @if (disponibles.includes('withdraw')) {
+                  <button
+                    class="btn-link btn-link-danger"
+                    type="button"
+                    [attr.aria-disabled]="ocupado() || null"
+                    (click)="actuar(duelo, 'withdraw')"
+                  >
+                    Cancelar invitación
+                  </button>
+                }
+                @if (disponibles.includes('cancel')) {
+                  <button
+                    class="btn-link btn-link-danger"
+                    type="button"
+                    [attr.aria-disabled]="ocupado() || null"
+                    (click)="actuar(duelo, 'cancel')"
+                  >
+                    Cancelar duelo
+                  </button>
+                }
+              </div>
+            </app-list-row>
+          }
+        </section>
+      }
+      @if (vista.history.length) {
+        <section class="duelo-bloque listado" aria-labelledby="duelo-historial">
+          <h2 id="duelo-historial">Historial</h2>
+          <p class="history-note">
+            Los resultados definitivos no cambian, aunque corrijas tu historial después.
+          </p>
+          @for (duelo of vista.history; track duelo.id) {
+            <app-list-row [title]="resultado(duelo.result)" [meta]="'Semana ' + intervalo(duelo)">
+              <div actions class="row-actions">
+                <span class="history-score">
+                  <span aria-hidden="true">{{ duelo.mePoints }} – {{ duelo.partnerPoints }}</span>
+                  <span class="sr-only"
+                    >Tú: {{ duelo.mePoints }} puntos. {{ nombrePareja() }}:
+                    {{ duelo.partnerPoints }} puntos.</span
+                  >
+                </span>
+                <app-chip tone="white" class="resultado-final"
+                  ><app-icon nombre="candado" [tamano]="14" />Resultado definitivo</app-chip
+                >
+              </div>
+            </app-list-row>
+          }
+        </section>
+      }
+    }
+  } @else if (cargando()) {
+    <div class="empty" role="status">
+      <span class="sr-only">Cargando duelos…</span>
+      <div class="skeleton-empty" aria-hidden="true">
+        <span class="skeleton-shape skeleton-empty-title"></span>
+        <span class="skeleton-shape skeleton-empty-text"></span>
+        <span class="skeleton-shape skeleton-empty-button"></span>
+      </div>
+    </div>
+  }
+</div>
+
+@if (propuesta()) {
+  <app-drawer tituloId="proponer-duelo" (cerrar)="cerrarPropuesta()">
+    <div class="drawer-content">
+      <div class="drawer-head">
+        <h2 id="proponer-duelo">Proponer duelo</h2>
+        <button
+          type="button"
+          class="btn-icon close"
+          aria-label="Cerrar"
+          [attr.aria-disabled]="enviando() || null"
+          (click)="cerrarPropuesta()"
+        >
+          <app-icon nombre="cerrar" />
+        </button>
+      </div>
+      <p class="drawer-intro">{{ nombrePareja() }} decide si acepta.</p>
+      <form (submit)="enviarPropuesta($event)" novalidate>
+        <div class="field">
+          <p class="field-label">¿Qué semana?</p>
+          <app-option-cards
+            label="¿Qué semana?"
+            [stacked]="true"
+            [disabled]="enviando()"
+            [options]="opciones()"
+            [value]="semana()"
+            (choose)="elegirSemana($event)"
+          />
+        </div>
+        <p class="rules">
+          Un punto por cada día que lees, máximo siete; páginas y minutos no suman. Gana quien tenga
+          más puntos. Si {{ nombrePareja() }} no acepta antes de que empiece la semana, la
+          invitación caduca.
+        </p>
+        <div class="form-bottom">
+          @if (errorAccion()) {
+            <app-form-error [message]="errorAccion()" />
+          }
+          @if (errorCarga()) {
+            <app-form-error [message]="errorCarga()" />
+            <button type="button" class="btn btn-secondary btn-sm" (click)="cargar()">
+              Reintentar
+            </button>
+          }
+          <button
+            type="submit"
+            class="btn btn-primary btn-block"
+            [attr.aria-disabled]="ocupado() || null"
+          >
+            {{ enviando() ? 'Enviando…' : 'Enviar invitación' }}
+          </button>
+          <button
+            type="button"
+            class="btn-link btn-link-neutral cancel"
+            [attr.aria-disabled]="enviando() || null"
+            (click)="cerrarPropuesta()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </app-drawer>
+}
+
+@if (confirmacion(); as confirmar) {
+  @let enCurso = confirmar.duelo.status === 'in_progress';
+  @let rechazo = confirmar.accion === 'reject';
+  <app-confirm-dialog
+    id="confirmar-accion-duelo"
+    [tone]="rechazo ? 'neutral' : 'caution'"
+    [icono]="rechazo ? 'aviso' : 'cerrar'"
+    [destructiveConfirm]="!rechazo"
+    [titulo]="
+      rechazo
+        ? '¿Rechazar invitación?'
+        : enCurso
+          ? '¿Cancelar este duelo?'
+          : '¿Cancelar la invitación?'
+    "
+    [texto]="
+      rechazo
+        ? 'La invitación para la semana ' +
+          intervalo(confirmar.duelo) +
+          ' dejará de estar pendiente.'
+        : enCurso
+          ? 'Se cancela sin ganador y sin penalización, para los dos. Esto no se puede deshacer.'
+          : 'La invitación dejará de valer. No hay ninguna penalización.'
+    "
+    [textoConfirmar]="rechazo ? 'Ahora no' : enCurso ? 'Cancelar duelo' : 'Cancelar invitación'"
+    textoCancelar="Volver"
+    [ocupado]="ocupado()"
+    [error]="errorAccion() || errorCarga()"
+    (confirmar)="confirmarAccion()"
+    (cancelar)="cerrarConfirmacion()"
+  />
+}

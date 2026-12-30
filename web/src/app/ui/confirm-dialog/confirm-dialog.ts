@@ -1,3 +1,4 @@
+import { Icon, type IconName } from '../icon/icon';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormError } from '../form-error/form-error';
@@ -5,7 +6,7 @@ import { FocusTrap } from '../modal/focus-trap';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-confirm-dialog',
-  imports: [FocusTrap, FormError, NgTemplateOutlet],
+  imports: [FocusTrap, FormError, NgTemplateOutlet, Icon],
   template: `<div class="overlay">
     <div class="backdrop" aria-hidden="true" (click)="cancelar.emit()"></div>
     <section
@@ -19,17 +20,8 @@ import { FocusTrap } from '../modal/focus-trap';
     >
       <div class="dialog-icon" [class]="tone()">
         <ng-content select="[icon]"
-          ><svg
-            aria-hidden="true"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-          >
-            <path [attr.d]="iconPath()" /></svg
-        ></ng-content>
+          ><app-icon [nombre]="icono() ?? iconoPorTono()" [tamano]="22"
+        /></ng-content>
       </div>
       <h2 [id]="id() + '-heading'">{{ titulo() }}</h2>
       <p [id]="id() + '-description'">{{ texto() }}</p>
@@ -38,8 +30,8 @@ import { FocusTrap } from '../modal/focus-trap';
           data-modal-initial-focus
           type="button"
           class="btn"
-          [class.btn-primary]="tone() === 'caution'"
-          [class.btn-secondary]="tone() !== 'caution'"
+          [class.btn-primary]="tone() === 'caution' && !destructiveConfirm()"
+          [class.btn-secondary]="tone() !== 'caution' || destructiveConfirm()"
           (click)="cancelar.emit()"
         >
           {{ textoCancelar() }}
@@ -49,9 +41,9 @@ import { FocusTrap } from '../modal/focus-trap';
         <button
           type="button"
           class="btn"
-          [class.btn-primary]="tone() === 'neutral'"
-          [class.btn-danger]="tone() === 'destructive'"
-          [class.btn-secondary]="tone() === 'caution'"
+          [class.btn-primary]="tone() === 'neutral' && !destructiveConfirm()"
+          [class.btn-danger]="tone() === 'destructive' || destructiveConfirm()"
+          [class.btn-secondary]="tone() === 'caution' && !destructiveConfirm()"
           [disabled]="ocupado()"
           (click)="confirmar.emit()"
         >
@@ -59,7 +51,7 @@ import { FocusTrap } from '../modal/focus-trap';
         </button>
       </ng-template>
       <div class="actions">
-        @if (tone() === 'caution') {
+        @if (tone() === 'caution' && !destructiveConfirm()) {
           <ng-container [ngTemplateOutlet]="confirmButton" />
           <ng-container [ngTemplateOutlet]="cancelButton" />
         } @else {
@@ -136,14 +128,12 @@ import { FocusTrap } from '../modal/focus-trap';
 })
 export class ConfirmDialog {
   readonly tone = input<'neutral' | 'caution' | 'destructive'>('neutral');
-  readonly iconPath = computed(
-    () =>
-      ({
-        neutral: 'M3 5h18v4H3z M5 9v11h14V9 M9 13h6',
-        caution: 'm4 16 12-12 4 4-12 12H4z',
-        destructive: 'M4 6h16 M7 6l1 14h8l1-14 M9 6V3h6v3',
-      })[this.tone()],
-  );
+  readonly destructiveConfirm = input(false);
+  readonly icono = input<IconName>();
+  protected readonly iconoPorTono = computed(() => {
+    const iconos = { neutral: 'aviso', caution: 'editar', destructive: 'eliminar' } as const;
+    return iconos[this.tone()];
+  });
   readonly id = input.required<string>();
   readonly titulo = input.required<string>();
   readonly texto = input.required<string>();

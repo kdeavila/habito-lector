@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, computed } from '@angular/co
 import { Book } from '../../pages/biblioteca/books.service';
 import { BookCover } from '../book-cover/book-cover';
 import { Chip } from '../chip/chip';
+import { Icon } from '../icon/icon';
 const TONOS = {
   por_leer: 'sky',
   leyendo: 'mint',
@@ -12,7 +13,7 @@ const TONOS = {
 @Component({
   selector: 'app-book-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BookCover, Chip],
+  imports: [BookCover, Chip, Icon],
   template: `<article>
     <div class="cover">
       <app-book-cover
@@ -27,7 +28,7 @@ const TONOS = {
     <div class="meta">
       <app-chip [tone]="tone()">
         @if (!archivado() && book().reading.status === 'terminado') {
-          <span aria-hidden="true">✓</span>
+          <app-icon nombre="hecho" [tamano]="14" />
         }
         {{ archivado() ? 'Archivado' : label() }}</app-chip
       >

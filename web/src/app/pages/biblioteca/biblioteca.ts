@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/icon/icon';
 import { Menu, MenuItem, MenuTrigger } from '../../ui/menu/menu';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Chip } from '../../ui/chip/chip';
@@ -18,6 +19,7 @@ type Filter = 'todos' | BookStatus;
 @Component({
   selector: 'app-biblioteca',
   imports: [
+    Icon,
     Chip,
     FormsModule,
     BookCard,

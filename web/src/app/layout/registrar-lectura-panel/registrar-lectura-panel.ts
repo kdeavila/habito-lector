@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/icon/icon';
 import { DayMark } from '../../ui/day-mark/day-mark';
 import { OptionCards } from '../../ui/option-cards/option-cards';
 import { FormError } from '../../ui/form-error/form-error';
@@ -8,6 +9,8 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
+  untracked,
   inject,
   signal,
 } from '@angular/core';
@@ -32,7 +35,7 @@ interface Estadisticas {
 }
 @Component({
   selector: 'app-registrar-lectura-panel',
-  imports: [DayMark, OptionCards, FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
+  imports: [Icon, DayMark, OptionCards, FormsModule, BookCover, Drawer, ConfirmDialog, FormError],
   templateUrl: './registrar-lectura-panel.html',
   styleUrl: './registrar-lectura-panel.css',
 })
@@ -44,8 +47,16 @@ export class RegistrarLecturaPanel implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
   readonly libros = signal<Book[]>([]);
   readonly libroId = signal('');
-  readonly opciones = signal(opcionesFecha());
-  readonly fecha = signal(this.opciones()[0].fecha);
+  readonly opciones = signal(this.fechasRegistro());
+  readonly fecha = signal(this.opciones()[0]?.fecha ?? '');
+  readonly destino = computed(
+    () =>
+      ({
+        inicio: 'Inicio',
+        biblioteca: 'Biblioteca',
+        duelos: 'Duelos',
+      })[this.registro.solicitud()?.origen ?? 'inicio'],
+  );
   readonly avisoFecha = signal(false);
   readonly cargando = signal(true);
   readonly enviando = signal(false);
@@ -80,9 +91,17 @@ export class RegistrarLecturaPanel implements OnInit, OnDestroy {
         .toLocaleUpperCase('es'),
     };
   });
+  constructor() {
+    effect(() => {
+      const solicitud = this.registro.solicitud();
+      if (solicitud?.origen === 'duelos') untracked(() => this.actualizarFechas());
+    });
+  }
   ngOnInit(): void {
     this.cargar();
-    this.timer = setInterval(() => this.actualizarFechas(), 60000);
+    if (this.registro.solicitud()?.origen !== 'duelos') {
+      this.timer = setInterval(() => this.actualizarFechas(), 60000);
+    }
   }
   ngOnDestroy(): void {
     clearInterval(this.timer);
@@ -93,13 +112,20 @@ export class RegistrarLecturaPanel implements OnInit, OnDestroy {
     this.actualizarFechas();
   }
   actualizarFechas(): void {
-    const actuales = opcionesFecha();
+    const actuales = this.fechasRegistro();
     this.opciones.set(actuales);
     if (!this.guardado() && !actuales.some((o) => o.fecha === this.fecha())) {
-      this.fecha.set(actuales[0].fecha);
+      this.fecha.set(actuales[0]?.fecha ?? '');
       this.avisoFecha.set(true);
     }
   }
+  private fechasRegistro() {
+    const solicitud = this.registro.solicitud();
+    if (solicitud?.origen !== 'duelos') return opcionesFecha();
+    const { desde, hasta, ahora } = solicitud.semana;
+    return opcionesFecha(new Date(ahora)).filter(({ fecha }) => fecha >= desde && fecha <= hasta);
+  }
+
   cargar(): void {
     this.cargando.set(true);
     this.error.set('');
@@ -160,6 +186,10 @@ export class RegistrarLecturaPanel implements OnInit, OnDestroy {
   confirmar(): void {
     if (this.enviando() || this.guardado()) return;
     this.actualizarFechas();
+    if (!this.fecha()) {
+      this.error.set('Ya no hay fechas disponibles de esa semana para registrar una lectura.');
+      return;
+    }
     if (!this.libroId()) {
       this.error.set('Elige un libro que estés leyendo.');
       return;

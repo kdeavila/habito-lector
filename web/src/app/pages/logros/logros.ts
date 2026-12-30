@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/icon/icon';
 import { Chip } from '../../ui/chip/chip';
 import { ParejaService } from '../../core/pareja.service';
 import { PageHeader } from '../../ui/page-header/page-header';
@@ -10,7 +11,7 @@ import { Book, BooksService } from '../biblioteca/books.service';
 import { crearCatalogo, SesionLogro } from './catalogo';
 
 @Component({
-  imports: [PageHeader, Chip],
+  imports: [Icon, PageHeader, Chip],
   selector: 'app-logros',
   templateUrl: './logros.html',
   styleUrl: './logros.css',

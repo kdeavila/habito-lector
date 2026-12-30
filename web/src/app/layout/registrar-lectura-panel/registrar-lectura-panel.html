@@ -17,7 +17,7 @@
         <p>{{ mensaje() }}</p>
       </div>
       <button type="button" class="btn btn-primary btn-block btn-wait" (click)="registro.cerrar()">
-        Volver a {{ registro.solicitud()?.origen === 'inicio' ? 'Inicio' : 'Biblioteca' }}
+        Volver a {{ destino() }}
       </button>
     </div>
   } @else {
@@ -25,7 +25,7 @@
       <div class="heading">
         <h2 id="reading-panel-title">Registrar lectura</h2>
         <button class="btn-icon close" type="button" aria-label="Cerrar" (click)="pedirCierre()">
-          ×
+          <app-icon nombre="cerrar" />
         </button>
       </div>
       <p class="support">Cuéntalo en unos segundos y vuelve a tu libro.</p>
@@ -117,7 +117,7 @@
             >
               <span
                 >Añadir detalles<small>Páginas, minutos y un comentario solo para ti</small></span
-              ><span aria-hidden="true">{{ detalles() ? '−' : '+' }}</span>
+              ><app-icon [nombre]="detalles() ? 'contraer' : 'agregar'" [tamano]="16" />
             </button>
             @if (detalles()) {
               <div class="field">

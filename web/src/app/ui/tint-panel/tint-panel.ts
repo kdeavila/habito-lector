@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     div {
       height: 100%;
       border-radius: var(--radius-panel);
-      padding: clamp(20px, 2.2vw, 32px);
+      padding: var(--tint-padding, clamp(20px, 2.2vw, 32px));
     }
     .mint {
       background: var(--color-mint);

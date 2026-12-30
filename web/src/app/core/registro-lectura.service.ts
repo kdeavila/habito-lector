@@ -1,9 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
-export type OrigenRegistro = 'inicio' | 'biblioteca';
-export interface SolicitudRegistro {
-  libroId?: string;
-  origen: OrigenRegistro;
-}
+export type OrigenRegistro = 'inicio' | 'biblioteca' | 'duelos';
+export type SolicitudRegistro = { libroId?: string } & (
+  | { origen: Exclude<OrigenRegistro, 'duelos'> }
+  | { origen: 'duelos'; semana: { desde: string; hasta: string; ahora: string } }
+);
 @Injectable({ providedIn: 'root' })
 export class RegistroLecturaService {
   private readonly solicitudInterna = signal<SolicitudRegistro | null>(null);
@@ -13,6 +13,12 @@ export class RegistroLecturaService {
   readonly ultimoRegistro = this.registroInterno.asReadonly();
   abrir(solicitud: SolicitudRegistro): void {
     if (!this.abierto()) this.solicitudInterna.set(solicitud);
+  }
+  actualizarAhoraDuelo(ahora: string): void {
+    const actual = this.solicitudInterna();
+    if (actual?.origen === 'duelos' && actual.semana.ahora !== ahora) {
+      this.solicitudInterna.set({ ...actual, semana: { ...actual.semana, ahora } });
+    }
   }
   cerrar(): void {
     this.solicitudInterna.set(null);

@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/icon/icon';
 import { OptionCards } from '../../ui/option-cards/option-cards';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { FormError } from '../../ui/form-error/form-error';
@@ -43,6 +44,7 @@ interface Stats {
 @Component({
   selector: 'app-actividad',
   imports: [
+    Icon,
     OptionCards,
     FormsModule,
     BookCover,

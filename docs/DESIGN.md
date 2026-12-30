@@ -158,6 +158,7 @@ Medición sobre las 11 pantallas renovadas (usos en N de 11 pantallas). Priorida
 | 19 | **Menú desplegable** | `Menu` | ancho configurable (min/max), ítems con título a dos líneas con puntos suspensivos y línea secundaria, flechas/Esc/foco; lo usan «⋯» de cada libro, «Cambiar libro» y el menú de cuenta | 3 usos |
 | 20 | **Tarjeta de logro** | `AchievementCard` | ilustración (asset por archivo) con anillo de progreso (SVG, `pathLength=100`); estados obtenido / pendiente / bloqueado por vínculo | Logros |
 | 21 | **Código tipográfico** | `CodeDisplay` | cuatro grupos en Fraunces 38/600 con línea discontinua debajo, sin recuadro; el botón copiar va aparte, en la fila de acciones | En pareja |
+| 23 | **Marcador del duelo** | `DuelScoreboard` | dos filas (nombre + siete `DayMark week` + puntaje); `size`: normal (44) o compact (36); solo lectura | Duelos |
 
 ## 9. Pantallas
 
@@ -182,6 +183,21 @@ Medición sobre las 11 pantallas renovadas (usos en N de 11 pantallas). Priorida
 - Un solo botón primario por estado: «Generar código de invitación» o «Copiar código».
 
 **En pareja con vínculo** (diseño de referencia para cuando el vínculo exista en la API; hasta entonces la página se muestra como «sin vínculo»). Misma estructura que Inicio: eyebrow «En pareja», H1 `display` «Keyner y Camila.» y apoyo «Cada uno conserva sus notas, su ritmo y su pausa.» Hero en dos columnas (1.15fr / 1fr): izquierda, dos `Avatar` de 72 px apilados y la cifra **días compartidos** (`numeral-xl`, `forest-deep`) con «Entre los dos suman N días lectores.»; derecha, **el único `TintPanel` `mint`** de la pantalla: «Esta semana, juntos», siete marcas `week` (rellenas solo si los dos leyeron ese día) y «N días compartidos esta semana.» Debajo, sobre blanco: **Celebración en curso** (eyebrow, título Fraunces 34, «Meta: 15 días compartidos · cuenta desde el {fecha}», botón primario **Proponer celebración** a la derecha), una fila de 15 marcas `progress` de 42 px (cumplidas: círculo `primary` con check; pendientes: círculo con borde `control-border`) y «N de 15 días compartidos. Sin fecha límite; al llegar, los dos eligen cuándo celebrarla.» Después, `ListRow` sobre blanco: **Propuestas** (chip butter «Esperando tu respuesta» con botones Aprobar y Ahora no; chip lila «Esperando a {Nombre}») y **Celebraciones disfrutadas** (chip mint con check). Nunca se muestra qué lee la otra persona ahora: el estado de lectura es privado.
+
+**Duelos** (solo con vínculo; sin vínculo se muestra el estado vacío «Los duelos son de a dos»). H1 «Duelos», apoyo «Una semana, un punto por cada día que lees. Sin premios ni castigos.» y el botón primario **Proponer duelo** arriba a la derecha. Secciones en este orden, todas sobre blanco **salvo el duelo en curso, que es el único `TintPanel` `mint`**:
+1. **Duelo en curso** (`TintPanel mint`): eyebrow «Semana del {lunes} al {domingo}», título Fraunces 30 «Duelo en curso», chip blanco «En curso»; dos filas (tú y tu pareja) con el nombre, siete marcas `week` de 44 px (L a D; leída = círculo `primary`, hoy discontinuo, futuro atenuado, sin lectura = círculo blanco) y el puntaje en Fraunces 56 con «pts»; al pie «Un punto por cada día que lees, máximo siete.» y el enlace «Cancelar duelo» (`danger`).
+2. **En revisión** (blanco; existe de lunes 00:00 a miércoles 00:00): eyebrow de la semana en `muted`, título «Resultado provisional», chip lila «En revisión», dos filas con marcas de 36 px y puntaje Fraunces 44, y «Se vuelve definitivo el {día} a las 00:00. Hasta entonces, las lecturas que registres dentro de tu ventana pueden cambiar el marcador.» con el enlace «Registrar una lectura pendiente». **No se puede cancelar** (DEC-20).
+3. **Próximo duelo**, una fila por invitación o duelo aceptado que aún no empieza: enviada → chip butter «Invitación enviada», «{Nombre} aún no responde. La invitación caduca si no acepta antes de que empiece la semana.» y el enlace «Cancelar invitación»; recibida → chip butter «Te invitó {Nombre}», botón secundario «Aceptar» y enlace «Ahora no»; aceptada y sin empezar → chip mint «Aceptado», «Empieza el lunes {n}» y «Cancelar duelo».
+4. **Historial**: filas con la semana, el resultado en texto («Victoria de {Nombre}», «Empate», «Victoria compartida» si es 7–7, «Sin actividad registrada» si es 0–0), el marcador en Fraunces 26 y el chip con candado «Resultado definitivo». Texto de apoyo: «Los resultados definitivos no cambian, aunque corrijas tu historial después.» Solo aparecen los duelos finalizados; los rechazados, caducados y cancelados no tienen resultado y no se listan.
+Puede coexistir un duelo nuevo con el que está en revisión (RN-DUE-07). Sin cuentas regresivas, sin revancha automática y sin lenguaje de derrota.
+
+**Panel Proponer duelo** (drawer de 480 px, mismo patrón que Registrar lectura): título «Proponer duelo», apoyo «{Nombre} decide si acepta.», «¿Qué semana?» con `OptionCards` (las próximas tres semanas futuras de lunes a domingo, «Empieza el lunes {n}»), un párrafo de reglas («Un punto por cada día que lees, máximo siete; páginas y minutos no suman. Gana quien tenga más puntos. Si {Nombre} no acepta antes de que empiece la semana, la invitación caduca.») y el botón primario **Enviar invitación**. No se ofrece una semana que ya tenga un duelo aceptado o activo.
+
+**Diálogo Cancelar duelo** (tono caution): «¿Cancelar este duelo?» / «Se cancela sin ganador y sin penalización, para los dos. Esto no se puede deshacer.»; botones «Volver» y **Cancelar duelo** (`danger`). Si el duelo aún no empezó o la invitación está pendiente, el título es «¿Cancelar la invitación?» con el texto «La invitación dejará de valer. No hay ninguna penalización.».
+
+**Estados vacíos de Duelos:** sin vínculo → «Los duelos son de a dos» con «Cuando te vincules con tu pareja, podrán proponerse una semana de lectura.» y botón secundario «Ir a En pareja»; vinculados sin duelos → «Todavía no hay un duelo» con «Propón una semana. Cuenta un punto por cada día que lees, y el resultado queda en el historial.» y botón primario «Proponer duelo».
+
+Decisión del propietario pendiente: el duelo muestra las **marcas diarias de ambas personas** durante la semana (aceptado por las dos); si se prefiere mostrar solo el puntaje, se ocultan las marcas de la otra persona.
 
 **Panel Registrar lectura** (drawer de 480 px, esquinas izquierdas de 28, `shadow-drawer`, velo detrás; modal con foco atrapado, Esc y clic en el velo cierran, el foco vuelve al origen). Título «Registrar lectura» (`panel`), apoyo «Cuéntalo en unos segundos y vuelve a tu libro.»; fila del libro con portada mini y «Cambiar»; «¿Cuándo leíste?» con `OptionCards` (fechas en Bogotá, ventana hoy/ayer/anteayer); caja `sage` plegable «Añadir detalles» (páginas, última página, minutos, comentario con «Solo tú puedes verlo.»); al pie «Al confirmar, indicas que leíste al menos una página.», botón **Confirmar lectura** a todo el ancho y «Cancelar». Errores y validación como hasta ahora: sobre el botón, sin perder datos.
 
@@ -231,3 +247,7 @@ Naranja en cualquier parte (salvo las ilustraciones heredadas de Logros hasta qu
 | `logros.png` | Logros |
 | `en-pareja-sin-vinculo.png` | En pareja sin vínculo (código generado) |
 | `en-pareja-estados.png` | Estados del panel de invitación y error de código |
+| `duelos.png` | Duelos (en curso, revisión, próximo e historial) |
+| `duelos-proponer.png` | Panel Proponer duelo |
+| `duelos-cancelar.png` | Diálogo Cancelar duelo |
+| `duelos-vacios.png` | Estados vacíos de Duelos |

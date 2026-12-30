@@ -65,7 +65,10 @@ export function puntosDia(colores: readonly string[]) {
       font: 600 var(--text-ui)/1 var(--font-sans);
     }
     .week {
-      width: 44px;
+      width: var(--week-day-size, 44px);
+    }
+    .week.none {
+      border: 1px solid var(--week-empty-border, transparent);
     }
     .calendar {
       width: var(--calendar-day-size, 44px);
