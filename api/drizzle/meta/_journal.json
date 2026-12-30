@@ -64,6 +64,27 @@
       "when": 1797978406000,
       "tag": "0008_silly_pandemic",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798310794152,
+      "tag": "0009_pair_celebrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798506420412,
+      "tag": "0010_bizarre_stick",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798588239683,
+      "tag": "0011_weekly_duels",
+      "breakpoints": true
     }
   ]
 }

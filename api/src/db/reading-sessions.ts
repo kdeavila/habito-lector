@@ -1,3 +1,4 @@
+import { conCierreDeDuelos, duelToday } from './duels';
 import { canAccessBook } from './access';
 import { and, asc, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import type { Database } from './client';
@@ -52,7 +53,7 @@ export function getTodayInBogota(now: Date = new Date()): string {
 }
 
 /** Suma días a una fecha calendario, sin operar sobre instantes locales. */
-function addCalendarDays(day: string, offset: number): string {
+export function addCalendarDays(day: string, offset: number): string {
   const [year, month, date] = day.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
 }
@@ -83,6 +84,11 @@ export function isDateInValidWindow(
   if (day < dayBeforeYesterday || day > today)
     return { valid: false, reason: 'Date outside valid window' };
   return { valid: true };
+}
+
+// La validación HTTP puede haber ocurrido antes de medianoche mientras se esperaba el bloqueo.
+function fechaVigenteAlEscribir(date: Date) {
+  return sql`${date.toISOString().slice(0, 10)}::date between (${duelToday} - 2) and ${duelToday}`;
 }
 
 /**
@@ -195,29 +201,40 @@ export async function createReadingSession(
   db: Database,
   readerId: string,
   input: ReadingSessionInput,
+  reloj?: Date,
 ): Promise<ReadingSessionWithBook | null> {
   const now = new Date();
 
-  const [created] = await db
-    .insert(readingSessions)
-    .select(
-      db
-        .select({
-          id: sql<string>`gen_random_uuid()`.as('id'),
-          readerId: sql<string>`${readerId}`.as('readerId'),
-          bookId: books.id,
-          sessionDate: sql<Date>`${input.sessionDate.toISOString()}::timestamptz`.as('sessionDate'),
-          pages: sql<number | null>`${input.pages}`.as('pages'),
-          minutes: sql<number | null>`${input.minutes}`.as('minutes'),
-          lastPage: sql<number | null>`${input.lastPage}`.as('lastPage'),
-          comment: sql<string | null>`${input.comment}`.as('comment'),
-          createdAt: sql<Date>`${now.toISOString()}::timestamptz`.as('createdAt'),
-          updatedAt: sql<Date>`${now.toISOString()}::timestamptz`.as('updatedAt'),
-        })
-        .from(books)
-        .where(and(eq(books.id, input.bookId), canAccessBook(readerId))),
-    )
-    .returning();
+  const [created] = await conCierreDeDuelos(db, readerId, reloj, (tx) =>
+    tx
+      .insert(readingSessions)
+      .select(
+        tx
+          .select({
+            id: sql<string>`gen_random_uuid()`.as('id'),
+            readerId: sql<string>`${readerId}`.as('readerId'),
+            bookId: books.id,
+            sessionDate: sql<Date>`${input.sessionDate.toISOString()}::timestamptz`.as(
+              'sessionDate',
+            ),
+            pages: sql<number | null>`${input.pages}`.as('pages'),
+            minutes: sql<number | null>`${input.minutes}`.as('minutes'),
+            lastPage: sql<number | null>`${input.lastPage}`.as('lastPage'),
+            comment: sql<string | null>`${input.comment}`.as('comment'),
+            createdAt: sql<Date>`${now.toISOString()}::timestamptz`.as('createdAt'),
+            updatedAt: sql<Date>`${now.toISOString()}::timestamptz`.as('updatedAt'),
+          })
+          .from(books)
+          .where(
+            and(
+              eq(books.id, input.bookId),
+              canAccessBook(readerId),
+              fechaVigenteAlEscribir(input.sessionDate),
+            ),
+          ),
+      )
+      .returning(),
+  );
 
   if (!created) return null;
 
@@ -258,32 +275,40 @@ export async function updateReadingSession(
   readerId: string,
   sessionId: string,
   update: ReadingSessionInput,
-  originalDate: Date,
+  originalDate: Date | undefined,
+  reloj?: Date,
 ): Promise<ReadingSessionWithBook | null> {
   const now = new Date();
 
-  await db
-    .update(readingSessions)
-    .set({
-      sessionDate: update.sessionDate,
-      pages: update.pages,
-      minutes: update.minutes,
-      lastPage: update.lastPage,
-      comment: update.comment,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(readingSessions.id, sessionId),
-        eq(readingSessions.readerId, readerId),
-        exists(
-          db
-            .select({ id: books.id })
-            .from(books)
-            .where(and(eq(books.id, readingSessions.bookId), canAccessBook(readerId))),
+  const [updated] = await conCierreDeDuelos(db, readerId, reloj, (tx) =>
+    tx
+      .update(readingSessions)
+      .set({
+        sessionDate: originalDate ? update.sessionDate : undefined,
+        pages: update.pages,
+        minutes: update.minutes,
+        lastPage: update.lastPage,
+        comment: update.comment,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(readingSessions.id, sessionId),
+          eq(readingSessions.readerId, readerId),
+          originalDate ? eq(readingSessions.sessionDate, originalDate) : undefined,
+          originalDate ? fechaVigenteAlEscribir(originalDate) : undefined,
+          originalDate ? fechaVigenteAlEscribir(update.sessionDate) : undefined,
+          exists(
+            tx
+              .select({ id: books.id })
+              .from(books)
+              .where(and(eq(books.id, readingSessions.bookId), canAccessBook(readerId))),
+          ),
         ),
-      ),
-    );
+      )
+      .returning({ id: readingSessions.id }),
+  );
+  if (!updated) return null;
 
   // Fetch updated
   const [row] = await db
@@ -321,27 +346,26 @@ export async function deleteReadingSession(
   db: Database,
   readerId: string,
   sessionId: string,
+  reloj?: Date,
 ): Promise<boolean> {
-  const result = await db.delete(readingSessions).where(
-    and(
-      eq(readingSessions.id, sessionId),
-      eq(readingSessions.readerId, readerId),
-      exists(
-        db
-          .select({ id: books.id })
-          .from(books)
-          .where(and(eq(books.id, readingSessions.bookId), canAccessBook(readerId))),
-      ),
-    ),
+  const [deleted] = await conCierreDeDuelos(db, readerId, reloj, (tx) =>
+    tx
+      .delete(readingSessions)
+      .where(
+        and(
+          eq(readingSessions.id, sessionId),
+          eq(readingSessions.readerId, readerId),
+          exists(
+            tx
+              .select({ id: books.id })
+              .from(books)
+              .where(and(eq(books.id, readingSessions.bookId), canAccessBook(readerId))),
+          ),
+        ),
+      )
+      .returning({ id: readingSessions.id }),
   );
-
-  // Drizzle with PGlite returns { rowCount: number, affectedRows: number } for DELETE
-  return (
-    typeof result === 'object' &&
-    result !== null &&
-    'rowCount' in result &&
-    (result as { rowCount: number }).rowCount > 0
-  );
+  return !!deleted;
 }
 
 export async function getReadingSessionById(

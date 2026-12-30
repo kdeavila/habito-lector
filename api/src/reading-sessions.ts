@@ -168,8 +168,16 @@ export async function createReadingSession(
       ...details.value,
     };
 
-    const session = await dbCreateReadingSession(db, user.id, input);
+    const session = await dbCreateReadingSession(db, user.id, input, deps.now?.());
     if (!session) {
+      if (!isDateInValidWindow(sessionDate, reader.createdAt, deps.now?.()).valid)
+        return errorResponse(
+          request,
+          config,
+          'invalid_date',
+          400,
+          'La fecha debe ser hoy, ayer o anteayer, y no puede ser anterior a la creación de la cuenta.',
+        );
       return errorResponse(request, config, 'internal_error', 500, 'No se pudo crear la sesión.');
     }
 
@@ -275,9 +283,23 @@ export async function updateReadingSession(
       user.id,
       sessionId,
       update,
-      existingSession.sessionDate,
+      newDate ? existingSession.sessionDate : undefined,
+      deps.now?.(),
     );
     if (!session) {
+      const now = deps.now?.() ?? new Date();
+      if (
+        newDate &&
+        (!isDateInValidWindow(newDate, reader.createdAt, now).valid ||
+          !isDateInValidWindow(existingSession.sessionDate, reader.createdAt, now).valid)
+      )
+        return errorResponse(
+          request,
+          config,
+          'invalid_date_change',
+          400,
+          'La fecha solo se puede cambiar entre fechas válidas (hoy, ayer, anteayer).',
+        );
       return errorResponse(request, config, 'session_not_found', 404, 'La sesión no existe.');
     }
 
@@ -302,7 +324,7 @@ export async function deleteReadingSession(
       );
     }
 
-    const deleted = await dbDeleteReadingSession(db, user.id, sessionId);
+    const deleted = await dbDeleteReadingSession(db, user.id, sessionId, deps.now?.());
     if (!deleted) {
       return errorResponse(request, config, 'session_not_found', 404, 'La sesión no existe.');
     }

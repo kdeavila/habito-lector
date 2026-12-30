@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { createApp } from './app';
 import type { AppConfig } from './config';
 import * as schema from './db/schema';
@@ -74,6 +74,9 @@ const migrationFiles = [
   '0006_loose_wasp.sql',
   '0007_lame_shinobi_shaw.sql',
   '0008_silly_pandemic.sql',
+  '0009_pair_celebrations.sql',
+  '0010_bizarre_stick.sql',
+  '0011_weekly_duels.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -1187,6 +1190,13 @@ describe('vinculación y biblioteca compartida', () => {
     const a = await signUp('Ana');
     const b = await signUp('Bruno');
     const c = await signUp('Tercero');
+    expect(
+      (
+        (await (await apiRequest('/api/links/current/overview', 'GET', a.cookie)).json()) as {
+          overview: unknown;
+        }
+      ).overview,
+    ).toBeNull();
     const idA = await book(a.cookie, 'Libro de Ana');
     const idB = await book(b.cookie, 'Libro de Bruno');
     const code = await generate(a.cookie);
@@ -1203,6 +1213,17 @@ describe('vinculación y biblioteca compartida', () => {
       ).link,
     ).toBeNull();
     expect((await accept(b.cookie, code)).status).toBe(200);
+    const emptyOverview = (await (
+      await apiRequest('/api/links/current/overview', 'GET', a.cookie)
+    ).json()) as {
+      overview: {
+        stats: { sharedDays: number; combinedReadingDays: number };
+        link: { partner: { name: string } };
+      };
+    };
+    expect(emptyOverview.overview.stats.sharedDays).toBe(0);
+    expect(emptyOverview.overview.stats.combinedReadingDays).toBe(0);
+    expect(emptyOverview.overview.link.partner.name).toBe('Bruno');
     const inviteRows = await drizzle(pglite, { schema })
       .select()
       .from(schema.invitations)
@@ -1386,5 +1407,1149 @@ describe('vinculación y biblioteca compartida', () => {
       ).link,
     ).toBeNull();
     expect((await accept(b.cookie, code)).status).toBe(200);
+  });
+});
+
+describe('resumen y celebraciones de pareja', () => {
+  it('calcula días, aplica acuerdos y conserva el historial al corregir sesiones', async () => {
+    const a = await signUp('Pareja uno');
+    const b = await signUp('Pareja dos');
+    const outsider = await signUp('Ajeno');
+    testClock = new Date('2026-12-14T16:00:00Z');
+    try {
+      const inv = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const code = ((await inv.json()) as { invitation: { code: string } }).invitation.code;
+      expect((await apiRequest('/api/invitations/accept', 'POST', b.cookie, { code })).status).toBe(
+        200,
+      );
+      const db = drizzle(pglite, { schema });
+      const createBook = async (cookie: string) =>
+        (
+          (await (
+            await apiRequest('/api/books', 'POST', cookie, { title: 'Libro', author: 'Autor' })
+          ).json()) as { book: { id: string } }
+        ).book.id;
+      const bookA = await createBook(a.cookie);
+      const bookB = await createBook(b.cookie);
+      const session = async (userId: string, bookId: string, day: string) =>
+        db
+          .insert(schema.readingSessions)
+          .values({
+            readerId: userId,
+            bookId,
+            sessionDate: new Date(day + 'T00:00:00Z'),
+            comment: 'privado',
+          })
+          .returning();
+      await session(a.userId!, bookA, '2026-12-14');
+      await session(b.userId!, bookB, '2026-12-14');
+      await session(a.userId!, bookA, '2026-12-14');
+      const overview = async (cookie: string) =>
+        (
+          (await (await apiRequest('/api/links/current/overview', 'GET', cookie)).json()) as {
+            overview: any;
+          }
+        ).overview;
+      const snapshot = await overview(a.cookie);
+      expect(snapshot.stats.sharedDays).toBe(1);
+      expect(snapshot.stats.combinedReadingDays).toBe(2);
+      expect(snapshot.stats.weekStart).toBe('2026-12-14');
+      expect(snapshot.stats.weekSharedDates).toEqual(['2026-12-14']);
+      expect(JSON.stringify(snapshot).includes('privado')).toBe(false);
+      expect(
+        (
+          await apiRequest('/api/links/current/celebrations', 'POST', a.cookie, {
+            title: ' ',
+            goalSharedDays: 1,
+          })
+        ).status,
+      ).toBe(400);
+      for (const data of [
+        { title: 'x'.repeat(121), goalSharedDays: 1 },
+        { title: 'x', goalSharedDays: 0 },
+        { title: 'x', goalSharedDays: 366 },
+        { title: 'x', goalSharedDays: 1.5 },
+      ])
+        expect(
+          (await apiRequest('/api/links/current/celebrations', 'POST', a.cookie, data)).status,
+        ).toBe(400);
+      const created = await apiRequest('/api/links/current/celebrations', 'POST', a.cookie, {
+        title: 'Celebrar',
+        goalSharedDays: 1,
+      });
+      expect(created.status).toBe(201);
+      const id = ((await created.json()) as { id: string }).id;
+      const path = `/api/links/current/celebrations/${id}`;
+      expect((await overview(a.cookie)).proposals[0].proposedBy).toBe('me');
+      expect((await overview(b.cookie)).proposals[0].proposedBy).toBe('partner');
+      expect(
+        (await apiRequest(`${path}/proposal`, 'PATCH', a.cookie, { decision: 'approve' })).status,
+      ).toBe(409);
+      expect(
+        (await apiRequest(`${path}/proposal`, 'PATCH', outsider.cookie, { decision: 'approve' }))
+          .status,
+      ).toBe(404);
+      expect(
+        (await apiRequest(`${path}/proposal`, 'PATCH', b.cookie, { decision: 'approve' })).status,
+      ).toBe(200);
+      expect(
+        (await apiRequest(`${path}/proposal`, 'PATCH', b.cookie, { decision: 'approve' })).status,
+      ).toBe(200);
+      const pending = await apiRequest('/api/links/current/celebrations', 'POST', a.cookie, {
+        title: 'Otra',
+        goalSharedDays: 365,
+      });
+      const pendingId = ((await pending.json()) as { id: string }).id;
+      expect(
+        (
+          await apiRequest(
+            `/api/links/current/celebrations/${pendingId}/proposal`,
+            'PATCH',
+            b.cookie,
+            { decision: 'approve' },
+          )
+        ).status,
+      ).toBe(409);
+      expect(
+        (await overview(b.cookie)).proposals.some(
+          (proposal: { id: string }) => proposal.id === pendingId,
+        ),
+      ).toBe(true);
+      expect(
+        (
+          await apiRequest(
+            `/api/links/current/celebrations/${pendingId}/proposal`,
+            'PATCH',
+            b.cookie,
+            { decision: 'decline' },
+          )
+        ).status,
+      ).toBe(200);
+      expect((await overview(b.cookie)).proposals).toHaveLength(0);
+      expect((await overview(a.cookie)).activeCelebration.progressSharedDays).toBe(0);
+      expect((await apiRequest(`${path}/enjoy`, 'POST', a.cookie)).status).toBe(409);
+      testClock = new Date('2026-12-15T16:00:00Z');
+      await session(a.userId!, bookA, '2026-12-15');
+      const [readingB] = await session(b.userId!, bookB, '2026-12-15');
+      expect((await overview(a.cookie)).activeCelebration.status).toBe('unlocked');
+      expect((await apiRequest(`${path}/enjoy`, 'POST', a.cookie)).status).toBe(200);
+      await db.delete(schema.readingSessions).where(eq(schema.readingSessions.id, readingB!.id));
+      expect((await overview(a.cookie)).activeCelebration.status).toBe('in_progress');
+      expect((await apiRequest(`${path}/enjoy`, 'POST', b.cookie)).status).toBe(409);
+      await session(b.userId!, bookB, '2026-12-15');
+      expect((await apiRequest(`${path}/enjoy`, 'POST', b.cookie)).status).toBe(200);
+      const finished = await overview(a.cookie);
+      expect(finished.activeCelebration).toBeNull();
+      expect(finished.enjoyed).toHaveLength(1);
+      await db.delete(schema.readingSessions).where(eq(schema.readingSessions.readerId, b.userId!));
+      expect((await overview(a.cookie)).enjoyed).toHaveLength(1);
+      expect((await apiRequest(`${path}/enjoy`, 'POST', a.cookie)).status).toBe(200);
+      expect((await overview(a.cookie)).enjoyed[0].enjoyedAt).toBe(finished.enjoyed[0].enjoyedAt);
+      await db
+        .update(schema.links)
+        .set({ endedAt: new Date() })
+        .where(eq(schema.links.id, snapshot.link.id));
+      expect(await overview(a.cookie)).toBeNull();
+      expect((await apiRequest(`${path}/enjoy`, 'POST', a.cookie)).status).toBe(404);
+    } finally {
+      testClock = undefined;
+    }
+  });
+});
+
+describe('días compartidos y calendario Bogotá', () => {
+  it('incluye el inicio local, omite días anteriores y futuros y cambia semana el lunes', async () => {
+    const a = await signUp('Domingo uno');
+    const b = await signUp('Domingo dos');
+    testClock = new Date('2026-12-14T04:30:00Z');
+    try {
+      const inv = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const { invitation } = (await inv.json()) as { invitation: { code: string } };
+      expect(
+        (await apiRequest('/api/invitations/accept', 'POST', b.cookie, { code: invitation.code }))
+          .status,
+      ).toBe(200);
+      const make = async (cookie: string) =>
+        (
+          (await (
+            await apiRequest('/api/books', 'POST', cookie, { title: 'Calendario', author: 'A' })
+          ).json()) as { book: { id: string } }
+        ).book.id;
+      const bookA = await make(a.cookie),
+        bookB = await make(b.cookie);
+      const db = drizzle(pglite, { schema });
+      for (const date of ['2026-12-12', '2026-12-13', '2026-12-14'])
+        for (const [userId, bookId] of [
+          [a.userId!, bookA],
+          [b.userId!, bookB],
+        ])
+          await db.insert(schema.readingSessions).values({
+            readerId: userId!,
+            bookId: bookId!,
+            sessionDate: new Date(date + 'T00:00:00Z'),
+          });
+      const get = async () =>
+        (
+          (await (await apiRequest('/api/links/current/overview', 'GET', a.cookie)).json()) as {
+            overview: {
+              stats: {
+                today: string;
+                weekStart: string;
+                weekSharedDates: string[];
+                sharedDays: number;
+              };
+            };
+          }
+        ).overview.stats;
+      const sunday = await get();
+      expect(sunday.today).toBe('2026-12-13');
+      expect(sunday.sharedDays).toBe(1);
+      expect(sunday.weekSharedDates).toEqual(['2026-12-13']);
+      testClock = new Date('2026-12-14T05:00:00Z');
+      const monday = await get();
+      expect(monday.today).toBe('2026-12-14');
+      expect(monday.sharedDays).toBe(2);
+      expect(monday.weekStart).toBe('2026-12-14');
+      expect(monday.weekSharedDates).toEqual(['2026-12-14']);
+    } finally {
+      testClock = undefined;
+    }
+  });
+});
+
+// A5 usa exclusivamente la misma base PGlite y el Auth local simulado de esta suite.
+describe('A5: planes y cancelación acordada', () => {
+  const db = () => drizzle(pglite, { schema });
+  const base = '/api/links/current/celebrations';
+  async function pairFixture() {
+    testClock = new Date('2026-12-15T05:00:00Z');
+    const a = await signUp('Ana A5');
+    const b = await signUp('Bruno A5');
+    const outside = await signUp('Ajeno A5');
+    const inv = await apiRequest('/api/invitations', 'POST', a.cookie);
+    const code = ((await inv.json()) as any).invitation.code;
+    expect((await apiRequest('/api/invitations/accept', 'POST', b.cookie, { code })).status).toBe(
+      200,
+    );
+    const link = ((await (await apiRequest('/api/links/current', 'GET', a.cookie)).json()) as any)
+      .link;
+    await db()
+      .update(schema.links)
+      .set({ startedAt: new Date('2026-12-13T16:00:00Z') })
+      .where(eq(schema.links.id, link.id));
+    const books = await db()
+      .insert(schema.books)
+      .values([
+        { title: 'Privado A', author: 'Autor', createdBy: a.userId!, ownerId: a.userId! },
+        { title: 'Privado B', author: 'Autor', createdBy: b.userId!, ownerId: b.userId! },
+      ])
+      .returning();
+    async function session(reader: typeof a, day = '2026-12-15') {
+      const [row] = await db()
+        .insert(schema.readingSessions)
+        .values({
+          readerId: reader.userId!,
+          bookId: books[reader === a ? 0 : 1]!.id,
+          sessionDate: new Date(`${day}T00:00:00Z`),
+          comment: 'NOTA INDIVIDUAL SECRETA',
+        })
+        .returning();
+      return row!;
+    }
+    await session(a);
+    await session(b);
+    async function seed(state = 'unlocked') {
+      const active = !['proposed', 'declined'].includes(state);
+      const [row] = await db()
+        .insert(schema.celebrations)
+        .values({
+          linkId: link.id,
+          proposerId: a.userId!,
+          title: 'Paseo compartido',
+          goalSharedDays: state === 'in_progress' ? 2 : 1,
+          proposedAt: new Date('2026-12-14T03:00:00Z'),
+          approvedAt: active ? new Date('2026-12-15T04:59:59Z') : null,
+          declinedAt: state === 'declined' ? testClock : null,
+          enjoyedAt: state === 'enjoyed' ? testClock : null,
+          proposerConfirmed: state === 'enjoyed',
+          partnerConfirmed: state === 'enjoyed',
+          cancelledAt: state === 'cancelled' ? testClock : null,
+          ...(state === 'planned'
+            ? {
+                planDate: '2026-12-20',
+                planNote: 'Plan original',
+                planChangedBy: a.userId!,
+                planChangedAt: testClock,
+              }
+            : {}),
+        })
+        .returning();
+      return row!;
+    }
+    const overview = async (cookie = a.cookie) =>
+      ((await (await apiRequest('/api/links/current/overview', 'GET', cookie)).json()) as any)
+        .overview;
+    return { a, b, outside, link, seed, session, overview };
+  }
+
+  it('aplica toda la tabla de estados y permisos en los endpoints reales', async () => {
+    const f = await pairFixture();
+    try {
+      const states = [
+        'proposed',
+        'in_progress',
+        'unlocked',
+        'planned',
+        'enjoyed',
+        'cancelled',
+        'declined',
+      ];
+      const cases = [
+        {
+          suffix: '/proposal',
+          method: 'PATCH',
+          body: { decision: 'approve' },
+          actor: 'b',
+          ok: ['proposed', 'in_progress', 'unlocked', 'planned', 'enjoyed', 'cancelled'],
+        },
+        {
+          suffix: '/proposal',
+          method: 'PATCH',
+          body: { decision: 'decline' },
+          actor: 'b',
+          ok: ['proposed', 'declined'],
+        },
+        { suffix: '/proposal', method: 'DELETE', body: undefined, actor: 'a', ok: ['proposed'] },
+        {
+          suffix: '/plan',
+          method: 'PATCH',
+          body: { date: '2026-12-20', note: 'Nuevo' },
+          actor: 'a',
+          ok: ['unlocked', 'planned'],
+        },
+        { suffix: '/plan', method: 'DELETE', body: undefined, actor: 'b', ok: ['planned'] },
+        {
+          suffix: '/enjoy',
+          method: 'POST',
+          body: undefined,
+          actor: 'a',
+          ok: ['unlocked', 'planned', 'enjoyed'],
+        },
+        {
+          suffix: '/cancellation',
+          method: 'POST',
+          body: { requestId: '' },
+          actor: 'a',
+          ok: ['in_progress', 'unlocked', 'planned'],
+        },
+      ];
+      for (const state of states)
+        for (const action of cases) {
+          const row = await f.seed(state);
+          const response = await apiRequest(
+            `${base}/${row.id}${action.suffix}`,
+            action.method,
+            action.actor === 'a' ? f.a.cookie : f.b.cookie,
+            action.suffix === '/cancellation' ? { requestId: crypto.randomUUID() } : action.body,
+          );
+          expect({ state, action: action.suffix + action.method, code: response.status }).toEqual({
+            state,
+            action: action.suffix + action.method,
+            code: action.ok.includes(state) ? 200 : 409,
+          });
+          if (response.status === 409) {
+            expect(response.headers.get('access-control-allow-origin')).toBe('http://app.test');
+            expect(response.headers.get('access-control-allow-credentials')).toBe('true');
+          }
+          await db().delete(schema.celebrations).where(eq(schema.celebrations.id, row.id));
+        }
+      for (const state of states)
+        for (const decision of ['accept', 'reject', 'withdraw']) {
+          const row = await f.seed(state);
+          const requestId = crypto.randomUUID();
+          await db().insert(schema.celebrationCancellations).values({
+            id: requestId,
+            celebrationId: row.id,
+            requestedBy: f.a.userId!,
+            requestedAt: testClock!,
+          });
+          const response = await apiRequest(
+            `${base}/${row.id}/cancellation/${requestId}`,
+            'PATCH',
+            decision === 'withdraw' ? f.a.cookie : f.b.cookie,
+            { decision },
+          );
+          expect(response.status).toBe(
+            ['in_progress', 'unlocked', 'planned'].includes(state) ? 200 : 409,
+          );
+          await db().delete(schema.celebrations).where(eq(schema.celebrations.id, row.id));
+        }
+    } finally {
+      testClock = undefined;
+    }
+  }, 20000);
+
+  it('valida fecha Bogotá y nota; permite editar y quitar el plan sin cambiar condiciones', async () => {
+    const f = await pairFixture();
+    try {
+      const row = await f.seed();
+      const path = `${base}/${row.id}/plan`;
+      for (const date of [
+        '2026-12-14',
+        '2026-02-30',
+        '2026-13-01',
+        '2026-1-1',
+        'no',
+        '2026-12-15T00:00:00Z',
+      ])
+        expect((await apiRequest(path, 'PATCH', f.a.cookie, { date })).status).toBe(400);
+      expect(
+        (await apiRequest(path, 'PATCH', f.a.cookie, { date: '2026-12-15', note: 'x'.repeat(141) }))
+          .status,
+      ).toBe(400);
+      expect(
+        (await apiRequest(path, 'PATCH', f.a.cookie, { date: '2026-12-15', note: 1 })).status,
+      ).toBe(400);
+      const response = await apiRequest(path, 'PATCH', f.a.cookie, {
+        date: '2026-12-15',
+        note: 'x'.repeat(140),
+        title: 'Ataque',
+        goalSharedDays: 20,
+      });
+      expect(response.status).toBe(200);
+      const first = ((await response.json()) as any).celebration;
+      expect(first.status).toBe('planned');
+      expect(first.title).toBe('Paseo compartido');
+      expect(first.goalSharedDays).toBe(1);
+      expect(first.plan.cambiadoPor).toBe('yo');
+      expect(first.plan.fecha).toBe('2026-12-15');
+      const again = await apiRequest(path, 'PATCH', f.b.cookie, {
+        date: '2026-12-15',
+        note: 'x'.repeat(140),
+      });
+      expect(((await again.json()) as any).celebration.plan.cuando).toBe(first.plan.cuando);
+      testClock = new Date('2026-12-15T06:00:00Z');
+      expect(
+        (
+          await apiRequest(path, 'PATCH', f.b.cookie, {
+            date: '2026-12-18',
+            note: 'Cambio de lugar',
+          })
+        ).status,
+      ).toBe(200);
+      expect((await f.overview()).activeCelebration.plan.cambiadoPor).toBe('pareja');
+      expect((await f.overview()).activeCelebration.plan.cuando).toBe(testClock.toISOString());
+      const removed = await apiRequest(path, 'DELETE', f.a.cookie);
+      expect(((await removed.json()) as any).celebration.status).toBe('unlocked');
+      expect((await apiRequest(path, 'DELETE', f.a.cookie)).status).toBe(200);
+      expect((await f.overview()).activeCelebration.plan).toBeNull();
+      testClock = new Date('2027-02-15T12:00:00Z');
+      expect((await f.overview()).activeCelebration.status).toBe('unlocked');
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('conserva planes invalidados y lo disfrutado; REC-04 usa el día siguiente local', async () => {
+    const f = await pairFixture();
+    try {
+      const row = await f.seed('planned');
+      expect((await f.overview()).activeCelebration.startsOn).toBe('2026-12-15');
+      // Antes de medianoche de Bogotá, las sesiones del día 15 aún son futuras.
+      testClock = new Date('2026-12-15T04:59:59Z');
+      let active = (await f.overview()).activeCelebration;
+      expect(active.progressSharedDays).toBe(0);
+      expect(active.eligibilityLost).toBe(true);
+      testClock = new Date('2026-12-15T05:00:00Z');
+      active = (await f.overview()).activeCelebration;
+      expect(active.progressSharedDays).toBe(1);
+      expect(active.eligibilityLost).toBe(false);
+      await db()
+        .delete(schema.readingSessions)
+        .where(eq(schema.readingSessions.readerId, f.b.userId!));
+      await f.session(f.b, '2026-12-14'); // El día de aprobación no cuenta.
+      active = (await f.overview()).activeCelebration;
+      expect(active.status).toBe('planned');
+      expect(active.eligibilityLost).toBe(true);
+      expect(active.plan.nota).toBe('Plan original');
+      expect(active.canPlan).toBe(true);
+      expect((await apiRequest(`${base}/${row.id}/enjoy`, 'POST', f.a.cookie)).status).toBe(409);
+      expect(
+        (
+          await apiRequest(`${base}/${row.id}/plan`, 'PATCH', f.b.cookie, {
+            date: '2026-12-21',
+            note: 'Seguimos',
+          })
+        ).status,
+      ).toBe(200);
+      const removed = await apiRequest(`${base}/${row.id}/plan`, 'DELETE', f.a.cookie);
+      expect(((await removed.json()) as any).celebration.status).toBe('in_progress');
+      await f.session(f.b);
+      expect(
+        (
+          await apiRequest(`${base}/${row.id}/plan`, 'PATCH', f.a.cookie, {
+            date: '2026-12-21',
+            note: 'Seguimos',
+          })
+        ).status,
+      ).toBe(200);
+      expect((await apiRequest(`${base}/${row.id}/enjoy`, 'POST', f.a.cookie)).status).toBe(200);
+      expect((await apiRequest(`${base}/${row.id}/enjoy`, 'POST', f.b.cookie)).status).toBe(200);
+      const enjoyed = (await f.overview()).enjoyed[0];
+      await db()
+        .delete(schema.readingSessions)
+        .where(eq(schema.readingSessions.readerId, f.b.userId!));
+      expect((await f.overview()).enjoyed[0].enjoyedAt).toBe(enjoyed.enjoyedAt);
+      expect((await f.overview()).enjoyed[0].plan).toEqual(enjoyed.plan);
+      expect((await f.overview()).enjoyed[0].progressSharedDays).toBe(1);
+      expect((await apiRequest(`${base}/${row.id}/enjoy`, 'POST', f.b.cookie)).status).toBe(200);
+      expect(
+        (
+          await apiRequest(`${base}/${row.id}/cancellation`, 'POST', f.a.cookie, {
+            requestId: crypto.randomUUID(),
+          })
+        ).status,
+      ).toBe(409);
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('gestiona acuerdos, reintentos e historial sin aceptar ni rechazar la propia solicitud', async () => {
+    const f = await pairFixture();
+    try {
+      const row = await f.seed('in_progress');
+      const path = `${base}/${row.id}`;
+      const requestId = crypto.randomUUID();
+      for (let i = 0; i < 2; i++)
+        expect(
+          (await apiRequest(`${path}/cancellation`, 'POST', f.a.cookie, { requestId })).status,
+        ).toBe(200);
+      expect((await f.overview()).activeCelebration.status).toBe('in_progress');
+      expect((await f.overview()).activeCelebration.canWithdrawCancel).toBe(true);
+      expect((await f.overview(f.b.cookie)).activeCelebration.canRespondCancel).toBe(true);
+      for (const decision of ['accept', 'reject'])
+        expect(
+          (await apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.a.cookie, { decision }))
+            .status,
+        ).toBe(409);
+      expect(
+        (
+          await apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.b.cookie, {
+            decision: 'withdraw',
+          })
+        ).status,
+      ).toBe(409);
+      for (let i = 0; i < 2; i++)
+        expect(
+          (
+            await apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.b.cookie, {
+              decision: 'reject',
+            })
+          ).status,
+        ).toBe(200);
+      // Repetir la solicitud rechazada no la reabre.
+      expect(
+        (await apiRequest(`${path}/cancellation`, 'POST', f.a.cookie, { requestId })).status,
+      ).toBe(200);
+      expect((await f.overview()).activeCelebration.cancellationRequest).toBeNull();
+      const next = crypto.randomUUID();
+      expect(
+        (await apiRequest(`${path}/cancellation`, 'POST', f.b.cookie, { requestId: next })).status,
+      ).toBe(200);
+      for (let i = 0; i < 2; i++)
+        expect(
+          (
+            await apiRequest(`${path}/cancellation/${next}`, 'PATCH', f.b.cookie, {
+              decision: 'withdraw',
+            })
+          ).status,
+        ).toBe(200);
+      const last = crypto.randomUUID();
+      expect(
+        (await apiRequest(`${path}/cancellation`, 'POST', f.a.cookie, { requestId: last })).status,
+      ).toBe(200);
+      expect(
+        (
+          await apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.b.cookie, {
+            decision: 'accept',
+          })
+        ).status,
+      ).toBe(409);
+      for (let i = 0; i < 2; i++)
+        expect(
+          (
+            await apiRequest(`${path}/cancellation/${last}`, 'PATCH', f.b.cookie, {
+              decision: 'accept',
+            })
+          ).status,
+        ).toBe(200);
+      const overview = await f.overview();
+      expect(overview.activeCelebration).toBeNull();
+      expect(overview.cancelled[0].status).toBe('cancelled');
+      expect(overview.cancelled[0].canPlan).toBe(false);
+      await db()
+        .delete(schema.readingSessions)
+        .where(eq(schema.readingSessions.readerId, f.b.userId!));
+      expect((await f.overview()).cancelled[0].progressSharedDays).toBe(1);
+      const records = await db()
+        .select()
+        .from(schema.celebrationCancellations)
+        .where(eq(schema.celebrationCancellations.celebrationId, row.id));
+      expect(records.map((r) => r.status).sort()).toEqual(['accepted', 'rejected', 'withdrawn']);
+      const proposal = await f.seed('proposed');
+      expect(
+        (await apiRequest(`${base}/${proposal.id}/proposal`, 'DELETE', f.b.cookie)).status,
+      ).toBe(409);
+      for (let i = 0; i < 2; i++)
+        expect(
+          (await apiRequest(`${base}/${proposal.id}/proposal`, 'DELETE', f.a.cookie)).status,
+        ).toBe(200);
+      const replacement = await f.seed('proposed');
+      expect(
+        (
+          await apiRequest(`${base}/${replacement.id}/proposal`, 'PATCH', f.b.cookie, {
+            decision: 'approve',
+          })
+        ).status,
+      ).toBe(200);
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('aísla recursos ajenos, no publica lecturas privadas y añade CORS a los errores', async () => {
+    const f = await pairFixture();
+    try {
+      const row = await f.seed();
+      const reqId = crypto.randomUUID();
+      const calls = [
+        ['/plan', 'PATCH', { date: '2026-12-20' }],
+        ['/plan', 'DELETE', undefined],
+        ['/proposal', 'DELETE', undefined],
+        ['/cancellation', 'POST', { requestId: reqId }],
+        [`/cancellation/${reqId}`, 'PATCH', { decision: 'accept' }],
+      ] as const;
+      for (const [suffix, method, data] of calls) {
+        const foreign = await apiRequest(
+          `${base}/${row.id}${suffix}`,
+          method,
+          f.outside.cookie,
+          data,
+        );
+        const missing = await apiRequest(
+          `${base}/${crypto.randomUUID()}${suffix}`,
+          method,
+          f.outside.cookie,
+          data,
+        );
+        expect(foreign.status).toBe(404);
+        expect(await foreign.json()).toEqual(await missing.json());
+        expect(foreign.headers.get('access-control-allow-origin')).toBe('http://app.test');
+        expect(foreign.headers.get('access-control-allow-credentials')).toBe('true');
+        expect(
+          (await apiRequest(`${base}/${row.id}${suffix}`, method, undefined, data)).status,
+        ).toBe(401);
+      }
+      const snapshot = JSON.stringify(await f.overview());
+      for (const secret of [
+        'NOTA INDIVIDUAL SECRETA',
+        'Privado A',
+        'Privado B',
+        f.a.userId!,
+        f.b.userId!,
+        f.a.email,
+        f.b.email,
+      ])
+        expect(snapshot).not.toContain(secret);
+      expect(await f.overview(f.outside.cookie)).toBeNull();
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('serializa operaciones simultáneas sin duplicar solicitudes ni mezclar estados terminales', async () => {
+    const f = await pairFixture();
+    try {
+      const row = await f.seed();
+      const path = `${base}/${row.id}`;
+      const requestId = crypto.randomUUID();
+      const duplicates = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          apiRequest(`${path}/cancellation`, 'POST', f.a.cookie, { requestId }),
+        ),
+      );
+      expect(duplicates.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+      expect(
+        (
+          await db()
+            .select()
+            .from(schema.celebrationCancellations)
+            .where(eq(schema.celebrationCancellations.celebrationId, row.id))
+        ).length,
+      ).toBe(1);
+      const race = await Promise.all([
+        apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.b.cookie, {
+          decision: 'accept',
+        }),
+        apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.a.cookie, {
+          decision: 'withdraw',
+        }),
+      ]);
+      expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+      const [stored] = await db()
+        .select()
+        .from(schema.celebrations)
+        .where(eq(schema.celebrations.id, row.id));
+      const [request] = await db()
+        .select()
+        .from(schema.celebrationCancellations)
+        .where(eq(schema.celebrationCancellations.id, requestId));
+      expect(!!stored!.cancelledAt).toBe(request!.status === 'accepted');
+      await db().delete(schema.celebrations).where(eq(schema.celebrations.id, row.id));
+      const other = await f.seed();
+      const plans = await Promise.all([
+        apiRequest(`${base}/${other.id}/plan`, 'PATCH', f.a.cookie, {
+          date: '2026-12-20',
+          note: 'A',
+        }),
+        apiRequest(`${base}/${other.id}/plan`, 'PATCH', f.b.cookie, {
+          date: '2026-12-21',
+          note: 'B',
+        }),
+      ]);
+      expect(plans.map((r) => r.status)).toEqual([200, 200]);
+      const active = (await f.overview()).activeCelebration;
+      expect(['2026-12-20:A', '2026-12-21:B']).toContain(
+        `${active.plan.fecha}:${active.plan.nota}`,
+      );
+      const finish = await Promise.all([
+        apiRequest(`${base}/${other.id}/enjoy`, 'POST', f.a.cookie),
+        apiRequest(`${base}/${other.id}/enjoy`, 'POST', f.b.cookie),
+      ]);
+      expect(finish.map((r) => r.status)).toEqual([200, 200]);
+      expect((await f.overview()).enjoyed).toHaveLength(1);
+    } finally {
+      testClock = undefined;
+    }
+  });
+  it('revierte todo el acuerdo si falla la escritura y no filtra detalles en errores ni logs', async () => {
+    const f = await pairFixture();
+    const log = spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const row = await f.seed();
+      const requestId = crypto.randomUUID();
+      const path = `${base}/${row.id}`;
+      expect(
+        (await apiRequest(`${path}/cancellation`, 'POST', f.a.cookie, { requestId })).status,
+      ).toBe(200);
+      await pglite.exec(`
+        create function a5_fail_cancel() returns trigger language plpgsql as $$
+        begin raise exception 'SQL Y NOTA PRIVADA DE LA PAREJA'; end $$;
+        create trigger a5_fail_cancel before update on celebrations for each row
+        when (new.cancelled_at is not null) execute function a5_fail_cancel();
+      `);
+      const response = await apiRequest(`${path}/cancellation/${requestId}`, 'PATCH', f.b.cookie, {
+        decision: 'accept',
+      });
+      expect(response.status).toBe(500);
+      expect(response.headers.get('access-control-allow-origin')).toBe('http://app.test');
+      expect(response.headers.get('access-control-allow-credentials')).toBe('true');
+      expect(JSON.stringify(await response.json())).not.toContain('PRIVADA');
+      expect(JSON.stringify(log.mock.calls)).not.toContain('PRIVADA');
+      const [request] = await db()
+        .select()
+        .from(schema.celebrationCancellations)
+        .where(eq(schema.celebrationCancellations.id, requestId));
+      const [celebration] = await db()
+        .select()
+        .from(schema.celebrations)
+        .where(eq(schema.celebrations.id, row.id));
+      expect(request!.status).toBe('pending');
+      expect(request!.resolvedAt).toBeNull();
+      expect(celebration!.cancelledAt).toBeNull();
+    } finally {
+      await pglite.exec(
+        'drop trigger if exists a5_fail_cancel on celebrations; drop function if exists a5_fail_cancel();',
+      );
+      log.mockRestore();
+      testClock = undefined;
+    }
+  });
+});
+
+describe('A6: duelos semanales', () => {
+  const base = '/api/links/current/duels';
+  const firstWeek = '2026-12-14';
+  const secondWeek = '2026-12-21';
+
+  async function setupDuels() {
+    testClock = new Date('2026-12-10T12:00:00Z');
+    const a = await signUp('Ana Duelos');
+    const b = await signUp('Bruno Duelos');
+    const outsider = await signUp('Fuera del vínculo');
+    const companion = await signUp('Otra pareja');
+    await link(a.cookie, b.cookie);
+    await link(outsider.cookie, companion.cookie);
+    const db = drizzle(pglite, { schema });
+    const [bookA, bookB] = await Promise.all([book(a.cookie), book(b.cookie)]);
+    await db
+      .update(schema.readers)
+      .set({ createdAt: new Date('2026-12-01T12:00:00Z') })
+      .where(inArray(schema.readers.id, [a.userId!, b.userId!]));
+    return { a, b, outsider, db, bookA, bookB };
+  }
+
+  async function link(a: string, b: string) {
+    const inv = await apiRequest('/api/invitations', 'POST', a);
+    const { invitation } = (await inv.json()) as { invitation: { code: string } };
+    expect(
+      (await apiRequest('/api/invitations/accept', 'POST', b, { code: invitation.code })).status,
+    ).toBe(200);
+  }
+
+  async function book(cookie: string) {
+    const response = await apiRequest('/api/books', 'POST', cookie, {
+      title: 'Libros privados del duelo',
+      author: 'Autor',
+    });
+    const { book } = (await response.json()) as { book: { id: string } };
+    expect(
+      (await apiRequest(`/api/books/${book.id}/status`, 'PATCH', cookie, { action: 'start' }))
+        .status,
+    ).toBe(200);
+    return book.id;
+  }
+
+  async function propose(cookie: string, weekStart = firstWeek, requestId = crypto.randomUUID()) {
+    return apiRequest(base, 'POST', cookie, { weekStart, requestId });
+  }
+
+  type DuelView = {
+    id: string;
+    weekStart: string;
+    status: string;
+    invitedBy: string;
+    expiresAt: string;
+    canAccept: boolean;
+    canReject: boolean;
+    canWithdraw: boolean;
+    canCancel: boolean;
+  };
+  type Score = {
+    me: { points: number; days: string[] };
+    partner: { points: number; days: string[] };
+  };
+  type DuelOverview = {
+    now: string;
+    active: (DuelView & Score) | null;
+    inReview: (DuelView & Score & { provisionalResult: string; closesAt: string }) | null;
+    upcoming: DuelView[];
+    history: {
+      id: string;
+      weekStart: string;
+      status: string;
+      closedAt: string;
+      mePoints: number;
+      partnerPoints: number;
+      result: string;
+    }[];
+    canPropose: boolean;
+    proposableWeeks: string[];
+  };
+  async function viewDuels(cookie: string) {
+    const response = await apiRequest(base, 'GET', cookie);
+    expect(response.status).toBe(200);
+    return (await response.json()) as DuelOverview;
+  }
+  async function mutation(response: Response, status: number) {
+    expect(response.status).toBe(status);
+    return ((await response.json()) as { duel: DuelView }).duel;
+  }
+  function decide(
+    id: string,
+    action: 'accept' | 'reject' | 'cancel' | 'invitation',
+    cookie: string,
+  ) {
+    return apiRequest(
+      `${base}/${id}/${action}`,
+      action === 'invitation' ? 'DELETE' : 'POST',
+      cookie,
+    );
+  }
+  async function readDay(cookie: string, bookId: string, sessionDate: string, status = 201) {
+    const result = await apiRequest('/api/reading-sessions', 'POST', cookie, {
+      bookId,
+      sessionDate,
+      pages: 200,
+      minutes: 360,
+      comment: 'Comentario privado del duelo',
+    });
+    expect(result.status).toBe(status);
+    if (status === 201) return ((await result.json()) as { session: { id: string } }).session.id;
+    return '';
+  }
+
+  it('respeta roles, caducidad de Bogotá, aislamiento y reintentos de invitación', async () => {
+    try {
+      const { a, b, outsider, db } = await setupDuels();
+      for (const week of ['2026-12-07', '2026-12-15', '2027-02-30', 'mal'])
+        expect((await propose(a.cookie, week)).status).toBe(400);
+      const vacant = await viewDuels(a.cookie);
+      expect(vacant.canPropose).toBe(true);
+      expect(vacant.proposableWeeks).toEqual([firstWeek, secondWeek, '2026-12-28']);
+
+      const key = crypto.randomUUID();
+      const invitation = await mutation(await propose(a.cookie, firstWeek, key), 201);
+      expect(invitation.expiresAt).toBe('2026-12-14T05:00:00.000Z');
+      expect(invitation.canWithdraw).toBe(true);
+      expect(await mutation(await propose(a.cookie, firstWeek, key), 200)).toEqual(invitation);
+      expect((await propose(b.cookie)).status).toBe(409);
+      expect((await viewDuels(b.cookie)).upcoming[0]).toMatchObject({
+        invitedBy: 'partner',
+        canAccept: true,
+        canReject: true,
+        canWithdraw: false,
+      });
+      expect((await viewDuels(b.cookie)).proposableWeeks).toEqual([
+        secondWeek,
+        '2026-12-28',
+        '2027-01-04',
+      ]);
+      expect((await viewDuels(outsider.cookie)).upcoming).toEqual([]);
+      const foreign = await decide(invitation.id, 'accept', outsider.cookie);
+      expect(foreign.status).toBe(404);
+      expect(foreign.headers.get('access-control-allow-origin')).toBe('http://app.test');
+      expect(foreign.headers.get('access-control-allow-credentials')).toBe('true');
+      expect(await foreign.json()).toEqual(
+        await (await decide(crypto.randomUUID(), 'accept', outsider.cookie)).json(),
+      );
+      expect((await apiRequest(base, 'GET')).status).toBe(401);
+
+      for (const actor of [a.cookie, b.cookie]) {
+        expect((await decide(invitation.id, 'cancel', actor)).status).toBe(409);
+      }
+      expect((await decide(invitation.id, 'accept', a.cookie)).status).toBe(409);
+      expect((await decide(invitation.id, 'reject', a.cookie)).status).toBe(409);
+      expect((await decide(invitation.id, 'invitation', b.cookie)).status).toBe(409);
+      for (let i = 0; i < 2; i++)
+        expect((await mutation(await decide(invitation.id, 'reject', b.cookie), 200)).status).toBe(
+          'rejected',
+        );
+      expect((await decide(invitation.id, 'accept', b.cookie)).status).toBe(409);
+
+      const another = await mutation(await propose(a.cookie), 201);
+      for (let i = 0; i < 2; i++)
+        expect((await mutation(await decide(another.id, 'invitation', a.cookie), 200)).status).toBe(
+          'cancelled',
+        );
+      expect((await decide(another.id, 'cancel', b.cookie)).status).toBe(409);
+      const expiring = await mutation(await propose(a.cookie), 201);
+      testClock = new Date('2026-12-14T04:59:59.999Z');
+      expect((await viewDuels(a.cookie)).upcoming).toHaveLength(1);
+      testClock = new Date('2026-12-14T05:00:00Z');
+      expect((await decide(expiring.id, 'accept', b.cookie)).status).toBe(409);
+      expect((await viewDuels(a.cookie)).upcoming).toHaveLength(0);
+      const [row] = await db.select().from(schema.duels).where(eq(schema.duels.id, expiring.id));
+      expect(row?.status).toBe('expired');
+      expect((await viewDuels(a.cookie)).history).toEqual([]);
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('serializa invitaciones y aceptaciones, y solo cancela antes de iniciar o en curso', async () => {
+    try {
+      const { a, b } = await setupDuels();
+      const races = await Promise.all([propose(a.cookie), propose(b.cookie)]);
+      expect(races.map((r) => r.status).sort()).toEqual([201, 409]);
+      const won = races[0]!.status === 201;
+      const duel = await mutation(races.find((r) => r.status === 201)!, 201);
+      const invitee = won ? b.cookie : a.cookie;
+      const accepts = await Promise.all([
+        decide(duel.id, 'accept', invitee),
+        decide(duel.id, 'accept', invitee),
+      ]);
+      for (const response of accepts)
+        expect((await mutation(response, 200)).status).toBe('accepted');
+      expect((await decide(duel.id, 'reject', invitee)).status).toBe(409);
+      expect((await propose(a.cookie)).status).toBe(409);
+      expect((await mutation(await decide(duel.id, 'cancel', a.cookie), 200)).status).toBe(
+        'cancelled',
+      );
+      expect((await mutation(await decide(duel.id, 'cancel', b.cookie), 200)).status).toBe(
+        'cancelled',
+      );
+      expect((await mutation(await decide(duel.id, 'accept', invitee), 200)).status).toBe(
+        'cancelled',
+      );
+
+      const active = await mutation(await propose(a.cookie), 201);
+      await mutation(await decide(active.id, 'accept', b.cookie), 200);
+      testClock = new Date('2026-12-14T05:00:00Z');
+      expect((await viewDuels(a.cookie)).active).toMatchObject({
+        status: 'in_progress',
+        canCancel: true,
+      });
+      expect((await mutation(await decide(active.id, 'cancel', b.cookie), 200)).status).toBe(
+        'cancelled',
+      );
+      expect((await viewDuels(a.cookie)).active).toBeNull();
+      expect((await viewDuels(a.cookie)).history).toEqual([]);
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('puntúa por fechas distintas y permite registrar y corregir durante la revisión sin ampliar la ventana', async () => {
+    try {
+      const { a, b, db, bookA, bookB } = await setupDuels();
+      const previous = await mutation(await propose(a.cookie), 201);
+      const next = await mutation(await propose(a.cookie, secondWeek), 201);
+      await mutation(await decide(previous.id, 'accept', b.cookie), 200);
+      await mutation(await decide(next.id, 'accept', b.cookie), 200);
+      expect((await viewDuels(a.cookie)).upcoming[0]).not.toHaveProperty('me');
+
+      testClock = new Date('2026-12-20T04:59:59.999Z');
+      await readDay(a.cookie, bookA, '2026-12-19');
+      await readDay(a.cookie, bookA, '2026-12-19');
+      await readDay(b.cookie, bookB, '2026-12-19');
+      expect((await viewDuels(a.cookie)).active?.me).toEqual({ points: 1, days: ['2026-12-19'] });
+      testClock = new Date('2026-12-21T05:00:00Z');
+      const mondayView = await viewDuels(a.cookie);
+      expect(mondayView.now).toBe('2026-12-21T05:00:00.000Z');
+      expect(mondayView.active?.id).toBe(next.id);
+      expect(mondayView.inReview).toMatchObject({
+        id: previous.id,
+        canCancel: false,
+        provisionalResult: 'tie',
+        closesAt: '2026-12-23T05:00:00.000Z',
+      });
+      expect((await decide(previous.id, 'cancel', b.cookie)).status).toBe(409);
+      await readDay(a.cookie, bookA, '2026-12-18', 400);
+      const late = await readDay(a.cookie, bookA, '2026-12-20');
+      expect((await viewDuels(b.cookie)).inReview?.provisionalResult).toBe('partner_win');
+      expect((await viewDuels(a.cookie)).inReview?.me).toEqual({
+        points: 2,
+        days: ['2026-12-19', '2026-12-20'],
+      });
+      expect(JSON.stringify(await viewDuels(b.cookie))).not.toMatch(
+        /Comentario privado|Libros privados|reader_id|bookId/,
+      );
+      expect(
+        (
+          await apiRequest(`/api/reading-sessions/${late}`, 'PATCH', a.cookie, {
+            sessionDate: '2026-12-21',
+          })
+        ).status,
+      ).toBe(200);
+      expect((await viewDuels(a.cookie)).inReview?.provisionalResult).toBe('tie');
+      expect((await viewDuels(a.cookie)).active?.me.days).toEqual(['2026-12-21']);
+
+      testClock = new Date('2026-12-23T04:59:59.999Z');
+      expect((await viewDuels(a.cookie)).inReview?.id).toBe(previous.id);
+      testClock = new Date('2026-12-23T05:00:00Z');
+      const settled = await Promise.all([viewDuels(a.cookie), viewDuels(b.cookie)]);
+      for (const overview of settled) {
+        expect(overview.inReview).toBeNull();
+        expect(overview.history).toMatchObject([
+          {
+            id: previous.id,
+            result: 'tie',
+            mePoints: 1,
+            partnerPoints: 1,
+            closedAt: '2026-12-23T05:00:00.000Z',
+          },
+        ]);
+      }
+      const [saved] = await db.select().from(schema.duels).where(eq(schema.duels.id, previous.id));
+      expect(saved?.inviterDays).toEqual(['2026-12-19']);
+      expect(saved?.partnerDays).toEqual(['2026-12-19']);
+      await expect(
+        db
+          .update(schema.duels)
+          .set({ inviterDays: [], inviterPoints: 0 })
+          .where(eq(schema.duels.id, previous.id))
+          .execute(),
+      ).rejects.toThrow();
+      expect((await decide(previous.id, 'cancel', a.cookie)).status).toBe(409);
+    } finally {
+      testClock = undefined;
+    }
+  });
+
+  it('congela 7–7 antes de un borrado tardío y distingue 0–0 sin consultar en el límite', async () => {
+    try {
+      const { a, b, bookA, bookB, db } = await setupDuels();
+      const duel = await mutation(await propose(a.cookie), 201);
+      const empty = await mutation(await propose(a.cookie, secondWeek), 201);
+      await mutation(await decide(duel.id, 'accept', b.cookie), 200);
+      await mutation(await decide(empty.id, 'accept', b.cookie), 200);
+      const days = Array.from({ length: 7 }, (_, i) => `2026-12-${14 + i}`);
+      let last = '';
+      for (const day of days) {
+        testClock = new Date(day + 'T19:00:00Z');
+        last = await readDay(a.cookie, bookA, day);
+        await readDay(b.cookie, bookB, day);
+      }
+      testClock = new Date('2026-12-24T12:00:00Z');
+      // Primera operación tras el vencimiento: un borrado real, antes de consultar el duelo.
+      const [before] = await db.select().from(schema.duels).where(eq(schema.duels.id, duel.id));
+      expect(before?.closedAt).toBeNull();
+      expect((await apiRequest(`/api/reading-sessions/${last}`, 'DELETE', a.cookie)).status).toBe(
+        200,
+      );
+      const [frozen] = await db.select().from(schema.duels).where(eq(schema.duels.id, duel.id));
+      expect(frozen?.closedAt?.toISOString()).toBe('2026-12-23T05:00:00.000Z');
+      expect(frozen?.inviterDays).toEqual(days);
+      expect(frozen?.partnerDays).toEqual(days);
+
+      testClock = new Date('2026-12-30T05:00:00Z');
+      expect((await viewDuels(a.cookie)).history).toMatchObject([
+        { id: empty.id, result: 'no_activity', mePoints: 0, partnerPoints: 0 },
+        { id: duel.id, result: 'shared_win', mePoints: 7, partnerPoints: 7 },
+      ]);
+      expect((await mutation(await decide(duel.id, 'accept', b.cookie), 200)).status).toBe(
+        'finalized',
+      );
+    } finally {
+      testClock = undefined;
+    }
+  });
+  it('revierte el cierre si falla la escritura de lectura y protege los detalles del error', async () => {
+    const log = spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const { a, b, bookA, db } = await setupDuels();
+      const duel = await mutation(await propose(a.cookie), 201);
+      await mutation(await decide(duel.id, 'accept', b.cookie), 200);
+      testClock = new Date('2026-12-20T19:00:00Z');
+      const id = await readDay(a.cookie, bookA, '2026-12-20');
+      testClock = new Date('2026-12-23T05:00:00Z');
+      await pglite.exec(`
+        create function fail_duel_read_delete() returns trigger language plpgsql as $$
+        begin raise exception 'Detalle de lectura privado'; end $$;
+        create trigger fail_duel_read_delete before delete on reading_sessions for each row
+        execute function fail_duel_read_delete();
+      `);
+      const response = await apiRequest(`/api/reading-sessions/${id}`, 'DELETE', a.cookie);
+      expect(response.status).toBe(500);
+      expect(response.headers.get('access-control-allow-credentials')).toBe('true');
+      expect(JSON.stringify(await response.json())).not.toContain('Detalle de lectura privado');
+      expect(
+        log.mock.calls.flat().some((entry) => String(entry).includes('Detalle de lectura privado')),
+      ).toBe(false);
+      const [unchanged] = await db.select().from(schema.duels).where(eq(schema.duels.id, duel.id));
+      expect(unchanged?.closedAt).toBeNull();
+      expect((await viewDuels(a.cookie)).history[0]).toMatchObject({
+        mePoints: 1,
+        result: 'me_win',
+      });
+    } finally {
+      await pglite.exec(
+        'drop trigger if exists fail_duel_read_delete on reading_sessions; drop function if exists fail_duel_read_delete();',
+      );
+      log.mockRestore();
+      testClock = undefined;
+    }
   });
 });

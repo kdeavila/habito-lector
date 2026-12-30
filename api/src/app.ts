@@ -15,6 +15,18 @@ import { finishTiming, startTiming } from './timing';
 import { errorResponse, jsonResponse, preflightResponse } from './http';
 import { cancelInvitation, createInvitation, getInvitation } from './invitations';
 import { acceptInvitation, linkStatus, previewInvitation } from './links';
+import { overview } from './pair-overview';
+import { changeDuel, duelOverview, proposeDuel } from './duels';
+import {
+  createCelebration,
+  decideCelebration,
+  enjoyCelebration,
+  setCelebrationPlan,
+  removeCelebrationPlan,
+  withdrawCelebrationProposal,
+  requestCelebrationCancellation,
+  decideCelebrationCancellation,
+} from './celebrations';
 import {
   createReadingSession,
   deleteReadingSession,
@@ -79,6 +91,45 @@ export function createApp(
     .post('/api/invitations/preview', ({ request }) => previewInvitation(request, config, deps))
     .post('/api/invitations/accept', ({ request }) => acceptInvitation(request, config, deps))
     .get('/api/links/current', ({ request }) => linkStatus(request, config, deps))
+    .get('/api/links/current/overview', ({ request }) => overview(request, config, deps))
+    .post('/api/links/current/celebrations', ({ request }) =>
+      createCelebration(request, config, deps),
+    )
+    .patch('/api/links/current/celebrations/:id/proposal', ({ request, params }) =>
+      decideCelebration(request, config, deps, params.id),
+    )
+    .post('/api/links/current/celebrations/:id/enjoy', ({ request, params }) =>
+      enjoyCelebration(request, config, deps, params.id),
+    )
+    .patch('/api/links/current/celebrations/:id/plan', ({ request, params }) =>
+      setCelebrationPlan(request, config, deps, params.id),
+    )
+    .delete('/api/links/current/celebrations/:id/plan', ({ request, params }) =>
+      removeCelebrationPlan(request, config, deps, params.id),
+    )
+    .delete('/api/links/current/celebrations/:id/proposal', ({ request, params }) =>
+      withdrawCelebrationProposal(request, config, deps, params.id),
+    )
+    .post('/api/links/current/celebrations/:id/cancellation', ({ request, params }) =>
+      requestCelebrationCancellation(request, config, deps, params.id),
+    )
+    .patch('/api/links/current/celebrations/:id/cancellation/:requestId', ({ request, params }) =>
+      decideCelebrationCancellation(request, config, deps, params.id, params.requestId),
+    )
+    .get('/api/links/current/duels', ({ request }) => duelOverview(request, config, deps))
+    .post('/api/links/current/duels', ({ request }) => proposeDuel(request, config, deps))
+    .post('/api/links/current/duels/:id/accept', ({ request, params }) =>
+      changeDuel(request, config, deps, params.id, 'accept'),
+    )
+    .post('/api/links/current/duels/:id/reject', ({ request, params }) =>
+      changeDuel(request, config, deps, params.id, 'reject'),
+    )
+    .post('/api/links/current/duels/:id/cancel', ({ request, params }) =>
+      changeDuel(request, config, deps, params.id, 'cancel'),
+    )
+    .delete('/api/links/current/duels/:id/invitation', ({ request, params }) =>
+      changeDuel(request, config, deps, params.id, 'withdraw'),
+    )
     .get('/api/books', ({ request }) => listLibraryBooks(request, config, deps))
     .post('/api/books', ({ request }) => createLibraryBook(request, config, deps))
     .get('/api/books/:bookId', ({ request, params }) =>

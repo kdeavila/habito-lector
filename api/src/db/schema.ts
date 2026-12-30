@@ -1,6 +1,9 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
+  boolean,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -76,6 +79,178 @@ export const linkMembers = pgTable(
     uniqueIndex('link_members_active_reader_unique')
       .on(table.readerId)
       .where(sql`${table.endedAt} is null`),
+  ],
+);
+
+export const celebrations = pgTable(
+  'celebrations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    linkId: uuid('link_id').notNull(),
+    proposerId: text('proposer_id').notNull(),
+    title: text('title').notNull(),
+    goalSharedDays: integer('goal_shared_days').notNull(),
+    proposedAt: timestamp('proposed_at', { withTimezone: true }).notNull(),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    declinedAt: timestamp('declined_at', { withTimezone: true }),
+    proposerConfirmed: boolean('proposer_confirmed').notNull().default(false),
+    partnerConfirmed: boolean('partner_confirmed').notNull().default(false),
+    enjoyedAt: timestamp('enjoyed_at', { withTimezone: true }),
+    planDate: date('plan_date'),
+    planNote: text('plan_note'),
+    planChangedBy: text('plan_changed_by'),
+    planChangedAt: timestamp('plan_changed_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+    finalProgressSharedDays: integer('final_progress_shared_days'),
+  },
+  (table) => [
+    foreignKey({
+      name: 'celebrations_proposer_membership_fk',
+      columns: [table.linkId, table.proposerId],
+      foreignColumns: [linkMembers.linkId, linkMembers.readerId],
+    }).onDelete('cascade'),
+    index('celebrations_link_proposed_at_idx').on(table.linkId, table.proposedAt),
+    uniqueIndex('celebrations_one_active_link_idx')
+      .on(table.linkId)
+      .where(
+        sql`${table.approvedAt} is not null and ${table.enjoyedAt} is null and ${table.cancelledAt} is null`,
+      ),
+    foreignKey({
+      name: 'celebrations_plan_editor_membership_fk',
+      columns: [table.linkId, table.planChangedBy],
+      foreignColumns: [linkMembers.linkId, linkMembers.readerId],
+    }),
+    check(
+      'celebrations_plan_note_length',
+      sql`${table.planNote} is null or length(${table.planNote}) <= 140`,
+    ),
+    check(
+      'celebrations_plan_valid',
+      sql`(${table.planDate} is null and ${table.planNote} is null) or
+      (${table.planDate} is not null and ${table.approvedAt} is not null and ${table.planChangedBy} is not null and ${table.planChangedAt} is not null)`,
+    ),
+    check(
+      'celebrations_terminal_states',
+      sql`not (${table.enjoyedAt} is not null and ${table.cancelledAt} is not null) and
+      (${table.withdrawnAt} is null or (${table.approvedAt} is null and ${table.declinedAt} is null and ${table.cancelledAt} is not null))`,
+    ),
+    check('celebrations_title_length', sql`length(btrim(${table.title})) between 1 and 120`),
+    check(
+      'celebrations_final_progress_range',
+      sql`${table.finalProgressSharedDays} is null or (${table.finalProgressSharedDays} between 0 and ${table.goalSharedDays})`,
+    ),
+    check('celebrations_goal_range', sql`${table.goalSharedDays} between 1 and 365`),
+    check(
+      'celebrations_single_decision',
+      sql`${table.approvedAt} is null or ${table.declinedAt} is null`,
+    ),
+    check(
+      'celebrations_confirmations_require_approval',
+      sql`${table.approvedAt} is not null or (not ${table.proposerConfirmed} and not ${table.partnerConfirmed})`,
+    ),
+    check(
+      'celebrations_enjoyed_requires_both',
+      sql`(${table.enjoyedAt} is not null) = (${table.proposerConfirmed} and ${table.partnerConfirmed})`,
+    ),
+  ],
+);
+
+/** Historial de acuerdos; el UUID de solicitud permite reintentos sin duplicarlos. */
+export const celebrationCancellations = pgTable(
+  'celebration_cancellations',
+  {
+    id: uuid('id').primaryKey(),
+    celebrationId: uuid('celebration_id')
+      .notNull()
+      .references(() => celebrations.id, { onDelete: 'cascade' }),
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => readers.id),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull(),
+    status: text('status').notNull().default('pending'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('celebration_cancellations_celebration_idx').on(table.celebrationId),
+    uniqueIndex('celebration_cancellations_one_pending_idx')
+      .on(table.celebrationId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      'celebration_cancellations_status',
+      sql`${table.status} in ('pending', 'accepted', 'rejected', 'withdrawn')`,
+    ),
+    check(
+      'celebration_cancellations_resolved',
+      sql`(${table.status} = 'pending') = (${table.resolvedAt} is null)`,
+    ),
+  ],
+);
+
+export const duels = pgTable(
+  'duels',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requestId: uuid('request_id'),
+    linkId: uuid('link_id').notNull(),
+    inviterId: text('inviter_id').notNull(),
+    weekStart: date('week_start').notNull(),
+    status: text('status')
+      .$type<'pending' | 'accepted' | 'rejected' | 'expired' | 'cancelled' | 'finalized'>()
+      .notNull(),
+    proposedAt: timestamp('proposed_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+    rejectedAt: timestamp('rejected_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    inviterDays: date('inviter_days').array(),
+    partnerDays: date('partner_days').array(),
+    inviterPoints: integer('inviter_points'),
+    partnerPoints: integer('partner_points'),
+  },
+  (table) => [
+    foreignKey({
+      name: 'duels_inviter_membership_fk',
+      columns: [table.linkId, table.inviterId],
+      foreignColumns: [linkMembers.linkId, linkMembers.readerId],
+    }).onDelete('cascade'),
+    index('duels_link_week_idx').on(table.linkId, table.weekStart),
+    uniqueIndex('duels_request_idx').on(table.linkId, table.inviterId, table.requestId),
+    // Una invitación viva por semana. Cancelar o rechazar libera la semana si aún es futura.
+    uniqueIndex('duels_one_live_per_week_idx')
+      .on(table.linkId, table.weekStart)
+      .where(sql`${table.status} in ('pending', 'accepted', 'finalized')`),
+    check('duels_monday_check', sql`extract(isodow from ${table.weekStart}) = 1`),
+    check(
+      'duels_start_check',
+      sql`${table.expiresAt} = (${table.weekStart}::timestamp at time zone 'America/Bogota')
+      and ${table.proposedAt} < ${table.expiresAt}
+      and (${table.acceptedAt} is null or ${table.acceptedAt} < ${table.expiresAt})`,
+    ),
+    check(
+      'duels_state_check',
+      sql`
+      ((${table.status} in ('pending', 'expired', 'rejected') and ${table.acceptedAt} is null)
+      or (${table.status} in ('accepted', 'finalized') and ${table.acceptedAt} is not null)
+      or ${table.status} = 'cancelled')
+      and (${table.rejectedAt} is not null) = (${table.status} = 'rejected')
+      and (${table.cancelledAt} is not null) = (${table.status} = 'cancelled')`,
+    ),
+    check(
+      'duels_closed_result_check',
+      sql`
+      (${table.status} = 'finalized' and ${table.closedAt} is not null
+       and ${table.closedAt} = ((${table.weekStart} + 9)::timestamp at time zone 'America/Bogota')
+       and ${table.inviterDays} is not null and ${table.partnerDays} is not null
+       and ${table.inviterPoints} is not null and ${table.partnerPoints} is not null
+       and ${table.inviterPoints} between 0 and 7 and ${table.partnerPoints} between 0 and 7
+       and ${table.inviterPoints} = cardinality(${table.inviterDays})
+       and ${table.partnerPoints} = cardinality(${table.partnerDays}))
+      or (${table.status} <> 'finalized' and ${table.closedAt} is null
+       and ${table.inviterDays} is null and ${table.partnerDays} is null
+       and ${table.inviterPoints} is null and ${table.partnerPoints} is null)`,
+    ),
   ],
 );
 
@@ -187,6 +362,7 @@ export const readingSessions = pgTable(
       table.bookId,
       table.sessionDate,
     ),
+    index('reading_sessions_reader_day_idx').on(table.readerId, table.sessionDate),
     check('reading_sessions_pages_positive', sql`${table.pages} is null or ${table.pages} >= 1`),
     check(
       'reading_sessions_minutes_positive',
