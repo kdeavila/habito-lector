@@ -26,7 +26,7 @@ export interface SessionResult {
   readonly setCookies: readonly string[];
 }
 
-type ProxyScope = 'sign-in' | 'sign-up' | 'sign-out' | 'get-session';
+type ProxyScope = 'sign-in' | 'sign-up' | 'sign-out' | 'get-session' | 'update-user';
 
 const silentLog = resolveNeonAuthLogging({ logLevel: 'silent' });
 
@@ -296,4 +296,29 @@ export async function signOut(request: Request, config: AppConfig): Promise<Resp
 
 export async function authSession(request: Request, config: AppConfig): Promise<Response> {
   return proxy(request, 'get-session', config, 'get-session');
+}
+
+export async function updateProfile(request: Request, config: AppConfig): Promise<Response> {
+  if (!isAllowedOrigin(request, config)) return errorResponse(request, config, 'forbidden', 403);
+  const session = await getSession(request, config);
+  if (session.status !== 'authenticated' || !session.user)
+    return sessionFailureResponse(request, config, session);
+  const body: unknown = await request.json().catch(() => null);
+  const name = body && typeof body === 'object' && 'name' in body ? body.name : null;
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100)
+    return errorResponse(
+      request,
+      config,
+      'invalid_input',
+      400,
+      'Indica un nombre de hasta 100 caracteres.',
+    );
+  const headers = new Headers(request.headers);
+  headers.set('content-type', 'application/json');
+  const sanitized = new Request(request.url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: name.trim() }),
+  });
+  return proxy(sanitized, 'update-user', config, 'update-user');
 }

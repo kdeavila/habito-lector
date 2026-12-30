@@ -77,6 +77,7 @@ const migrationFiles = [
   '0009_pair_celebrations.sql',
   '0010_bizarre_stick.sql',
   '0011_weekly_duels.sql',
+  '0012_unlink_readers.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -2551,5 +2552,140 @@ describe('A6: duelos semanales', () => {
       log.mockRestore();
       testClock = undefined;
     }
+  });
+});
+
+describe('Desvinculación', () => {
+  it('revierte todos los cambios cuando falla la separación', async () => {
+    const log = spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const a = await signUp('Ana reversión');
+      const b = await signUp('Bruno reversión');
+      const inv = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const { invitation } = (await inv.json()) as { invitation: { code: string } };
+      expect(
+        (await apiRequest('/api/invitations/accept', 'POST', b.cookie, { code: invitation.code }))
+          .status,
+      ).toBe(200);
+      const created = await apiRequest('/api/books', 'POST', a.cookie, {
+        title: 'Se conserva',
+        author: 'Autor',
+      });
+      const { book } = (await created.json()) as { book: { id: string } };
+      expect(
+        (await apiRequest(`/api/books/${book.id}/status`, 'PATCH', b.cookie, { action: 'start' }))
+          .status,
+      ).toBe(200);
+      await pglite.exec(`create function fail_unlink_test() returns trigger language plpgsql as $$
+        begin if new.ended_at is not null then raise exception 'fallo deliberado'; end if; return new; end $$;
+        create trigger fail_unlink_test before update on links for each row execute function fail_unlink_test();`);
+      expect((await apiRequest('/api/links/current', 'DELETE', a.cookie)).status).toBe(500);
+      expect((await apiRequest(`/api/books/${book.id}`, 'GET', b.cookie)).status).toBe(200);
+      const result = (await (await apiRequest('/api/links/current', 'GET', a.cookie)).json()) as {
+        link: unknown;
+      };
+      expect(result.link).not.toBeNull();
+      const books = (await (await apiRequest('/api/books', 'GET', b.cookie)).json()) as {
+        books: unknown[];
+      };
+      expect(books.books).toHaveLength(1);
+    } finally {
+      await pglite.exec(
+        'drop trigger if exists fail_unlink_test on links; drop function if exists fail_unlink_test();',
+      );
+      log.mockRestore();
+    }
+  });
+  it('detiene duelo en revisión y celebraciones, y conserva resultados definitivos', async () => {
+    try {
+      testClock = new Date('2026-12-10T12:00:00Z');
+      const a = await signUp('Ana historial');
+      const b = await signUp('Bruno historial');
+      const inv = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const { invitation } = (await inv.json()) as { invitation: { code: string } };
+      expect(
+        (await apiRequest('/api/invitations/accept', 'POST', b.cookie, { code: invitation.code }))
+          .status,
+      ).toBe(200);
+      const duelResponse = await apiRequest('/api/links/current/duels', 'POST', a.cookie, {
+        weekStart: '2026-12-14',
+      });
+      const { duel } = (await duelResponse.json()) as { duel: { id: string } };
+      expect(
+        (await apiRequest(`/api/links/current/duels/${duel.id}/accept`, 'POST', b.cookie)).status,
+      ).toBe(200);
+      const proposed = await apiRequest('/api/links/current/celebrations', 'POST', a.cookie, {
+        title: 'Visitar librería',
+        goalSharedDays: 5,
+      });
+      const { id } = (await proposed.json()) as { id: string };
+      expect(
+        (
+          await apiRequest(`/api/links/current/celebrations/${id}/proposal`, 'PATCH', b.cookie, {
+            decision: 'approve',
+          })
+        ).status,
+      ).toBe(200);
+      testClock = new Date('2026-12-21T12:00:00Z');
+      expect((await apiRequest('/api/links/current', 'DELETE', b.cookie)).status).toBe(200);
+      const history = (await (await apiRequest('/api/links/history', 'GET', a.cookie)).json()) as {
+        history: {
+          duels: { status: string; mePoints: number | null }[];
+          celebrations: { cancelledAt: string | null }[];
+        }[];
+      };
+      expect(history.history[0]!.duels[0]).toMatchObject({ status: 'cancelled', mePoints: null });
+      expect(history.history[0]!.celebrations[0]!.cancelledAt).not.toBeNull();
+    } finally {
+      testClock = undefined;
+    }
+  });
+  it('conserva la actividad personal de libros ajenos y separa ambas bibliotecas', async () => {
+    const a = await signUp('Ana separación');
+    const b = await signUp('Bruno separación');
+    const invitation = await apiRequest('/api/invitations', 'POST', a.cookie);
+    const {
+      invitation: { code },
+    } = (await invitation.json()) as { invitation: { code: string } };
+    expect((await apiRequest('/api/invitations/accept', 'POST', b.cookie, { code })).status).toBe(
+      200,
+    );
+    const created = await apiRequest('/api/books', 'POST', a.cookie, {
+      title: 'Libro compartido',
+      author: 'Autor',
+    });
+    const { book } = (await created.json()) as { book: { id: string } };
+    expect(
+      (await apiRequest(`/api/books/${book.id}/status`, 'PATCH', b.cookie, { action: 'start' }))
+        .status,
+    ).toBe(200);
+    const today = getTodayInBogota(new Date());
+    expect(
+      (
+        await apiRequest('/api/reading-sessions', 'POST', b.cookie, {
+          bookId: book.id,
+          sessionDate: today,
+        })
+      ).status,
+    ).toBe(201);
+    expect((await apiRequest('/api/links/current', 'DELETE', a.cookie)).status).toBe(200);
+    expect((await apiRequest(`/api/books/${book.id}`, 'GET', b.cookie)).status).toBe(404);
+    expect((await apiRequest(`/api/books/${book.id}`, 'GET', a.cookie)).status).toBe(200);
+    const response = await apiRequest('/api/books', 'GET', b.cookie);
+    const data = (await response.json()) as {
+      books: { id: string; title: string; reading: { status: string } }[];
+    };
+    expect(data.books).toHaveLength(1);
+    expect(data.books[0]!.id).not.toBe(book.id);
+    expect(data.books[0]!.reading.status).toBe('leyendo');
+    const stats = await apiRequest('/api/reading-stats', 'GET', b.cookie);
+    expect(((await stats.json()) as { readingDays: number }).readingDays).toBe(1);
+    expect((await apiRequest('/api/links/current', 'DELETE', b.cookie)).status).toBe(404);
+    const history = await apiRequest('/api/links/history', 'GET', b.cookie);
+    expect(((await history.json()) as { history: unknown[] }).history).toHaveLength(1);
+    const outsider = await signUp('Lector ajeno');
+    const otherHistory = await apiRequest('/api/links/history', 'GET', outsider.cookie);
+    expect(((await otherHistory.json()) as { history: unknown[] }).history).toHaveLength(0);
+    expect((await apiRequest('/api/links/current', 'DELETE')).status).toBe(401);
   });
 });

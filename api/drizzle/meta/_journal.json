@@ -85,6 +85,13 @@
       "when": 1798588239683,
       "tag": "0011_weekly_duels",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798662127105,
+      "tag": "0012_unlink_readers",
+      "breakpoints": true
     }
   ]
 }

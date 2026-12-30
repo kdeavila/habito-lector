@@ -126,6 +126,17 @@ beforeAll(() => {
         return Response.json(user && token ? sessionPayload(user, token) : null);
       }
 
+      if (url.pathname === '/update-user' && request.method === 'POST') {
+        const token = tokenFrom(request);
+        const user = token ? sessions.get(token) : undefined;
+        if (!user || !token) return Response.json({ message: 'Unauthorized' }, { status: 401 });
+        const body = (await request.json()) as { name: string };
+        const updated = { ...user, name: body.name };
+        users.set(user.email, updated);
+        for (const [key, value] of sessions) if (value.id === user.id) sessions.set(key, updated);
+        return Response.json({ status: true });
+      }
+
       return Response.json({ message: 'Not found' }, { status: 404 });
     },
   });
@@ -137,6 +148,27 @@ beforeAll(() => {
   });
 
   app = createApp(config);
+});
+
+it('actualiza solo el nombre de la sesión autenticada', async () => {
+  const user = await signUp('profile@test.com', 'Ana');
+  const call = (body: unknown, cookie = user.cookie) =>
+    app.handle(
+      new Request('http://app.test/api/me', {
+        method: 'PATCH',
+        headers: { Origin: 'http://app.test', Cookie: cookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+  expect((await call({ name: '  ' })).status).toBe(400);
+  expect((await call({ name: 'Ana', email: 'other@test.com' }, '')).status).toBe(401);
+  expect((await call({ name: ' Ana María ', email: 'other@test.com' })).status).toBe(200);
+  const response = await app.handle(
+    new Request('http://app.test/api/me', { headers: { Cookie: user.cookie } }),
+  );
+  const result = (await response.json()) as { user: { name: string; email: string } };
+  expect(result.user.name).toBe('Ana María');
+  expect(result.user.email).toBe('profile@test.com');
 });
 
 afterAll(() => {

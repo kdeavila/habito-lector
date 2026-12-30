@@ -73,6 +73,7 @@ const migrationFiles = [
   '0009_pair_celebrations.sql',
   '0010_bizarre_stick.sql',
   '0011_weekly_duels.sql',
+  '0012_unlink_readers.sql',
 ];
 
 // Pre-load migrations synchronously

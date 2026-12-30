@@ -1,5 +1,5 @@
 import { Elysia, type ElysiaAdapter } from 'elysia';
-import { authSession, me, signIn, signOut, signUp } from './auth';
+import { authSession, me, signIn, signOut, signUp, updateProfile } from './auth';
 import {
   archiveLibraryBook,
   createLibraryBook,
@@ -15,6 +15,7 @@ import { finishTiming, startTiming } from './timing';
 import { errorResponse, jsonResponse, preflightResponse } from './http';
 import { cancelInvitation, createInvitation, getInvitation } from './invitations';
 import { acceptInvitation, linkStatus, previewInvitation } from './links';
+import { linkRoutes } from './modules/link';
 import { overview } from './pair-overview';
 import { changeDuel, duelOverview, proposeDuel } from './duels';
 import {
@@ -85,12 +86,14 @@ export function createApp(
     .post('/api/auth/sign-in/email', ({ request }) => signIn(request, config))
     .post('/api/auth/sign-out', ({ request }) => signOut(request, config))
     .get('/api/auth/get-session', ({ request }) => authSession(request, config))
+    .patch('/api/me', ({ request }) => updateProfile(request, config))
     .post('/api/invitations', ({ request }) => createInvitation(request, config, deps))
     .get('/api/invitations/current', ({ request }) => getInvitation(request, config, deps))
     .delete('/api/invitations/current', ({ request }) => cancelInvitation(request, config, deps))
     .post('/api/invitations/preview', ({ request }) => previewInvitation(request, config, deps))
     .post('/api/invitations/accept', ({ request }) => acceptInvitation(request, config, deps))
     .get('/api/links/current', ({ request }) => linkStatus(request, config, deps))
+    .use(linkRoutes(config, deps))
     .get('/api/links/current/overview', ({ request }) => overview(request, config, deps))
     .post('/api/links/current/celebrations', ({ request }) =>
       createCelebration(request, config, deps),
