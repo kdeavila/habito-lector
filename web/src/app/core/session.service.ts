@@ -81,6 +81,21 @@ export class SessionService {
       );
   }
 
+  cambiarNombre(nombre: string): Observable<ResultadoSesion> {
+    const usuario = this.usuario();
+    return this.http.patch(`${API_URL}/api/me`, { name: nombre }).pipe(
+      map((): ResultadoSesion => {
+        if (usuario && this.usuario()?.id === usuario.id) {
+          this.usuarioInterno.set({ ...usuario, name: nombre });
+        }
+        return { ok: true };
+      }),
+      catchError((error: unknown) =>
+        of({ ok: false, error: this.mensajeError(error) } as ResultadoSesion),
+      ),
+    );
+  }
+
   cerrarSesion(): Observable<ResultadoSesion> {
     return this.http.post(`${API_URL}/api/auth/sign-out`, {}).pipe(
       map((): ResultadoSesion => {

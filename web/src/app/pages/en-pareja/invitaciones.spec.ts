@@ -138,7 +138,7 @@ describe('Invitaciones', () => {
     expect(fixture.componentInstance.invitacion()).toBeNull();
     fixture.destroy();
   });
-  it('lanza confeti solo con preview correcto y movimiento permitido', async () => {
+  it('lanza confeti solo al aceptar el vínculo', async () => {
     const fixture = TestBed.createComponent(EnPareja);
     responder();
     const page = fixture.componentInstance;
@@ -147,23 +147,19 @@ describe('Invitaciones', () => {
       configurable: true,
       value: () => ({ matches: false }),
     });
-    page.previsualizar();
+    page.aceptar();
     http
-      .expectOne(`${API_URL}/api/invitations/preview`)
+      .expectOne(`${API_URL}/api/invitations/accept`)
       .flush('no', { status: 404, statusText: 'No' });
     expect(confetti).not.toHaveBeenCalled();
-    page.previsualizar();
-    http.expectOne(`${API_URL}/api/invitations/preview`).flush({ inviter: { name: 'B' } });
+    page.aceptar();
+    http.expectOne(`${API_URL}/api/invitations/accept`).flush({ ok: true });
+    http
+      .expectOne(`${API_URL}/api/links/current`)
+      .flush({ link: { id: '1', startedAt: '2026-01-01', partner: { name: 'B' } } });
     await vi.dynamicImportSettled();
-    expect(confetti).toHaveBeenCalledTimes(1);
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: () => ({ matches: true }),
-    });
-    page.previsualizar();
-    http.expectOne(`${API_URL}/api/invitations/preview`).flush({ inviter: { name: 'B' } });
-    await vi.dynamicImportSettled();
-    expect(confetti).toHaveBeenCalledTimes(1);
+    expect(confetti).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(confetti).mock.calls[0]?.[0]?.spread).toBe(360);
     fixture.destroy();
   });
   it('muestra bajo el campo un código que dejó de estar disponible al aceptar', async () => {
@@ -177,15 +173,12 @@ describe('Invitaciones', () => {
       value: () => ({ matches: true }),
     });
     page.codigo = '2345-6789-ABCD-EFGH';
-    page.previsualizar();
-    http.expectOne(`${API_URL}/api/invitations/preview`).flush({ inviter: { name: 'B' } });
     page.aceptar();
     http
       .expectOne(`${API_URL}/api/invitations/accept`)
       .flush('no', { status: 404, statusText: 'No' });
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
-    expect(page.invitante()).toBeNull();
     expect(fixture.nativeElement.querySelector('#codigo-error').textContent).toContain(
       'Ese código no es válido o ya caducó.',
     );

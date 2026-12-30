@@ -24,6 +24,7 @@ import {
   takeUntil,
   throwError,
   timeout,
+  tap,
 } from 'rxjs';
 import { SessionService } from '../../core/session.service';
 import { Invitacion, ParejaService } from '../../core/pareja.service';
@@ -49,7 +50,6 @@ export class EnPareja implements OnDestroy {
   readonly invitacion = signal<Invitacion | null>(null);
   readonly caducada = signal(false);
   readonly codigoGenerado = computed(() => this.invitacion()?.code ?? '');
-  readonly invitante = signal<string | null>(null);
   readonly incierto = signal(false);
   readonly copiado = signal(false);
   readonly errorCodigo = signal('');
@@ -62,7 +62,6 @@ export class EnPareja implements OnDestroy {
   private readonly sesion = inject(SessionService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private usuarioId = this.sesion.usuario()?.id;
-  private codigoConfirmado = '';
   constructor() {
     effect(() => {
       const id = this.sesion.usuario()?.id;
@@ -70,13 +69,11 @@ export class EnPareja implements OnDestroy {
         this.usuarioId = id;
         this.cancelacion.next();
         this.codigo = '';
-        this.codigoConfirmado = '';
         this.actualizarInvitacion(null);
         this.caducada.set(false);
         this.confirmarCancelacion.set(false);
         this.errorCodigo.set('');
         this.errorCancelacion.set('');
-        this.invitante.set(null);
         this.ocupado.set(false);
         this.cargando.set(true);
         this.error.set('');
@@ -88,14 +85,15 @@ export class EnPareja implements OnDestroy {
   }
   ngOnDestroy() {
     this.destruido = true;
+    clearInterval(this.fuegos);
     this.actualizarInvitacion(null);
     this.cancelacion.next();
     this.cancelacion.complete();
     this.codigo = '';
-    this.codigoConfirmado = '';
   }
   private reloj?: ReturnType<typeof setTimeout>;
   private relojCopia?: ReturnType<typeof setTimeout>;
+  private fuegos?: ReturnType<typeof setInterval>;
 
   private reiniciarCopia() {
     clearTimeout(this.relojCopia);
@@ -213,10 +211,58 @@ export class EnPareja implements OnDestroy {
         },
       });
   }
-  previsualizar() {
-    if (this.ocupado()) return;
+  private celebrarInvitacion() {
+    const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (movimientoReducido.matches) return;
+    const cuenta = this.sesion.usuario();
+    // Excepción visual aprobada para la invitación válida.
+    void import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (this.destruido || this.sesion.usuario() !== cuenta || movimientoReducido.matches)
+          return;
+        const duracion = 2500;
+        const fin = Date.now() + duracion;
+        const colors = ['--color-primary', '--color-mint', '--color-forest-deep'].map((token) =>
+          getComputedStyle(document.documentElement).getPropertyValue(token).trim(),
+        );
+        const lanzar = () => {
+          const restante = fin - Date.now();
+          if (
+            restante <= 0 ||
+            this.destruido ||
+            this.sesion.usuario() !== cuenta ||
+            movimientoReducido.matches
+          ) {
+            clearInterval(this.fuegos);
+            return;
+          }
+          const defaults = {
+            startVelocity: 30,
+            spread: 360,
+            ticks: 60,
+            zIndex: 100,
+            particleCount: Math.ceil((35 * restante) / duracion),
+            colors,
+            disableForReducedMotion: true,
+          };
+          void confetti({
+            ...defaults,
+            origin: { x: 0.1 + Math.random() * 0.2, y: Math.random() * 0.6 },
+          });
+          void confetti({
+            ...defaults,
+            origin: { x: 0.7 + Math.random() * 0.2, y: Math.random() * 0.6 },
+          });
+        };
+        clearInterval(this.fuegos);
+        lanzar();
+        this.fuegos = setInterval(lanzar, 250);
+      })
+      .catch(() => undefined);
+  }
+  aceptar() {
+    if (this.ocupado() || this.incierto()) return;
     this.errorCodigo.set('');
-    this.error.set('');
     const codigo = normalizarCodigo(this.codigo);
     if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{16}$/.test(codigo)) {
       this.errorCodigo.set(CODIGO_INVALIDO);
@@ -224,66 +270,14 @@ export class EnPareja implements OnDestroy {
       return;
     }
     this.ocupado.set(true);
-    this.pareja
-      .vistaPrevia(codigo)
-      .pipe(takeUntil(this.cancelacion), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ inviter }) => {
-          this.invitante.set(inviter.name || 'otra persona');
-          this.celebrarInvitacion();
-          this.codigoConfirmado = codigo;
-          setTimeout(() =>
-            this.host.nativeElement.querySelector<HTMLButtonElement>('#confirmar-vinculo')?.focus(),
-          );
-          this.ocupado.set(false);
-        },
-        error: (error: unknown) => {
-          if (error instanceof HttpErrorResponse && error.status === 404) {
-            this.errorCodigo.set(CODIGO_INVALIDO);
-            this.host.nativeElement.querySelector<HTMLInputElement>('#codigo')?.focus();
-          } else this.error.set('No se pudo consultar la invitación. Inténtalo de nuevo.');
-          this.ocupado.set(false);
-        },
-      });
-  }
-  private celebrarInvitacion() {
-    const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (movimientoReducido.matches) return;
-    const cuenta = this.sesion.usuario();
-    const rect = this.host.nativeElement.querySelector('#continuar')?.getBoundingClientRect();
-    // Excepción visual aprobada para la invitación válida.
-    void import('canvas-confetti')
-      .then(({ default: confetti }) => {
-        if (this.destruido || this.sesion.usuario() !== cuenta || movimientoReducido.matches)
-          return;
-        void confetti({
-          particleCount: 24,
-          spread: 50,
-          origin: {
-            x: rect ? (rect.left + rect.width / 2) / innerWidth : 0.5,
-            y: rect ? rect.top / innerHeight : 0.5,
-          },
-          colors: ['--color-primary', '--color-mint', '--color-forest-deep'].map((token) =>
-            getComputedStyle(document.documentElement).getPropertyValue(token).trim(),
-          ),
-          disableForReducedMotion: true,
-        });
-      })
-      .catch(() => undefined);
-  }
-  aceptar() {
-    if (this.ocupado() || this.incierto()) return;
-    this.ocupado.set(true);
     this.error.set('');
     this.pareja
-      .aceptar(this.codigoConfirmado)
+      .aceptar(codigo)
       .pipe(
         timeout(15000),
         catchError((error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
             this.ocupado.set(false);
-            this.invitante.set(null);
-            this.codigoConfirmado = '';
             this.errorCodigo.set(CODIGO_INVALIDO);
             setTimeout(() =>
               this.host.nativeElement.querySelector<HTMLInputElement>('#codigo')?.focus(),
@@ -292,6 +286,7 @@ export class EnPareja implements OnDestroy {
           }
           return throwError(() => error);
         }),
+        tap(() => this.celebrarInvitacion()),
         switchMap(() => this.pareja.consultar()),
         takeUntil(this.cancelacion),
         takeUntilDestroyed(this.destroyRef),
@@ -302,7 +297,6 @@ export class EnPareja implements OnDestroy {
           if (link) {
             this.codigo = '';
             this.actualizarInvitacion(null);
-            this.invitante.set(null);
           } else {
             this.incierto.set(true);
             this.error.set(
@@ -323,7 +317,6 @@ export class EnPareja implements OnDestroy {
               next: ({ link }) => {
                 if (link) {
                   this.codigo = '';
-                  this.invitante.set(null);
                   this.incierto.set(false);
                   this.error.set('');
                 }
@@ -380,11 +373,6 @@ export class EnPareja implements OnDestroy {
     }
   }
 
-  cancelarConfirmacion() {
-    this.invitante.set(null);
-    this.codigoConfirmado = '';
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('#codigo')?.focus());
-  }
   fecha(valor: string) {
     return new Intl.DateTimeFormat('es-CO', {
       timeZone: 'America/Bogota',

@@ -73,6 +73,7 @@ export class ParejaService {
   readonly textos = computed(() => textosBiblioteca(this.vinculo()));
   readonly nombrePareja = computed(() => primerNombre(this.vinculo()?.partner.name));
   private usuarioId = this.sesion.usuario()?.id;
+  private version = 0;
   constructor() {
     effect((onCleanup) => {
       const id = this.sesion.usuario()?.id;
@@ -85,6 +86,7 @@ export class ParejaService {
         }
       }
       if (id !== this.usuarioId) {
+        this.version++;
         this.usuarioId = id;
         this.vinculo.set(undefined);
         this.error.set(false);
@@ -100,15 +102,17 @@ export class ParejaService {
   }
   consultar() {
     const usuario = this.sesion.usuario();
+    const version = this.version;
     if (this.solicitud && this.solicitud.usuario === usuario?.id) return this.solicitud.respuesta;
     this.error.set(false);
     const respuesta = this.http.get<{ link: Vinculo | null }>(`${API_URL}/api/links/current`).pipe(
       tap({
         next: ({ link }) => {
-          if (this.sesion.usuario() === usuario) this.vinculo.set(link);
+          if (this.sesion.usuario()?.id === usuario?.id && version === this.version)
+            this.vinculo.set(link);
         },
         error: () => {
-          if (this.sesion.usuario() === usuario) {
+          if (this.sesion.usuario()?.id === usuario?.id && version === this.version) {
             this.vinculo.set(undefined);
             this.error.set(true);
           }
@@ -133,6 +137,19 @@ export class ParejaService {
   }
   cancelar() {
     return this.http.delete(`${API_URL}/api/invitations/current`);
+  }
+  finalizar() {
+    const usuario = this.sesion.usuario()?.id;
+    return this.http.delete<{ ok: boolean }>(`${API_URL}/api/links/current`).pipe(
+      tap(() => {
+        if (this.sesion.usuario()?.id === usuario) {
+          this.version++;
+          this.solicitud = undefined;
+          this.vinculo.set(null);
+          this.error.set(false);
+        }
+      }),
+    );
   }
   vistaPrevia(code: string) {
     return this.http.post<{ inviter: { name: string | null } }>(

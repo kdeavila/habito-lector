@@ -60,4 +60,15 @@ describe('Estado central del vínculo', () => {
     expect(pareja.vinculo()).toBeUndefined();
     expect(pareja.error()).toBe(true);
   });
+  it('al finalizar ignora una consulta anterior y mantiene el estado sin vínculo', () => {
+    usuario.set({ id: 'ana', name: 'Ana', email: 'ana@example.com' });
+    TestBed.tick();
+    const consulta = http.expectOne(`${API_URL}/api/links/current`);
+    pareja.finalizar().subscribe();
+    const finalizar = http.expectOne(`${API_URL}/api/links/current`);
+    expect(finalizar.request.method).toBe('DELETE');
+    finalizar.flush({ ok: true });
+    consulta.flush({ link: { id: '1', startedAt: '2026-12-01', partner: { name: 'Bruno' } } });
+    expect(pareja.vinculo()).toBeNull();
+  });
 });

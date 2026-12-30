@@ -1,0 +1,125 @@
+<app-page-header title="Configuración" subtitle="Tu cuenta y tu forma de vivir la lectura." />
+<div class="settings">
+  <section aria-labelledby="cuenta-title">
+    <h2 id="cuenta-title">Tu cuenta</h2>
+    <div class="row identity">
+      <app-avatar [name]="sesion.usuario()?.name ?? ''" />
+      <div class="identity-text">
+        <strong>{{ sesion.usuario()?.name }}</strong
+        ><span>{{ sesion.usuario()?.email }}</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="abrir()">
+        Editar nombre
+      </button>
+    </div>
+  </section>
+  <section aria-labelledby="vinculo-title">
+    <h2 id="vinculo-title">Tu vínculo</h2>
+    @if (pareja.error()) {
+      <div class="row">
+        <p>No se pudo consultar tu vínculo.</p>
+        <button type="button" class="btn-link" (click)="reintentar()">Reintentar</button>
+      </div>
+    } @else if (pareja.vinculo() === undefined) {
+      <div class="loading" role="status">
+        <span class="sr-only">Cargando vínculo</span
+        ><span class="skeleton-shape skeleton-line" aria-hidden="true"></span>
+      </div>
+    } @else if (pareja.vinculo()) {
+      <div class="row">
+        <div>
+          <strong>Vinculado con {{ pareja.nombrePareja() }}</strong>
+          <p>Comparten su biblioteca y actividades acordadas.</p>
+        </div>
+        <a routerLink="/en-pareja" class="btn-link">Ver En pareja</a>
+      </div>
+      <div class="row">
+        <div>
+          <strong>Finalizar vínculo</strong>
+          <p>Cada persona conserva sus libros y su actividad.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-link btn-link-danger"
+          (click)="error.set(''); confirmar.set(true)"
+        >
+          Finalizar vínculo
+        </button>
+      </div>
+    } @else {
+      <div class="row">
+        <p>Lees en tu espacio personal.</p>
+        <a routerLink="/en-pareja" class="btn-link">Ir a En pareja</a>
+      </div>
+    }
+  </section>
+  <p class="feedback" aria-live="polite">{{ aviso() }}</p>
+</div>
+@if (editando()) {
+  <app-drawer tituloId="editar-nombre-title" (cerrar)="cerrar()">
+    <div class="drawer-content" [attr.inert]="descartar() ? '' : null">
+      <div class="drawer-head">
+        <h2 id="editar-nombre-title">Editar nombre</h2>
+        <button type="button" class="btn-icon close" aria-label="Cerrar" (click)="cerrar()">
+          <app-icon nombre="cerrar" [tamano]="20" />
+        </button>
+      </div>
+      <p class="drawer-intro">Así te verás en Hábito Lector.</p>
+      <form (ngSubmit)="guardar()" novalidate>
+        <div class="field">
+          <label class="field-label" for="nombre-cuenta">Nombre</label
+          ><input
+            id="nombre-cuenta"
+            class="field-input field-input-single"
+            [ngModel]="nombre()"
+            (ngModelChange)="nombre.set($event)"
+            (blur)="tocado.set(true)"
+            name="nombre"
+            maxlength="100"
+            autocomplete="name"
+            data-modal-initial-focus
+            [attr.aria-invalid]="tocado() && errorNombre() ? 'true' : null"
+            [attr.aria-describedby]="tocado() && errorNombre() ? 'nombre-error' : null"
+          />
+          @if (tocado() && errorNombre()) {
+            <app-form-error id="nombre-error" variant="field" [message]="errorNombre()" />
+          }
+        </div>
+        <div class="form-bottom">
+          @if (error()) {
+            <app-form-error [message]="error()" />
+          }
+          <button type="submit" class="btn btn-primary btn-block" [disabled]="ocupado()">
+            Guardar nombre</button
+          ><button type="button" class="btn-link cancel" (click)="cerrar()">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </app-drawer>
+}
+@if (descartar()) {
+  <app-confirm-dialog
+    id="descartar-nombre"
+    tone="caution"
+    titulo="¿Descartar lo que escribiste?"
+    texto="Los cambios no se guardarán."
+    textoConfirmar="Descartar"
+    textoCancelar="Seguir editando"
+    (cancelar)="descartar.set(false)"
+    (confirmar)="descartar.set(false); editando.set(false)"
+  />
+}
+@if (confirmar()) {
+  <app-confirm-dialog
+    id="finalizar-vinculo"
+    tone="destructive"
+    titulo="¿Finalizar el vínculo?"
+    texto="Cada persona conserva sus libros y actividad. Se guardará una copia de los libros de tu pareja en los que tengas actividad. Los duelos y celebraciones se detendrán, incluso los duelos en revisión. El historial no se actualizará."
+    textoConfirmar="Finalizar vínculo"
+    textoCancelar="Volver"
+    [ocupado]="ocupado()"
+    [error]="error()"
+    (cancelar)="!ocupado() && confirmar.set(false)"
+    (confirmar)="finalizar()"
+  />
+}

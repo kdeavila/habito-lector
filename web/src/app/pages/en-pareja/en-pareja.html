@@ -82,7 +82,7 @@
       <section class="invitation-column" aria-labelledby="accept-title">
         <h2 id="accept-title">¿Te invitaron?</h2>
         <p>Escribe el código que te enviaron.</p>
-        <form (ngSubmit)="previsualizar()">
+        <form (ngSubmit)="aceptar()">
           <div class="field">
             <label class="field-label" for="codigo">Código de invitación</label>
             <input
@@ -114,30 +114,6 @@
         </form>
       </section>
     </div>
-    @if (invitante()) {
-      <section class="confirmation" aria-labelledby="confirmation-title">
-        <h2 id="confirmation-title">Vincular con {{ invitante() }}</h2>
-        <div class="invitation-actions">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            [disabled]="ocupado() || incierto()"
-            id="confirmar-vinculo"
-            (click)="aceptar()"
-          >
-            Confirmar vínculo
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary btn-sm"
-            [disabled]="ocupado()"
-            (click)="cancelarConfirmacion()"
-          >
-            Cancelar
-          </button>
-        </div>
-      </section>
-    }
     <section class="changes" aria-label="Qué cambia al vincularse">
       <div class="changes-grid">
         <div>

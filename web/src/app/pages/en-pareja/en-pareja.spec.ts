@@ -20,13 +20,25 @@ describe('En pareja', () => {
     http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
     http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: null });
     fixture.detectChanges();
-    fixture.componentInstance.previsualizar();
+    fixture.componentInstance.aceptar();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#codigo').getAttribute('aria-invalid')).toBe(
       'true',
     );
     expect(fixture.nativeElement.querySelector('#codigo-error')).toBeTruthy();
     http.expectNone(`${API_URL}/api/invitations/preview`);
+  });
+  it('solo acepta el código al enviar el formulario', () => {
+    const fixture = TestBed.createComponent(EnPareja);
+    http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
+    http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: null });
+    fixture.componentInstance.codigo = '2345-6789-ABCD-EFGH';
+    http.expectNone(`${API_URL}/api/invitations/accept`);
+    fixture.componentInstance.aceptar();
+    const req = http.expectOne(`${API_URL}/api/invitations/accept`);
+    expect(req.request.body.code).toBe('23456789ABCDEFGH');
+    req.flush('no', { status: 404, statusText: 'No' });
+    fixture.destroy();
   });
   it('concentra la información del vínculo en un único bloque', () => {
     const fixture = TestBed.createComponent(EnPareja);
@@ -42,7 +54,7 @@ describe('En pareja', () => {
     expect(cambios.textContent).toContain('los libros repetidos siguen siendo libros separados');
     expect(paneles[0].textContent).not.toContain('libros repetidos');
   });
-  it('confirma el código previsualizado y no otro modificado después', () => {
+  it('acepta el código normalizado directamente', () => {
     const fixture = TestBed.createComponent(EnPareja);
     http.expectOne(`${API_URL}/api/links/current`).flush({ link: null });
     http.expectOne(`${API_URL}/api/invitations/current`).flush({ invitation: null });
@@ -52,11 +64,6 @@ describe('En pareja', () => {
       value: () => ({ matches: true }),
     });
     page.codigo = '2345-6789 abcd-efgh';
-    page.previsualizar();
-    const preview = http.expectOne(`${API_URL}/api/invitations/preview`);
-    expect(preview.request.body.code).toBe('23456789ABCDEFGH');
-    preview.flush({ inviter: { name: 'Ana' } });
-    page.codigo = 'OTRO';
     page.aceptar();
     const req = http.expectOne(`${API_URL}/api/invitations/accept`);
     expect(req.request.body.code).toBe('23456789ABCDEFGH');
