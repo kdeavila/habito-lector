@@ -1,0 +1,86 @@
+@if (pendientes().length) {
+  <div class="notice">
+    <p>
+      Hay cambios en {{ pendientes().length }}
+      {{ pendientes().length === 1 ? 'libro' : 'libros' }} por revisar.
+    </p>
+    <button class="btn-link" type="button" (click)="abierto.set(true)">Revisar cambios</button>
+  </div>
+}
+@if (error() && !abierto()) {
+  <p role="alert">{{ error() }}</p>
+  <button class="btn-link" type="button" [disabled]="ocupado()" (click)="error.set(''); cargar()">
+    Reintentar
+  </button>
+}
+<p aria-live="polite">{{ aviso() }}</p>
+@if (abierto()) {
+  <app-drawer tituloId="conflictos-title" (cerrar)="cerrar()">
+    <div class="drawer-content">
+      <div class="drawer-head">
+        <h2 id="conflictos-title">Cambios por revisar</h2>
+        <button type="button" class="btn-icon close" aria-label="Cerrar" [disabled]="ocupado()" (click)="cerrar()"><app-icon nombre="cerrar" [tamano]="20" /></button>
+      </div>
+      <p class="drawer-intro">Al volver a vincularse, algunos libros tienen información diferente. Elige la versión que compartirán.</p>
+      <div class="content">
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      @if (actual(); as conflicto) {
+        <p>Elige qué información compartir. Tu archivo, progreso y sesiones se conservan.</p>
+        <div class="versions">
+          @for (version of [conflicto.mine, conflicto.partner]; track version.id; let i = $index) {
+            <section>
+              <h3>{{ i === 0 ? 'Tu versión' : 'Versión de tu pareja' }}</h3>
+              <app-book-cover
+                [titulo]="version.title"
+                [autor]="version.author"
+                [url]="version.coverUrl"
+              />
+              <strong>{{ version.title }}</strong>
+              <p>{{ version.author }}</p>
+              <p>
+                {{
+                  version.totalPages === null
+                    ? 'Sin total de páginas'
+                    : version.totalPages + ' páginas'
+                }}
+              </p>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="ocupado()"
+                [attr.aria-pressed]="elegido()?.id === version.id"
+                (click)="elegido.set(version)"
+              >
+                Elegir esta versión
+              </button>
+            </section>
+          }
+        </div>
+      } @else {
+        @if (ocupado()) {
+          <p role="status">Consultando cambios…</p>
+        } @else if (!pendientes().length) {
+          <p>No quedan cambios por revisar.</p>
+        }
+        @for (conflicto of pendientes(); track conflicto.origin_id) {
+          <div class="pending">
+            <span>{{ conflicto.mine.title }}</span
+            ><button type="button" class="btn-link" (click)="revisar(conflicto)">Revisar</button>
+          </div>
+        }
+      }
+      </div>
+      <div class="form-bottom">
+        @if (actual()) {
+          <p class="hint">La versión elegida será visible para ambos.</p>
+          <button type="button" class="btn btn-primary btn-block" [disabled]="ocupado() || !elegido()" (click)="guardar()">{{ ocupado() ? 'Guardando…' : 'Confirmar versión' }}</button>
+          <button type="button" class="btn-link btn-link-neutral cancel" [disabled]="ocupado()" (click)="actual.set(null); elegido.set(null)">Volver a la lista</button>
+        } @else {
+          <button type="button" class="btn-link btn-link-neutral cancel" [disabled]="ocupado()" (click)="cerrar()">Decidir después</button>
+        }
+      </div>
+    </div>
+  </app-drawer>
+}

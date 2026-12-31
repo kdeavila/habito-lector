@@ -17,6 +17,9 @@ describe('Carga y menú de Biblioteca', () => {
     http.match(`${API_URL}/api/links/current`).forEach((request) => {
       if (!request.cancelled) request.flush({ link: null });
     });
+    http.match(`${API_URL}/api/book-conflicts`).forEach((request) => {
+      if (!request.cancelled) request.flush({ conflicts: [] });
+    });
     http.verify();
   });
   it('describe la visibilidad del libro según el vínculo conocido', () => {

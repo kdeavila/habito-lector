@@ -12,6 +12,11 @@
     </button></app-page-header
   >
 }
+@defer (when pareja.vinculado()) {
+  @if (pareja.vinculado()) {
+    <app-conflictos-libros (actualizado)="cargar()" />
+  }
+}
 <div class="toolbar">
   <app-filter-pills [options]="filtros" [value]="filtro()" (choose)="filtro.set($event)" />
   <label class="search"

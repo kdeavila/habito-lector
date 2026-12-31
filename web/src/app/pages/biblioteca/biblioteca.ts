@@ -1,3 +1,4 @@
+import { Conflictos } from './conflictos/conflictos';
 import { Icon } from '../../ui/icon/icon';
 import { Menu, MenuItem, MenuTrigger } from '../../ui/menu/menu';
 import { PageHeader } from '../../ui/page-header/page-header';
@@ -19,6 +20,7 @@ type Filter = 'todos' | BookStatus;
 @Component({
   selector: 'app-biblioteca',
   imports: [
+    Conflictos,
     Icon,
     Chip,
     FormsModule,
