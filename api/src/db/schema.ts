@@ -33,6 +33,15 @@ export const readers = pgTable(
   (table) => [uniqueIndex('readers_email_unique').on(table.email)],
 );
 
+export const rituals = pgTable('rituals', {
+  readerId: text('reader_id')
+    .primaryKey()
+    .references(() => readers.id, { onDelete: 'cascade' }),
+  when: text('when').notNull(),
+  place: text('place').notNull(),
+  reward: text('reward').notNull(),
+});
+
 /** Una sola ranura de invitación por lector; las sustituciones son atómicas. */
 export const invitations = pgTable(
   'invitations',

@@ -74,6 +74,7 @@ const migrationFiles = [
   '0010_bizarre_stick.sql',
   '0011_weekly_duels.sql',
   '0012_unlink_readers.sql',
+  '0013_careful_scrambler.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -806,5 +807,59 @@ describe('Books API - Get Single Book', () => {
     expect(body.book.title).toBe('Single Book Test');
     expect(body.book.reading.status).toBe('leyendo');
     expect(body.book.reading.startedAt).not.toBeNull();
+  });
+});
+
+describe('Ritual API', () => {
+  it('requires authentication and keeps rituals private for each reader', async () => {
+    expect((await apiRequest('/api/ritual', 'GET')).status).toBe(401);
+    expect(
+      (await apiRequest('/api/ritual', 'PUT', undefined, { when: '', place: '', reward: '' }))
+        .status,
+    ).toBe(401);
+    const first = await signUp('Ritual Reader A');
+    const second = await signUp('Ritual Reader B');
+    expect(await (await apiRequest('/api/ritual', 'GET', first.cookie)).json()).toEqual({
+      ritual: null,
+    });
+    const saved = await apiRequest('/api/ritual', 'PUT', first.cookie, {
+      when: ' Después del café ',
+      place: ' En casa ',
+      reward: ' Té ',
+    });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({
+      ritual: { when: 'Después del café', place: 'En casa', reward: 'Té' },
+    });
+    expect(await (await apiRequest('/api/ritual', 'GET', second.cookie)).json()).toEqual({
+      ritual: null,
+    });
+    await apiRequest('/api/ritual', 'PUT', second.cookie, { when: 'Noche', place: '', reward: '' });
+    expect(await (await apiRequest('/api/ritual', 'GET', first.cookie)).json()).toEqual({
+      ritual: { when: 'Después del café', place: 'En casa', reward: 'Té' },
+    });
+    await apiRequest('/api/ritual', 'PUT', first.cookie, { when: '', place: '', reward: '' });
+    expect(await (await apiRequest('/api/ritual', 'GET', first.cookie)).json()).toEqual({
+      ritual: { when: '', place: '', reward: '' },
+    });
+  });
+
+  it('rejects invalid inputs and forbidden origins without changing the ritual', async () => {
+    const { cookie } = await signUp('Ritual Reader C');
+    for (const body of [
+      { when: 1, place: '', reward: '' },
+      { when: '', place: '' },
+    ]) {
+      expect((await apiRequest('/api/ritual', 'PUT', cookie, body)).status).toBe(400);
+    }
+    const response = await app.handle(
+      new Request('http://app.test/api/ritual', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Origin: 'http://evil.test', Cookie: cookie },
+        body: JSON.stringify({ when: 'x', place: '', reward: '' }),
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(await (await apiRequest('/api/ritual', 'GET', cookie)).json()).toEqual({ ritual: null });
   });
 });
