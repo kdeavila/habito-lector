@@ -15,8 +15,9 @@ Un espacio de calma para leer: mucho blanco, un verde bosque como protagonista y
 Decisiones del propietario. Esta tarea es de diseño, pero los textos dependen de ellas.
 
 - Cada persona tiene su espacio **privado**: libros, estado, progreso, sesiones y notas.
-- Al **vincularse** dos personas, sus bibliotecas se **unen**, pero **los libros repetidos se conservan como libros separados** (cada persona mantiene su propia copia con su progreso). Así, al desvincularse, cada quien se lleva sus libros y su progreso.
+- Al **vincularse** dos personas, sus bibliotecas se **unen**, pero **los libros añadidos independientemente se conservan separados** (cada persona mantiene su progreso). Así, al desvincularse, cada quien se lleva sus libros y su progreso.
 - Consecuencia de interfaz: en la biblioteca unida un mismo título puede aparecer dos veces (la copia de cada persona). Decisión pendiente del propietario: cómo distinguirlas (por ejemplo, una etiqueta discreta «Añadido por {Nombre}»); no se implementa hasta decidirlo.
+- Las copias derivadas de un mismo origen se muestran como una entrada por lector al revincularse. Si sus metadatos difieren, Biblioteca ofrece «Revisar cambios»: un panel muestra ambas portadas, títulos, autores y totales de páginas. Se elige y confirma una versión completa; el archivo, progreso y sesiones personales no cambian. Se puede decidir después.
 - **Archivar es individual**: quien archiva deja de ver el libro; la otra persona lo sigue viendo igual.
 - La metadata de un libro (título, autor, portada, total de páginas) **la ve la otra persona** cuando está vinculada, incluso si la editó quien no lo añadió.
 - La interfaz obtiene `vinculado` y `nombrePareja` de la API mediante el servicio central existente. Distingue carga, error, sin vínculo y con vínculo: un fallo de consulta no equivale a estar sin vínculo.

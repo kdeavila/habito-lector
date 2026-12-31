@@ -12,6 +12,7 @@ No pretende ser una red social, Goodreads ni una plataforma empresarial. El foco
 - Con vínculo, ambas bibliotecas son visibles como una biblioteca compartida. Los títulos repetidos conservan sus copias separadas y la propiedad de los libros no se transfiere.
 - Los metadatos de los libros son compartidos y editables por ambos; estados, archivo, progreso, sesiones y notas siguen siendo personales.
 - Al desvincularse, cada lector conserva sus libros y una copia personal de los libros de la otra persona en los que tenga actividad propia, conservando únicamente su propio historial y progreso. No se fusionan los títulos repetidos.
+- Al volver a vincularse, las copias derivadas del mismo origen se muestran como una entrada por lector; sus datos personales se conservan. Las diferencias de metadatos se revisan y resuelven eligiendo una versión completa. Los libros añadidos independientemente no se fusionan por título.
 - Días compartidos, duelos, celebraciones compartidas y club requieren vínculo. Solo se exponen los datos compartidos previstos por sus reglas; nunca se infiere permiso para consultar toda la actividad individual.
 - Configuración albergará la gestión del vínculo. Cualquiera puede finalizarlo con confirmación, sin permiso de la otra persona. Toda actividad compartida se detiene, incluidos duelos en revisión y celebraciones; el historial se conserva sin nuevas actualizaciones.
 - Eliminar una cuenta requiere primero finalizar cualquier vínculo activo. Se borran sus datos personales y su identidad de autenticación, y se invalidan sus sesiones. Se conservan los datos propios de la otra persona y únicamente un historial compartido mínimo sin identificar a la cuenta eliminada, según `REGLAS.md`.
@@ -42,7 +43,7 @@ Dirección visual:
 ## Alcance conceptual
 La aplicación contempla biblioteca personal y compartida, progreso individual, registro de lectura, rachas, logros, duelos literarios, celebraciones, reflexiones privadas y acompañamiento para retomar la lectura. Este alcance conceptual no afirma que todas las funciones estén implementadas.
 
-Configuración comienza por «Tu cuenta» y «Tu vínculo», sobre blanco y con divisores, sin tarjetas anidadas. La edición del nombre requiere soporte real de autenticación; el correo se presenta como información. La desvinculación se ubicará en «Tu vínculo»; la eliminación de cuenta, en «Tu cuenta». Implementar primero la separación segura y después el borrado, respetando los datos e historial de la otra persona.
+Configuración incluye «Tu cuenta», «Tu ritual» y «Tu vínculo», sobre blanco y con divisores. El nombre se sincroniza con autenticación y el correo es informativo. La desvinculación está en «Tu vínculo». La eliminación de cuenta queda pendiente y debe respetar los datos e historial de la otra persona.
 
 No se incluyen por ahora exportación, tema oscuro, notificaciones, traducciones, metas diarias ni selector de zona horaria. Las fechas siguen la regla interna `America/Bogota`. El uso actual es en localhost; base de datos y autenticación siguen usando Neon, por lo que no se promete funcionamiento sin conexión.
 
