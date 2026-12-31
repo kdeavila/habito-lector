@@ -280,6 +280,7 @@ export const books = pgTable(
   'books',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    originId: uuid('origin_id').notNull().defaultRandom(),
     title: text('title').notNull(),
     author: text('author').notNull(),
     coverUrl: text('cover_url'),

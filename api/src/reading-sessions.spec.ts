@@ -78,6 +78,8 @@ const migrationFiles = [
   '0010_bizarre_stick.sql',
   '0011_weekly_duels.sql',
   '0012_unlink_readers.sql',
+  '0013_careful_scrambler.sql',
+  '0014_quick_toad.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -2687,5 +2689,68 @@ describe('Desvinculación', () => {
     const otherHistory = await apiRequest('/api/links/history', 'GET', outsider.cookie);
     expect(((await otherHistory.json()) as { history: unknown[] }).history).toHaveLength(0);
     expect((await apiRequest('/api/links/current', 'DELETE')).status).toBe(401);
+  });
+});
+
+describe('Reunión de bibliotecas', () => {
+  it('conserva origen, archivo y resuelve versiones sin multiplicar libros', async () => {
+    const a = await signUp('Origen A'),
+      b = await signUp('Origen B');
+    const link = async () => {
+      const r = await apiRequest('/api/invitations', 'POST', a.cookie);
+      const data = (await r.json()) as any;
+      expect(
+        (
+          await apiRequest('/api/invitations/accept', 'POST', b.cookie, {
+            code: data.invitation.code,
+          })
+        ).status,
+      ).toBe(200);
+    };
+    await link();
+    const created = (await (
+      await apiRequest('/api/books', 'POST', a.cookie, { title: 'Origen', author: 'Autor' })
+    ).json()) as any;
+    await apiRequest(`/api/books/${created.book.id}/archive`, 'POST', b.cookie);
+    await apiRequest('/api/links/current', 'DELETE', a.cookie);
+    const own = (await (
+      await apiRequest('/api/books?includeArchived=true', 'GET', b.cookie)
+    ).json()) as any;
+    expect(own.books).toHaveLength(1);
+    await apiRequest(`/api/books/${own.books[0].id}`, 'PATCH', b.cookie, { title: 'Otra versión' });
+    await link();
+    const conflicts = (await (
+      await apiRequest('/api/book-conflicts', 'GET', a.cookie)
+    ).json()) as any;
+    expect(conflicts.conflicts).toHaveLength(1);
+    const c = conflicts.conflicts[0];
+    expect(
+      (
+        await apiRequest(`/api/book-conflicts/${c.origin_id}/resolve`, 'POST', a.cookie, {
+          selectedId: c.partner.id,
+          mine: c.mine,
+          partner: c.partner,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await apiRequest(`/api/book-conflicts/${c.origin_id}/resolve`, 'POST', a.cookie, {
+          selectedId: c.partner.id,
+          mine: c.mine,
+          partner: c.partner,
+        })
+      ).status,
+    ).toBe(409);
+    for (let i = 0; i < 3; i++) {
+      expect(
+        ((await (await apiRequest('/api/books', 'GET', a.cookie)).json()) as any).books,
+      ).toHaveLength(1);
+      expect(
+        ((await (await apiRequest('/api/books', 'GET', b.cookie)).json()) as any).books,
+      ).toHaveLength(0);
+      await apiRequest('/api/links/current', 'DELETE', a.cookie);
+      await link();
+    }
   });
 });

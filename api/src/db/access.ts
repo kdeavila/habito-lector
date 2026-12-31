@@ -5,7 +5,7 @@ import { books } from './schema';
 export function canAccessBook(readerId: string) {
   return or(
     eq(books.ownerId, readerId),
-    sql`exists (
+    sql`not exists (select 1 from books own where own.owner_id = ${readerId} and own.origin_id = ${books.originId}) and exists (
     select 1 from link_members viewer
     join link_members owner on owner.link_id = viewer.link_id
     join links on links.id = viewer.link_id

@@ -15,6 +15,7 @@ import { finishTiming, startTiming } from './timing';
 import { errorResponse, jsonResponse, preflightResponse } from './http';
 import { cancelInvitation, createInvitation, getInvitation } from './invitations';
 import { acceptInvitation, linkStatus, previewInvitation } from './links';
+import { bookConflictRoutes } from './modules/book-conflicts';
 import { linkRoutes } from './modules/link';
 import { ritualRoutes } from './modules/ritual';
 import { overview } from './pair-overview';
@@ -98,6 +99,7 @@ export function createApp(
     .post('/api/invitations/accept', ({ request }) => acceptInvitation(request, config, deps))
     .get('/api/links/current', ({ request }) => linkStatus(request, config, deps))
     .use(linkRoutes(config, deps))
+    .use(bookConflictRoutes(config, deps))
     .use(ritualRoutes(config, deps))
     .get('/api/links/current/overview', ({ request }) => overview(request, config, deps))
     .post('/api/links/current/celebrations', ({ request }) =>

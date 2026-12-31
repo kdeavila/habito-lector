@@ -75,6 +75,7 @@ const migrationFiles = [
   '0011_weekly_duels.sql',
   '0012_unlink_readers.sql',
   '0013_careful_scrambler.sql',
+  '0014_quick_toad.sql',
 ];
 
 // Pre-load migrations synchronously
