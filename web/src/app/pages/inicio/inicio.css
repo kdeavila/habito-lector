@@ -91,3 +91,7 @@ h2 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.ritual-edit {
+  font-size: var(--text-small);
+  margin-left: 12px;
+}

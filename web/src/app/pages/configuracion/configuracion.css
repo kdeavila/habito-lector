@@ -1,60 +1,107 @@
-@import '../../ui/drawer/drawer-form.css';
 .settings {
   margin-top: 48px;
 }
-.settings section + section {
-  margin-top: 48px;
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 290px) minmax(0, 560px);
+  gap: 56px;
+  padding: 40px 0;
+  border-top: 1px solid var(--color-hairline);
 }
-h2 {
+.section-heading h2 {
   font: 400 var(--text-section)/1.2 var(--font-serif);
 }
-.row {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  justify-content: space-between;
-  border-top: 1px solid var(--color-hairline);
-  padding: 24px 0;
-}
-.row p,
-.identity-text span {
+.section-heading p,
+.muted {
   color: var(--color-muted);
   font-size: var(--text-small);
-  margin-top: 4px;
+  line-height: 1.6;
+  margin-top: 8px;
 }
-.row strong {
-  font-weight: 600;
-}
-.identity {
-  justify-content: flex-start;
-}
-.identity-text {
+.controls {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  align-items: flex-start;
+  gap: 20px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
-.loading {
-  border-top: 1px solid var(--color-hairline);
-  padding: 24px 0;
+.controls .field {
+  width: 100%;
 }
-.skeleton-line {
-  display: block;
-  width: 220px;
-  max-width: 100%;
+.ritual-skeleton,
+.vinculo-skeleton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 20px;
+}
+.skeleton-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.skeleton-label {
+  width: 70px;
   height: 20px;
-  border-radius: var(--radius-pill);
+}
+.skeleton-label-long {
+  width: 210px;
+  max-width: 100%;
+}
+.skeleton-input {
+  height: 52px;
+  border-radius: var(--radius-control);
+}
+.skeleton-vinculo-line {
+  width: min(280px, 100%);
+  height: 24px;
+}
+.skeleton-vinculo-link {
+  width: 110px;
+  height: 20px;
+}
+.readonly {
+  background: var(--color-sage);
+}
+.signout {
+  color: var(--color-ink-soft);
+}
+.ritual-preview {
+  color: var(--color-forest-deep);
+  font: 400 20px/1.4 var(--font-serif);
+  overflow-wrap: anywhere;
 }
 .feedback {
   color: var(--color-primary);
 }
-.drawer-content form {
-  margin-top: 32px;
+.vinculo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
 }
-@media (max-width: 600px) {
-  .row {
-    align-items: flex-start;
-    flex-wrap: wrap;
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-hairline);
+  padding: 18px 0;
+  z-index: 2;
+}
+.save-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.save-error {
+  color: var(--color-danger);
+  margin-bottom: 12px;
+}
+@media (max-width: 760px) {
+  .settings-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
 }

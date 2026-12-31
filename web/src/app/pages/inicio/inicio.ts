@@ -6,6 +6,7 @@ import { forkJoin, takeUntil, Subject } from 'rxjs';
 import { API_URL } from '../../core/config';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
 import { SessionService } from '../../core/session.service';
+import { RitualService, fraseRitual } from '../../core/ritual.service';
 import { Book, BooksService } from '../biblioteca/books.service';
 import { BookCover } from '../../ui/book-cover/book-cover';
 import { DayMark } from '../../ui/day-mark/day-mark';
@@ -52,6 +53,8 @@ export class Inicio implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly books = inject(BooksService);
   private readonly sesion = inject(SessionService);
+  private readonly rituales = inject(RitualService);
+  readonly fraseRitual = signal('');
   private readonly seleccion = inject(SeleccionLibro);
   private readonly destroyed = new Subject<void>();
   private readonly reloj = setInterval(() => {
@@ -104,6 +107,13 @@ export class Inicio implements OnDestroy {
         .pipe(takeUntil(this.destroyed))
         .subscribe({ error: () => undefined });
     this.cargar();
+    this.rituales
+      .consultar()
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({
+        next: ({ ritual }) => this.fraseRitual.set(ritual ? fraseRitual(ritual) : ''),
+        error: () => this.fraseRitual.set(''),
+      });
     effect(() => {
       const version = this.registro.ultimoRegistro();
       if (version !== this.version) {

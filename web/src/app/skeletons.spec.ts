@@ -24,6 +24,7 @@ describe('Estados de carga', () => {
     const books = http.expectOne(`${API_URL}/api/books`);
     http.expectOne(`${API_URL}/api/reading-sessions`);
     http.expectOne(`${API_URL}/api/reading-stats`);
+    http.expectOne(`${API_URL}/api/ritual`).flush({ ritual: null });
     books.flush({}, { status: 500, statusText: 'Error' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.skeleton-book')).toBeNull();

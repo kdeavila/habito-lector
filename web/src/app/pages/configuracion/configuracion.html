@@ -1,114 +1,173 @@
-<app-page-header title="Configuración" subtitle="Tu cuenta y tu forma de vivir la lectura." />
-<div class="settings">
-  <section aria-labelledby="cuenta-title">
-    <h2 id="cuenta-title">Tu cuenta</h2>
-    <div class="row identity">
-      <app-avatar [name]="sesion.usuario()?.name ?? ''" />
-      <div class="identity-text">
-        <strong>{{ sesion.usuario()?.name }}</strong
-        ><span>{{ sesion.usuario()?.email }}</span>
+<app-page-header title="Configuración" subtitle="Solo tú ves esto." />
+<form class="settings" (ngSubmit)="guardar()" novalidate>
+  <section class="settings-section" aria-labelledby="cuenta-title">
+    <div class="section-heading">
+      <h2 id="cuenta-title">Tu cuenta</h2>
+      <p>Así te ve tu pareja cuando estén vinculados.</p>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label class="field-label" for="nombre-cuenta">Nombre</label>
+        <input
+          id="nombre-cuenta"
+          class="field-input field-input-single"
+          name="nombre"
+          autocomplete="name"
+          maxlength="100"
+          [ngModel]="nombre()"
+          (ngModelChange)="nombre.set($event); guardado.set(false)"
+          (blur)="tocado.set(true)"
+          [disabled]="ocupado()"
+          [attr.aria-invalid]="tocado() && errorNombre() ? 'true' : null"
+          [attr.aria-describedby]="tocado() && errorNombre() ? 'nombre-error' : null"
+        />
+        @if (tocado() && errorNombre()) {
+          <app-form-error id="nombre-error" variant="field" [message]="errorNombre()" />
+        }
       </div>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="abrir()">
-        Editar nombre
+      <div class="field">
+        <label class="field-label" for="correo-cuenta">Correo</label>
+        <input
+          id="correo-cuenta"
+          class="field-input field-input-single readonly"
+          [value]="sesion.usuario()?.email ?? ''"
+          readonly
+        />
+      </div>
+      <p class="muted">Zona horaria: Bogotá (fija).</p>
+      <button type="button" class="btn-link signout" [disabled]="ocupado()" (click)="salir()">
+        Cerrar sesión
       </button>
+      @if (errorSesion()) {
+        <app-form-error [message]="errorSesion()" />
+      }
     </div>
   </section>
-  <section aria-labelledby="vinculo-title">
-    <h2 id="vinculo-title">Tu vínculo</h2>
-    @if (pareja.error()) {
-      <div class="row">
+  <section class="settings-section" aria-labelledby="ritual-title">
+    <div class="section-heading">
+      <h2 id="ritual-title">Tu ritual</h2>
+      <p>Lo que haces para empezar a leer. Es privado.</p>
+    </div>
+    <div class="controls">
+      @if (cargando()) {
+        <div class="ritual-skeleton" role="status">
+          <span class="sr-only">Cargando tu ritual…</span>
+          <div class="skeleton-field" aria-hidden="true">
+            <span class="skeleton-shape skeleton-label"></span><span class="skeleton-shape skeleton-input"></span>
+          </div>
+          <div class="skeleton-field" aria-hidden="true">
+            <span class="skeleton-shape skeleton-label"></span><span class="skeleton-shape skeleton-input"></span>
+          </div>
+          <div class="skeleton-field" aria-hidden="true">
+            <span class="skeleton-shape skeleton-label skeleton-label-long"></span><span class="skeleton-shape skeleton-input"></span>
+          </div>
+        </div>
+      } @else if (errorCarga()) {
+        <p role="alert">No pudimos cargar tu ritual.</p>
+        <button type="button" class="btn-link" (click)="cargar()">Reintentar</button>
+      } @else {
+        <div class="field">
+          <label class="field-label" for="ritual-cuando">Cuando…</label
+          ><input
+            id="ritual-cuando"
+            class="field-input field-input-single"
+            name="cuando"
+            placeholder="Después del café de la tarde"
+            [ngModel]="ritual().when"
+            (ngModelChange)="actualizar('when', $event)"
+            [disabled]="ocupado()"
+          />
+        </div>
+        <div class="field">
+          <label class="field-label" for="ritual-donde">En…</label
+          ><input
+            id="ritual-donde"
+            class="field-input field-input-single"
+            name="donde"
+            placeholder="El sofá junto a la ventana"
+            [ngModel]="ritual().place"
+            (ngModelChange)="actualizar('place', $event)"
+            [disabled]="ocupado()"
+          />
+        </div>
+        <div class="field">
+          <label class="field-label" for="ritual-gusto">Y de gusto inmediato (opcional)</label
+          ><input
+            id="ritual-gusto"
+            class="field-input field-input-single"
+            name="gusto"
+            placeholder="Una taza de té"
+            [ngModel]="ritual().reward"
+            (ngModelChange)="actualizar('reward', $event)"
+            [disabled]="ocupado()"
+          />
+        </div>
+        @if (frase()) {
+          <p class="ritual-preview">{{ frase() }}</p>
+        }
+      }
+    </div>
+  </section>
+  <section class="settings-section" aria-labelledby="vinculo-title">
+    <div class="section-heading"><h2 id="vinculo-title">Tu vínculo</h2></div>
+    <div class="controls">
+      @if (pareja.error()) {
         <p>No se pudo consultar tu vínculo.</p>
-        <button type="button" class="btn-link" (click)="reintentar()">Reintentar</button>
-      </div>
-    } @else if (pareja.vinculo() === undefined) {
-      <div class="loading" role="status">
-        <span class="sr-only">Cargando vínculo</span
-        ><span class="skeleton-shape skeleton-line" aria-hidden="true"></span>
-      </div>
-    } @else if (pareja.vinculo()) {
-      <div class="row">
+        <button type="button" class="btn-link" (click)="reintentarVinculo()">Reintentar</button>
+      } @else if (pareja.vinculo() === undefined) {
+        <div class="vinculo-skeleton" role="status">
+          <span class="sr-only">Cargando vínculo…</span>
+          <span class="skeleton-shape skeleton-vinculo-line" aria-hidden="true"></span>
+          <span class="skeleton-shape skeleton-vinculo-link" aria-hidden="true"></span>
+        </div>
+      } @else if (pareja.vinculo()) {
         <div>
           <strong>Vinculado con {{ pareja.nombrePareja() }}</strong>
-          <p>Comparten su biblioteca y actividades acordadas.</p>
+          <p class="muted">Comparten su biblioteca y actividades acordadas.</p>
         </div>
-        <a routerLink="/en-pareja" class="btn-link">Ver En pareja</a>
-      </div>
-      <div class="row">
-        <div>
-          <strong>Finalizar vínculo</strong>
-          <p>Cada persona conserva sus libros y su actividad.</p>
+        <div class="vinculo-actions">
+          <a routerLink="/en-pareja" class="btn-link">Ver En pareja</a>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="ocupado()"
+            (click)="errorVinculo.set(''); confirmar.set(true)"
+          >
+            Finalizar vínculo
+          </button>
         </div>
-        <button
-          type="button"
-          class="btn-link btn-link-danger"
-          (click)="error.set(''); confirmar.set(true)"
-        >
-          Finalizar vínculo
-        </button>
-      </div>
-    } @else {
-      <div class="row">
+      } @else {
         <p>Lees en tu espacio personal.</p>
         <a routerLink="/en-pareja" class="btn-link">Ir a En pareja</a>
-      </div>
-    }
-  </section>
-  <p class="feedback" aria-live="polite">{{ aviso() }}</p>
-</div>
-@if (editando()) {
-  <app-drawer tituloId="editar-nombre-title" (cerrar)="cerrar()">
-    <div class="drawer-content" [attr.inert]="descartar() ? '' : null">
-      <div class="drawer-head">
-        <h2 id="editar-nombre-title">Editar nombre</h2>
-        <button type="button" class="btn-icon close" aria-label="Cerrar" (click)="cerrar()">
-          <app-icon nombre="cerrar" [tamano]="20" />
-        </button>
-      </div>
-      <p class="drawer-intro">Así te verás en Hábito Lector.</p>
-      <form (ngSubmit)="guardar()" novalidate>
-        <div class="field">
-          <label class="field-label" for="nombre-cuenta">Nombre</label
-          ><input
-            id="nombre-cuenta"
-            class="field-input field-input-single"
-            [ngModel]="nombre()"
-            (ngModelChange)="nombre.set($event)"
-            (blur)="tocado.set(true)"
-            name="nombre"
-            maxlength="100"
-            autocomplete="name"
-            data-modal-initial-focus
-            [attr.aria-invalid]="tocado() && errorNombre() ? 'true' : null"
-            [attr.aria-describedby]="tocado() && errorNombre() ? 'nombre-error' : null"
-          />
-          @if (tocado() && errorNombre()) {
-            <app-form-error id="nombre-error" variant="field" [message]="errorNombre()" />
-          }
-        </div>
-        <div class="form-bottom">
-          @if (error()) {
-            <app-form-error [message]="error()" />
-          }
-          <button type="submit" class="btn btn-primary btn-block" [disabled]="ocupado()">
-            Guardar nombre</button
-          ><button type="button" class="btn-link cancel" (click)="cerrar()">Cancelar</button>
-        </div>
-      </form>
+      }
+      <p class="feedback" aria-live="polite">{{ avisoVinculo() }}</p>
     </div>
-  </app-drawer>
-}
-@if (descartar()) {
-  <app-confirm-dialog
-    id="descartar-nombre"
-    tone="caution"
-    titulo="¿Descartar lo que escribiste?"
-    texto="Los cambios no se guardarán."
-    textoConfirmar="Descartar"
-    textoCancelar="Seguir editando"
-    (cancelar)="descartar.set(false)"
-    (confirmar)="descartar.set(false); editando.set(false)"
-  />
-}
+  </section>
+  <div class="save-bar">
+    @if (error()) {
+      <p class="save-error" role="alert">
+        No pudimos guardar tus cambios. Lo que escribiste sigue aquí.
+      </p>
+    }
+    <div class="save-actions">
+      @if (guardado()) {
+        <app-chip tone="mint">Cambios guardados</app-chip>
+      }
+      @if (cambios()) {
+        <button type="button" class="btn-link signout" [disabled]="ocupado()" (click)="descartar()">
+          Descartar
+        </button>
+      }
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!cambios() || ocupado() || cargando() || errorCarga()"
+      >
+        {{ error() ? 'Reintentar' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </div>
+</form>
 @if (confirmar()) {
   <app-confirm-dialog
     id="finalizar-vinculo"
@@ -118,7 +177,7 @@
     textoConfirmar="Finalizar vínculo"
     textoCancelar="Volver"
     [ocupado]="ocupado()"
-    [error]="error()"
+    [error]="errorVinculo()"
     (cancelar)="!ocupado() && confirmar.set(false)"
     (confirmar)="finalizar()"
   />

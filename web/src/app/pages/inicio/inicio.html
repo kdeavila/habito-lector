@@ -19,7 +19,16 @@
     <p class="eyebrow">{{ fechaTexto() }}</p>
     <h1>{{ saludo() }}{{ nombre() ? ', ' + nombre() : '' }}.</h1>
     <p class="support">
-      {{ leidoHoy() ? 'Hoy ya dejaste tu sello.' : 'Una página basta. El resto lo cuentas aquí.' }}
+      {{
+        fraseRitual()
+          ? 'Tu ritual: ' + fraseRitual()
+          : leidoHoy()
+            ? 'Hoy ya dejaste tu sello.'
+            : 'Una página basta. El resto lo cuentas aquí.'
+      }}
+      @if (fraseRitual()) {
+        <a routerLink="/configuracion" class="btn-link ritual-edit">Editar</a>
+      }
     </p>
   </header>
   <div class="hero rise" style="--i: 1">
