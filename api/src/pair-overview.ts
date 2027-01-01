@@ -1,3 +1,4 @@
+import { sharedStreak } from './modules/link/streak';
 import {
   celebrationView,
   startsOn,
@@ -24,7 +25,8 @@ export function addDays(day: string, days: number): string {
 }
 export async function currentPair(db: Database, readerId: string) {
   const result =
-    await db.execute(sql`select l.id, l.started_at, partner.reader_id as partner_id, r.name
+    await db.execute(sql`select l.id, l.started_at, partner.reader_id as partner_id, r.name,
+    coalesce((select a.show_streaks from accompaniment a where a.reader_id=${readerId}), true) as show_streaks
     from link_members me join links l on l.id=me.link_id and l.ended_at is null
     join link_members partner on partner.link_id=l.id and partner.ended_at is null and partner.reader_id<>${readerId}
     join readers r on r.id=partner.reader_id where me.reader_id=${readerId} and me.ended_at is null limit 1`);
@@ -33,6 +35,7 @@ export async function currentPair(db: Database, readerId: string) {
     started_at: string | Date;
     partner_id: string;
     name: string | null;
+    show_streaks: boolean;
   }>(result)[0];
 }
 export function activeLink(linkId: string, readerId: string) {
@@ -105,6 +108,8 @@ export async function overview(
           stats: {
             today,
             sharedDays: shared.length,
+            showStreaks: pair.show_streaks,
+            streak: sharedStreak(shared, today),
             combinedReadingDays: mine.size + theirs.size,
             weekStart,
             weekSharedDates: shared.filter((day) => day >= weekStart && day <= today),

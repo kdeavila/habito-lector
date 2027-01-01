@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { suggestion, type State } from './service';
 const state: State = {
   enabled: true,
+  showStreaks: true,
   pausedAt: null,
   resumedAt: null,
   dismissedUntil: null,

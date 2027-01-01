@@ -6,6 +6,7 @@ import type { Action } from './model';
 
 export interface State {
   enabled: boolean;
+  showStreaks: boolean;
   pausedAt: string | null;
   resumedAt: string | null;
   dismissedUntil: string | null;
@@ -28,7 +29,7 @@ export function suggestion(
 
 export async function overview(db: Database, readerId: string, now: Date) {
   const result = await db.execute(sql`select
-    coalesce(a.enabled, true) as enabled,
+    coalesce(a.enabled, true) as enabled, coalesce(a.show_streaks, true) as "showStreaks",
     a.paused_at as "pausedAt", a.resumed_at as "resumedAt", a.dismissed_until as "dismissedUntil",
     (select max((s.session_date at time zone 'UTC')::date)::text from reading_sessions s
       where s.reader_id = ${readerId} and (s.session_date at time zone 'UTC')::date <= ${getTodayInBogota(now)}::date) as "lastReadingDate"
@@ -36,6 +37,7 @@ export async function overview(db: Database, readerId: string, now: Date) {
   const state = result.rows[0] as unknown as State;
   return {
     enabled: state.enabled,
+    showStreaks: state.showStreaks,
     pausedAt: state.pausedAt,
     resumedAt: state.resumedAt,
     dismissedUntil: state.dismissedUntil,
@@ -43,11 +45,15 @@ export async function overview(db: Database, readerId: string, now: Date) {
   };
 }
 
-export async function setEnabled(db: Database, readerId: string, enabled: boolean) {
+export async function setEnabled(
+  db: Database,
+  readerId: string,
+  settings: { enabled?: boolean; showStreaks?: boolean },
+) {
   await db
     .insert(accompaniment)
-    .values({ readerId, enabled })
-    .onConflictDoUpdate({ target: accompaniment.readerId, set: { enabled } });
+    .values({ readerId, ...settings })
+    .onConflictDoUpdate({ target: accompaniment.readerId, set: settings });
 }
 
 export async function act(db: Database, readerId: string, action: Action['action'], now: Date) {

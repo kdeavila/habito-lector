@@ -22,7 +22,7 @@ export function accompanimentRoutes(config: AppConfig, deps: InvitationDependenc
       '/',
       ({ request, body }) =>
         withInvitation(request, config, deps, async (db, id, cookies) => {
-          await setEnabled(db, id, body.enabled);
+          await setEnabled(db, id, body);
           return jsonResponse(
             request,
             config,

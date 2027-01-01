@@ -1,0 +1,1 @@
+ALTER TABLE "accompaniment" ADD COLUMN "show_streaks" boolean DEFAULT true NOT NULL;

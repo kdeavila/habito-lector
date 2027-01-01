@@ -77,6 +77,7 @@ const migrationFiles = [
   '0013_careful_scrambler.sql',
   '0014_quick_toad.sql',
   '0015_slim_mercury.sql',
+  '0016_fuzzy_iron_lad.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -874,6 +875,10 @@ describe('Acompañamiento privado', () => {
     const read = async (cookie: string) =>
       (await (await apiRequest('/api/accompaniment', 'GET', cookie)).json()) as any;
     expect((await read(a.cookie)).suggestion).toBe('first-reading');
+    expect((await read(a.cookie)).showStreaks).toBe(true);
+    await apiRequest('/api/accompaniment', 'PATCH', a.cookie, { showStreaks: false });
+    expect((await read(a.cookie)).showStreaks).toBe(false);
+    expect((await read(b.cookie)).showStreaks).toBe(true);
     expect(
       (await apiRequest('/api/accompaniment', 'PATCH', a.cookie, { enabled: 'false' })).status,
     ).toBe(400);
