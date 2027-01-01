@@ -43,7 +43,7 @@ Dirección visual:
 ## Alcance conceptual
 La aplicación contempla biblioteca personal y compartida, progreso individual, registro de lectura, rachas, logros, duelos literarios, celebraciones, reflexiones privadas y acompañamiento para retomar la lectura. Este alcance conceptual no afirma que todas las funciones estén implementadas.
 
-Configuración incluye «Tu cuenta», «Tu ritual» y «Tu vínculo», sobre blanco y con divisores. El nombre se sincroniza con autenticación y el correo es informativo. La desvinculación está en «Tu vínculo». La eliminación de cuenta queda pendiente y debe respetar los datos e historial de la otra persona.
+Configuración incluye «Tu cuenta», «Tu ritual», «Tu vínculo» y la preferencia de sugerencias, sobre blanco y con divisores. El acompañamiento muestra mensajes discretos en Inicio; la pausa personal no se muestra por ahora. El nombre se sincroniza con autenticación y el correo es informativo. La desvinculación está en «Tu vínculo». La eliminación de cuenta queda pendiente y debe respetar los datos e historial de la otra persona.
 
 No se incluyen por ahora exportación, tema oscuro, notificaciones, traducciones, metas diarias ni selector de zona horaria. Las fechas siguen la regla interna `America/Bogota`. El uso actual es en localhost; base de datos y autenticación siguen usando Neon, por lo que no se promete funcionamiento sin conexión.
 

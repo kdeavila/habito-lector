@@ -108,6 +108,9 @@ Fuente funcional única. Actualizada el 2026-12-30 para reflejar el uso individu
 | RN-HAB-04 | Activar o finalizar pausa en cualquier momento; durante ella suspender acompañamiento motivacional. |
 | RN-HAB-05 | Pausa no impide funciones, no elimina progreso ni genera lecturas o rachas ficticias. |
 | RN-HAB-06 | Acompañamiento desactivable; sin culpa ni comunicación automática a la pareja sobre recuperación. |
+| RN-HAB-07 | Mostrar como máximo una sugerencia discreta en Inicio, sin mencionar días. Sin sesiones: «Una página puede ser el comienzo.» Con historial, después de 3 días completos: «Puedes volver con una página. No hay nada que recuperar.» Después de 7: «Tu próxima lectura te espera cuando quieras.» Después de 14: «Puedes elegir el libro y el momento que te hagan bien.» Se usan fechas de Bogotá, sin contar hoy ni el día del último registro. |
+| RN-HAB-08 | La X oculta la sugerencia en la pestaña actual; un nuevo inicio de sesión en esa pestaña la habilita nuevamente. La preferencia desactivada oculta las sugerencias. La pausa permanece disponible en la API, sin control en la interfaz por ahora. |
+
 
 ### Reflexión semanal (REF)
 
@@ -166,10 +169,10 @@ Las siguientes precisiones ya estaban propuestas; aplicarlas como valores inicia
 - O-02 desvinculación y eliminación de cuenta: consecuencias aprobadas en RN-USR-05/06/07 y RN-BIB-06. Implementar primero la separación segura y después el borrado coordinado con Auth, sin cascadas sobre datos ajenos. Concretar antes del borrado los campos mínimos del historial conservado y comprobar que no permiten identificar a la cuenta eliminada. La revinculación de copias de libros sigue RN-BIB-07; nunca reasignar pareja ni reactivar actividades antiguas automáticamente.
 - O-03 detalles de sesiones ajenas privados; solo agregados compartidos, publicaciones explícitas y datos de duelos aceptados según RN-USR-03. Retirar permiso debe dejar de mostrar contenido.
 - O-04 identidad de edición, total desconocido, varias lecturas y correcciones de posición: permitir selección explícita de libro actual, no inventar números. Relecturas específicas pospuestas.
-- O-05 mantener catálogo, definir interrupción para logro de retorno cuando se implemente. O-06 cadencia/umbrales motivacionales: decidir al implementar, sin recordatorios insistentes ni notificaciones móviles obligatorias.
+- O-05 mantener catálogo, definir interrupción para logro de retorno cuando se implemente. O-06 cadencia inicial aprobada en RN-HAB-07/08; sin recordatorios insistentes ni notificaciones móviles obligatorias.
 - O-07 sin objetivos cuantitativos de rendimiento/disponibilidad; conservar integridad, seguridad y accesibilidad. O-08 exportación fuera de alcance.
 - O-09 definir elegibilidad de hitos literarios, premios estrictamente individuales, confirmación de celebración y cambio de planes al implementar. O-10 definir mecanismo de invitación y expiración, retiro y concurrencia cuando corresponda; no predecidirlos aquí.
 - O-11 zona fija Bogotá; sin selector de zona horaria. Usar localhost no modifica las reglas de fechas ni implica funcionamiento sin conexión.
-- O-12 Configuración incluye «Tu cuenta», «Tu ritual» y «Tu vínculo». Pausa, acompañamiento y preferencias de reflexión siguen como funciones previstas, no controles ficticios. Sin exportación, tema oscuro, notificaciones, traducciones ni metas diarias por el momento; privacidad y consentimiento son obligatorios.
+- O-12 Configuración incluye «Tu cuenta», «Tu ritual», «Tu vínculo» y la preferencia de sugerencias. La pausa personal no se muestra por ahora; las preferencias de reflexión siguen previstas. Sin exportación, tema oscuro, notificaciones, traducciones ni metas diarias por el momento; privacidad y consentimiento son obligatorios.
 
 No detener una funcionalidad por asuntos abiertos de otra. Si una precisión afecta privacidad, pérdida de datos o consentimiento, pedir una decisión breve y no improvisar. Corrección de datos erróneos no equivale a penalizar inactividad.
