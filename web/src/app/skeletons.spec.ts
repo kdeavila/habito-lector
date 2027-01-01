@@ -20,6 +20,10 @@ describe('Estados de carga', () => {
     http.match(`${API_URL}/api/accompaniment`).forEach((r) => {
       if (!r.cancelled) r.flush({ enabled: true, pausedAt: null, suggestion: null });
     });
+    http.match(`${API_URL}/api/accompaniment`).forEach((r) => {
+      if (!r.cancelled)
+        r.flush({ enabled: true, showStreaks: true, pausedAt: null, suggestion: null });
+    });
     http.verify();
   });
   it('sustituye el skeleton de Inicio por el error si falla la carga', () => {

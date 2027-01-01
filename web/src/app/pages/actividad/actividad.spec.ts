@@ -27,7 +27,12 @@ describe('Mi actividad', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(`${API_URL}/api/accompaniment`).forEach((r) => {
+      if (!r.cancelled) r.flush({ showStreaks: true });
+    });
+    http.verify();
+  });
   function responder(sesiones: ReturnType<typeof makeSession>[], dias: number): void {
     http.expectOne(`${API_URL}/api/reading-sessions`).flush({ sessions: sesiones });
     http.expectOne(`${API_URL}/api/reading-stats`).flush({ readingDays: dias });

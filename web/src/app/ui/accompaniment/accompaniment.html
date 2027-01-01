@@ -23,6 +23,23 @@
             <span></span>
           </button>
         </div>
+        <div class="switch-row streak-switch">
+          <div>
+            <strong id="streak-label">Mostrar rachas</strong>
+            <p class="muted">Tus días acumulados siempre se muestran.</p>
+          </div>
+          <button
+            type="button"
+            class="switch"
+            role="switch"
+            aria-labelledby="streak-label"
+            [attr.aria-checked]="streakDraft()"
+            [disabled]="busy() || disabled()"
+            (click)="toggleStreaks()"
+          >
+            <span></span>
+          </button>
+        </div>
       } @else if (!error()) {
         <span class="skeleton-shape skeleton" role="status"
           ><span class="sr-only">Cargando acompañamiento…</span></span

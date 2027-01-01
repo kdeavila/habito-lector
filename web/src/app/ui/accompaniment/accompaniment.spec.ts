@@ -13,7 +13,7 @@ describe('Acompañamiento', () => {
       f = TestBed.createComponent(Accompaniment);
     http
       .expectOne(`${API_URL}/api/accompaniment`)
-      .flush({ enabled: true, pausedAt: null, suggestion: 'return-7' });
+      .flush({ enabled: true, showStreaks: true, pausedAt: null, suggestion: 'return-7' });
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Tu próxima lectura te espera cuando quieras.');
     f.nativeElement.querySelector('[aria-label="Cerrar sugerencia"]').click();
@@ -23,7 +23,7 @@ describe('Acompañamiento', () => {
     const next = TestBed.createComponent(Accompaniment);
     http
       .expectOne(`${API_URL}/api/accompaniment`)
-      .flush({ enabled: true, pausedAt: null, suggestion: 'return-7' });
+      .flush({ enabled: true, showStreaks: true, pausedAt: null, suggestion: 'return-7' });
     next.detectChanges();
     expect(next.nativeElement.querySelector('.suggestion')).toBeNull();
     next.destroy();
@@ -42,7 +42,7 @@ describe('Preferencia de sugerencias', () => {
       component = fixture.componentInstance;
     http
       .expectOne(`${API_URL}/api/accompaniment`)
-      .flush({ enabled: true, pausedAt: null, suggestion: null });
+      .flush({ enabled: true, showStreaks: true, pausedAt: null, suggestion: null });
     component.toggle();
     expect(component.draft()).toBe(false);
     expect(component.changed()).toBe(true);
@@ -53,8 +53,8 @@ describe('Preferencia de sugerencias', () => {
     component.toggle();
     component.save().subscribe();
     const request = http.expectOne(`${API_URL}/api/accompaniment`);
-    expect(request.request.body).toEqual({ enabled: false });
-    request.flush({ enabled: false, pausedAt: null, suggestion: null });
+    expect(request.request.body).toEqual({ enabled: false, showStreaks: true });
+    request.flush({ enabled: false, showStreaks: true, pausedAt: null, suggestion: null });
     expect(component.changed()).toBe(false);
     fixture.destroy();
     http.verify();

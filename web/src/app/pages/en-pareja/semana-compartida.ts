@@ -3,6 +3,8 @@ import { dayState } from '../../ui/day-mark/day-mark';
 export interface EstadisticasPareja {
   today: string;
   sharedDays: number;
+  showStreaks?: boolean;
+  streak?: { current: number; best: number };
   combinedReadingDays: number;
   weekStart: string;
   weekSharedDates: string[];

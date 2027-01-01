@@ -7,6 +7,7 @@ import { API_URL } from '../../core/config';
 import { RegistroLecturaService } from '../../core/registro-lectura.service';
 interface State {
   enabled: boolean;
+  showStreaks: boolean;
   pausedAt: string | null;
   suggestion: 'first-reading' | 'return-3' | 'return-7' | 'return-14' | null;
 }
@@ -21,8 +22,11 @@ export class Accompaniment {
   readonly disabled = input(false);
   readonly state = signal<State | null>(null);
   readonly draft = signal<boolean | null>(null);
+  readonly streakDraft = signal<boolean | null>(null);
   readonly changed = computed(
-    () => this.state() !== null && this.draft() !== this.state()!.enabled,
+    () =>
+      this.state() !== null &&
+      (this.draft() !== this.state()!.enabled || this.streakDraft() !== this.state()!.showStreaks),
   );
   readonly busy = signal(false);
   readonly error = signal('');
@@ -65,6 +69,7 @@ export class Accompaniment {
         next: (s) => {
           this.state.set(s);
           this.draft.set(s.enabled);
+          this.streakDraft.set(s.showStreaks ?? true);
         },
         error: () => this.error.set('No pudimos consultar el acompañamiento.'),
       });
@@ -72,16 +77,22 @@ export class Accompaniment {
   toggle(): void {
     if (!this.disabled() && this.draft() !== null) this.draft.update((value) => !value);
   }
+  toggleStreaks(): void {
+    if (!this.disabled() && this.streakDraft() !== null) this.streakDraft.update((value) => !value);
+  }
   discard(): void {
+    this.streakDraft.set(this.state()?.showStreaks ?? null);
     this.draft.set(this.state()?.enabled ?? null);
   }
   save() {
     if (!this.changed()) return of(true);
     const enabled = this.draft()!;
-    return this.http.patch<State>(`${API_URL}/api/accompaniment`, { enabled }).pipe(
+    const showStreaks = this.streakDraft()!;
+    return this.http.patch<State>(`${API_URL}/api/accompaniment`, { enabled, showStreaks }).pipe(
       tap((state) => {
         this.state.set(state);
         this.draft.set(state.enabled);
+        this.streakDraft.set(state.showStreaks);
       }),
       map(() => true),
       catchError(() => of(false)),

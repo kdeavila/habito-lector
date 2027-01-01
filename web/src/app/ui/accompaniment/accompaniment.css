@@ -119,3 +119,9 @@ h3 {
   width: 28px;
   height: 28px;
 }
+
+.streak-switch {
+  border-top: 1px solid var(--color-hairline);
+  margin-top: 20px;
+  padding-top: 20px;
+}

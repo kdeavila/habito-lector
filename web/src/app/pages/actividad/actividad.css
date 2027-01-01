@@ -8,6 +8,13 @@ button {
   text-align: right;
   white-space: nowrap;
 }
+.streaks {
+  font-size: var(--text-small);
+  margin-top: 8px;
+  white-space: normal;
+}
+.streaks strong { font-weight: 400; }
+.skeleton-streaks { width: 180px; height: 16px; margin: 8px 0 0 auto; }
 .activity-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -214,6 +221,7 @@ small {
 .skeleton-total {
   width: 70px;
   height: 60px;
+  margin-left: auto;
 }
 .skeleton-month {
   width: 180px;

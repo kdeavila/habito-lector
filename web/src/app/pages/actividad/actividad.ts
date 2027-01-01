@@ -1,3 +1,4 @@
+import { calcularRachas } from './rachas';
 import { Icon } from '../../ui/icon/icon';
 import { OptionCards } from '../../ui/option-cards/option-cards';
 import { PageHeader } from '../../ui/page-header/page-header';
@@ -72,6 +73,13 @@ export class Actividad implements OnDestroy {
   readonly seleccionado = signal<string | null>(this.hoy());
   readonly sesiones = signal<Sesion[]>([]);
   readonly total = signal(0);
+  readonly mostrarRachas = signal(false);
+  readonly rachas = computed(() =>
+    calcularRachas(
+      this.sesiones().map((s) => s.sessionDate),
+      this.hoy(),
+    ),
+  );
   readonly cargando = signal(true);
   readonly error = signal('');
   readonly edicion = signal<Sesion | null>(null);
@@ -166,6 +174,13 @@ export class Actividad implements OnDestroy {
     return !!s && this.opciones().some((o) => o.fecha === s.sessionDate.slice(0, 10));
   });
   constructor() {
+    this.http
+      .get<{ showStreaks: boolean }>(`${API_URL}/api/accompaniment`)
+      .pipe(takeUntil(this.destroyed))
+      .subscribe({
+        next: (s) => this.mostrarRachas.set(s.showStreaks),
+        error: () => this.mostrarRachas.set(false),
+      });
     this.cargar();
     effect(() => {
       const v = this.registro.ultimoRegistro();

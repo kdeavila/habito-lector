@@ -73,6 +73,11 @@
           label="días compartidos"
         />
         <p>Entre los dos suman {{ datos.stats.combinedReadingDays }} días lectores.</p>
+        @if (datos.stats.showStreaks && datos.stats.streak; as racha) {
+          <p class="pair-streak">
+            Racha actual: {{ racha.current }} · Mejor racha: {{ racha.best }}
+          </p>
+        }
       </div>
     </section>
     <app-tint-panel tone="mint">

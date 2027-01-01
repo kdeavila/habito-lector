@@ -6,8 +6,12 @@
   <div actions class="total">
     @if (cargando()) {
       <span class="skeleton-shape skeleton-total" aria-hidden="true"></span>
+      <span class="skeleton-shape skeleton-streaks" aria-hidden="true"></span>
     } @else if (!error()) {
       <app-stat-block [value]="total()" label="días lectores" stacked />
+      @if (mostrarRachas()) {
+        <p class="streaks">Racha actual: <strong>{{ rachas().actual }}</strong> · Mejor racha: <strong>{{ rachas().mejor }}</strong></p>
+      }
     }
   </div>
 </app-page-header>

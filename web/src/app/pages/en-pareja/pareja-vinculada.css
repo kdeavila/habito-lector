@@ -280,3 +280,8 @@ button[aria-disabled='true'] {
     margin-left: 0;
   }
 }
+
+.totals .pair-streak {
+  color: inherit;
+  margin-top: 8px;
+}
