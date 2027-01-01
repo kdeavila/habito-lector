@@ -1,0 +1,121 @@
+:host {
+  display: block;
+}
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(0, 290px) minmax(0, 560px);
+  gap: 56px;
+  padding: 40px 0;
+  border-top: 1px solid var(--color-hairline);
+}
+h2 {
+  font: 400 var(--text-section)/1.2 var(--font-serif);
+}
+.muted {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  margin-top: 8px;
+}
+.switch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.switch {
+  width: 54px;
+  height: 32px;
+  border: 2px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  flex: none;
+  background: var(--color-surface);
+}
+.switch span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-control-border);
+}
+.switch[aria-checked='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.switch[aria-checked='true'] span {
+  background: var(--color-surface);
+  transform: translateX(22px);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+.switch:disabled {
+  opacity: 0.6;
+}
+.pause {
+  padding: 24px;
+  background: var(--color-mint);
+  border-radius: var(--radius-panel);
+  display: grid;
+  gap: 16px;
+}
+h3 {
+  font: 400 var(--text-section)/1.2 var(--font-serif);
+}
+.pause-button {
+  margin-top: 20px;
+}
+.suggestion {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: 20px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+}
+.skeleton {
+  height: 72px;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .settings-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+.switch span {
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+.switch {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch span {
+    transition: none;
+  }
+}
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-sage);
+}
+.close-suggestion {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}

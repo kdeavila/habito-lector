@@ -1,3 +1,4 @@
+import { Accompaniment } from '../../ui/accompaniment/accompaniment';
 import { Menu, MenuItem, MenuTrigger } from '../../ui/menu/menu';
 import { HttpClient } from '@angular/common/http';
 import { Component, Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
@@ -34,6 +35,7 @@ export class SeleccionLibro {
 @Component({
   selector: 'app-inicio',
   imports: [
+    Accompaniment,
     RouterLink,
     BookCover,
     DayMark,

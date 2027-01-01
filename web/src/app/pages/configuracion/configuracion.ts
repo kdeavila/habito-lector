@@ -1,3 +1,4 @@
+import { Accompaniment } from '../../ui/accompaniment/accompaniment';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +6,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +22,7 @@ import { PageHeader } from '../../ui/page-header/page-header';
 
 @Component({
   selector: 'app-configuracion',
-  imports: [Chip, ConfirmDialog, FormError, FormsModule, PageHeader, RouterLink],
+  imports: [Accompaniment, Chip, ConfirmDialog, FormError, FormsModule, PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './configuracion.html',
   styleUrl: './configuracion.css',
@@ -28,6 +30,7 @@ import { PageHeader } from '../../ui/page-header/page-header';
 export class Configuracion {
   readonly sesion = inject(SessionService);
   readonly pareja = inject(ParejaService);
+  readonly accompaniment = viewChild(Accompaniment);
   private readonly rituales = inject(RitualService);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
@@ -49,7 +52,8 @@ export class Configuracion {
   readonly cambios = computed(
     () =>
       this.nombre() !== this.nombreGuardado() ||
-      JSON.stringify(this.ritual()) !== JSON.stringify(this.ritualGuardado()),
+      JSON.stringify(this.ritual()) !== JSON.stringify(this.ritualGuardado()) ||
+      !!this.accompaniment()?.changed(),
   );
 
   constructor() {
@@ -85,6 +89,7 @@ export class Configuracion {
   descartar(): void {
     this.nombre.set(this.nombreGuardado());
     this.ritual.set({ ...this.ritualGuardado() });
+    this.accompaniment()?.discard();
     this.error.set(false);
     this.guardado.set(false);
     this.tocado.set(false);
@@ -128,11 +133,11 @@ export class Configuracion {
             catchError(() => of(false)),
           )
         : of(true);
-    forkJoin([guardarNombre, guardarRitual])
+    forkJoin([guardarNombre, guardarRitual, this.accompaniment()?.save() ?? of(true)])
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(([nombreOk, ritualOk]) => {
+      .subscribe(([nombreOk, ritualOk, accompanimentOk]) => {
         this.ocupado.set(false);
-        if (nombreOk && ritualOk) {
+        if (nombreOk && ritualOk && accompanimentOk) {
           this.nombre.set(nombre);
           this.ritual.set(ritual);
           this.guardado.set(true);

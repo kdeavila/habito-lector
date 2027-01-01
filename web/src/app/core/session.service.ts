@@ -51,7 +51,14 @@ export class SessionService {
     return this.http
       .post(`${API_URL}/api/auth/sign-in/email`, { email: correo, password: clave })
       .pipe(
-        switchMap(() => this.cargar()),
+        switchMap(() => {
+          try {
+            sessionStorage.removeItem('habito-acompanamiento-cerrado');
+          } catch {
+            /* El almacenamiento puede estar deshabilitado. */
+          }
+          return this.cargar();
+        }),
         map(
           (resultado): ResultadoSesion =>
             resultado.ok && this.estado() !== 'autenticado'
@@ -68,7 +75,14 @@ export class SessionService {
     return this.http
       .post(`${API_URL}/api/auth/sign-up/email`, { name: nombre, email: correo, password: clave })
       .pipe(
-        switchMap(() => this.cargar()),
+        switchMap(() => {
+          try {
+            sessionStorage.removeItem('habito-acompanamiento-cerrado');
+          } catch {
+            /* El almacenamiento puede estar deshabilitado. */
+          }
+          return this.cargar();
+        }),
         map(
           (resultado): ResultadoSesion =>
             resultado.ok && this.estado() !== 'autenticado'

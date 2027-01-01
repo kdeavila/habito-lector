@@ -16,7 +16,12 @@ describe('Estados de carga', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(`${API_URL}/api/accompaniment`).forEach((r) => {
+      if (!r.cancelled) r.flush({ enabled: true, pausedAt: null, suggestion: null });
+    });
+    http.verify();
+  });
   it('sustituye el skeleton de Inicio por el error si falla la carga', () => {
     const fixture = TestBed.createComponent(Inicio);
     fixture.detectChanges();

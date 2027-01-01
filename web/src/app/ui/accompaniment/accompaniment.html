@@ -1,0 +1,46 @@
+@if (settings()) {
+  <section class="settings-section" aria-labelledby="acompanamiento-title">
+    <div>
+      <h2 id="acompanamiento-title">Acompañamiento</h2>
+      <p class="muted">Cómo te acompañamos cuando pasan días sin registros.</p>
+    </div>
+    <div>
+      @if (state(); as s) {
+        <div class="switch-row">
+          <div>
+            <strong id="suggestions-label">Sugerencias para volver a leer</strong>
+            <p class="muted">Nunca se lo decimos a tu pareja.</p>
+          </div>
+          <button
+            type="button"
+            class="switch"
+            role="switch"
+            aria-labelledby="suggestions-label"
+            [attr.aria-checked]="draft()"
+            [disabled]="busy() || disabled()"
+            (click)="toggle()"
+          >
+            <span></span>
+          </button>
+        </div>
+      } @else if (!error()) {
+        <span class="skeleton-shape skeleton" role="status"
+          ><span class="sr-only">Cargando acompañamiento…</span></span
+        >
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+        @if (!state()) {
+          <button class="btn-link" type="button" (click)="load()">Reintentar</button>
+        }
+      }
+    </div>
+  </section>
+} @else if (message() && !closed()) {
+  <div class="suggestion">
+    <p>{{ message() }}</p>
+    <button class="close-suggestion" type="button" aria-label="Cerrar sugerencia" (click)="close()">
+      <app-icon nombre="cerrar" [tamano]="16" />
+    </button>
+  </div>
+}

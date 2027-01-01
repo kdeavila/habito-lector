@@ -53,13 +53,15 @@
         <div class="ritual-skeleton" role="status">
           <span class="sr-only">Cargando tu ritual…</span>
           <div class="skeleton-field" aria-hidden="true">
-            <span class="skeleton-shape skeleton-label"></span><span class="skeleton-shape skeleton-input"></span>
+            <span class="field-label">Cuando…</span
+            ><span class="skeleton-shape skeleton-input"></span>
           </div>
           <div class="skeleton-field" aria-hidden="true">
-            <span class="skeleton-shape skeleton-label"></span><span class="skeleton-shape skeleton-input"></span>
+            <span class="field-label">En…</span><span class="skeleton-shape skeleton-input"></span>
           </div>
           <div class="skeleton-field" aria-hidden="true">
-            <span class="skeleton-shape skeleton-label skeleton-label-long"></span><span class="skeleton-shape skeleton-input"></span>
+            <span class="field-label">Y de gusto inmediato (opcional)</span
+            ><span class="skeleton-shape skeleton-input"></span>
           </div>
         </div>
       } @else if (errorCarga()) {
@@ -143,6 +145,7 @@
       <p class="feedback" aria-live="polite">{{ avisoVinculo() }}</p>
     </div>
   </section>
+  <app-accompaniment [settings]="true" [disabled]="ocupado()" />
   <div class="save-bar">
     @if (error()) {
       <p class="save-error" role="alert">
@@ -150,13 +153,16 @@
       </p>
     }
     <div class="save-actions">
-      @if (guardado()) {
+      @if (guardado() && !cambios()) {
         <app-chip tone="mint">Cambios guardados</app-chip>
       }
       @if (cambios()) {
         <button type="button" class="btn-link signout" [disabled]="ocupado()" (click)="descartar()">
           Descartar
         </button>
+      }
+      @if (cambios() && !error()) {
+        <app-chip tone="neutral">Cambios pendientes</app-chip>
       }
       <button
         type="submit"

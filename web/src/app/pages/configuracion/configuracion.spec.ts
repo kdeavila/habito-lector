@@ -30,7 +30,12 @@ describe('Configuración y ritual', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match(`${API_URL}/api/accompaniment`).forEach((r) => {
+      if (!r.cancelled) r.flush({ enabled: true, pausedAt: null, suggestion: null });
+    });
+    http.verify();
+  });
 
   it('muestra una frase útil con cualquier combinación de campos', () => {
     expect(fraseRitual({ when: 'después del café', place: 'el sofá', reward: 'té' })).toBe(
