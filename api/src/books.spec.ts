@@ -76,6 +76,7 @@ const migrationFiles = [
   '0012_unlink_readers.sql',
   '0013_careful_scrambler.sql',
   '0014_quick_toad.sql',
+  '0015_slim_mercury.sql',
 ];
 
 // Pre-load migrations synchronously
@@ -862,5 +863,54 @@ describe('Ritual API', () => {
     );
     expect(response.status).toBe(403);
     expect(await (await apiRequest('/api/ritual', 'GET', cookie)).json()).toEqual({ ritual: null });
+  });
+});
+
+describe('Acompañamiento privado', () => {
+  it('autentica, guarda preferencias y no reactiva sugerencias al terminar pausa', async () => {
+    expect((await apiRequest('/api/accompaniment', 'GET')).status).toBe(401);
+    const a = await signUp('Acompañamiento A'),
+      b = await signUp('Acompañamiento B');
+    const read = async (cookie: string) =>
+      (await (await apiRequest('/api/accompaniment', 'GET', cookie)).json()) as any;
+    expect((await read(a.cookie)).suggestion).toBe('first-reading');
+    expect(
+      (await apiRequest('/api/accompaniment', 'PATCH', a.cookie, { enabled: 'false' })).status,
+    ).toBe(400);
+    expect(
+      (await apiRequest('/api/accompaniment/actions', 'POST', a.cookie, { action: 'invalid' }))
+        .status,
+    ).toBe(400);
+    await apiRequest('/api/accompaniment', 'PATCH', a.cookie, { enabled: false });
+    await apiRequest('/api/accompaniment/actions', 'POST', a.cookie, { action: 'pause' });
+    const paused = await read(a.cookie);
+    expect(paused.pausedAt).not.toBeNull();
+    await apiRequest('/api/accompaniment/actions', 'POST', a.cookie, { action: 'pause' });
+    expect((await read(a.cookie)).pausedAt).toBe(paused.pausedAt);
+    await apiRequest('/api/accompaniment/actions', 'POST', a.cookie, { action: 'resume' });
+    const resumed = await read(a.cookie);
+    expect(resumed.enabled).toBe(false);
+    expect(resumed.pausedAt).toBeNull();
+    expect(resumed.suggestion).toBeNull();
+    await apiRequest('/api/accompaniment/actions', 'POST', a.cookie, { action: 'resume' });
+    expect((await read(a.cookie)).resumedAt).toBe(resumed.resumedAt);
+    await apiRequest('/api/accompaniment', 'PATCH', a.cookie, { enabled: true });
+    expect((await read(a.cookie)).suggestion).toBeNull();
+    await apiRequest('/api/accompaniment/actions', 'POST', a.cookie, { action: 'dismiss' });
+    expect((await read(a.cookie)).dismissedUntil).not.toBeNull();
+    expect((await read(b.cookie)).suggestion).toBe('first-reading');
+    const forbidden = await app.handle(
+      new Request('http://app.test/api/accompaniment/actions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://evil.test',
+          Cookie: b.cookie,
+        },
+        body: JSON.stringify({ action: 'pause' }),
+      }),
+    );
+    expect(forbidden.status).toBe(403);
+    expect((await read(b.cookie)).pausedAt).toBeNull();
   });
 });

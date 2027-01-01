@@ -1,3 +1,4 @@
+import { accompanimentRoutes } from './modules/accompaniment';
 import { Elysia, type ElysiaAdapter } from 'elysia';
 import { authSession, me, signIn, signOut, signUp, updateProfile } from './auth';
 import {
@@ -101,6 +102,7 @@ export function createApp(
     .use(linkRoutes(config, deps))
     .use(bookConflictRoutes(config, deps))
     .use(ritualRoutes(config, deps))
+    .use(accompanimentRoutes(config, deps))
     .get('/api/links/current/overview', ({ request }) => overview(request, config, deps))
     .post('/api/links/current/celebrations', ({ request }) =>
       createCelebration(request, config, deps),

@@ -80,6 +80,7 @@ const migrationFiles = [
   '0012_unlink_readers.sql',
   '0013_careful_scrambler.sql',
   '0014_quick_toad.sql',
+  '0015_slim_mercury.sql',
 ];
 
 // Pre-load migrations synchronously

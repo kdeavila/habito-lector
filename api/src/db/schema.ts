@@ -33,6 +33,16 @@ export const readers = pgTable(
   (table) => [uniqueIndex('readers_email_unique').on(table.email)],
 );
 
+export const accompaniment = pgTable('accompaniment', {
+  readerId: text('reader_id')
+    .primaryKey()
+    .references(() => readers.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(true),
+  pausedAt: timestamp('paused_at', { withTimezone: true }),
+  resumedAt: timestamp('resumed_at', { withTimezone: true }),
+  dismissedUntil: timestamp('dismissed_until', { withTimezone: true }),
+});
+
 export const rituals = pgTable('rituals', {
   readerId: text('reader_id')
     .primaryKey()
